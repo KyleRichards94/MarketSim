@@ -1,0 +1,16 @@
+C:\Development\MarketSim\backend\MarketSimApi\MarketSimApi.Application\bin\Debug\net8.0\MarketSimApi.Application.deps.json
+C:\Development\MarketSim\backend\MarketSimApi\MarketSimApi.Application\bin\Debug\net8.0\MarketSimApi.Application.dll
+C:\Development\MarketSim\backend\MarketSimApi\MarketSimApi.Application\bin\Debug\net8.0\MarketSimApi.Application.pdb
+C:\Development\MarketSim\backend\MarketSimApi\MarketSimApi.Application\bin\Debug\net8.0\MarketSimApi.Domain.dll
+C:\Development\MarketSim\backend\MarketSimApi\MarketSimApi.Application\bin\Debug\net8.0\MarketSimApi.Domain.pdb
+C:\Development\MarketSim\backend\MarketSimApi\MarketSimApi.Application\obj\Debug\net8.0\MarketSimApi.Application.csproj.AssemblyReference.cache
+C:\Development\MarketSim\backend\MarketSimApi\MarketSimApi.Application\obj\Debug\net8.0\MarketSimApi.Application.GeneratedMSBuildEditorConfig.editorconfig
+C:\Development\MarketSim\backend\MarketSimApi\MarketSimApi.Application\obj\Debug\net8.0\MarketSimApi.Application.AssemblyInfoInputs.cache
+C:\Development\MarketSim\backend\MarketSimApi\MarketSimApi.Application\obj\Debug\net8.0\MarketSimApi.Application.AssemblyInfo.cs
+C:\Development\MarketSim\backend\MarketSimApi\MarketSimApi.Application\obj\Debug\net8.0\MarketSimApi.Application.csproj.CoreCompileInputs.cache
+C:\Development\MarketSim\backend\MarketSimApi\MarketSimApi.Application\obj\Debug\net8.0\MarketSimApi.Application.sourcelink.json
+C:\Development\MarketSim\backend\MarketSimApi\MarketSimApi.Application\obj\Debug\net8.0\MarketSimApi.Application.csproj.CopyComplete
+C:\Development\MarketSim\backend\MarketSimApi\MarketSimApi.Application\obj\Debug\net8.0\MarketSimApi.Application.dll
+C:\Development\MarketSim\backend\MarketSimApi\MarketSimApi.Application\obj\Debug\net8.0\refint\MarketSimApi.Application.dll
+C:\Development\MarketSim\backend\MarketSimApi\MarketSimApi.Application\obj\Debug\net8.0\MarketSimApi.Application.pdb
+C:\Development\MarketSim\backend\MarketSimApi\MarketSimApi.Application\obj\Debug\net8.0\ref\MarketSimApi.Application.dll

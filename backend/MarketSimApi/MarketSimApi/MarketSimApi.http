@@ -1,0 +1,6 @@
+@MarketSimApi_HostAddress = http://localhost:5008
+
+GET {{MarketSimApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

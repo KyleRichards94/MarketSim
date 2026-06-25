@@ -1,0 +1,11 @@
+{
+  "Version": 1,
+  "Hash": "huEKtjsvilPimAqAJGbe6ePXozUr7yIYJ+v7WHNodZA=",
+  "Source": "MarketSimApi",
+  "BasePath": "_content/MarketSimApi",
+  "Mode": "Default",
+  "ManifestType": "Build",
+  "ReferencedProjectsConfiguration": [],
+  "DiscoveryPatterns": [],
+  "Assets": []
+}

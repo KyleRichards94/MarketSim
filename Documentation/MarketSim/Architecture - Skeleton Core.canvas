@@ -1,0 +1,19 @@
+{
+	"nodes":[
+		{"id":"title","type":"text","text":"# MarketSimApi — Skeleton Core\n\nClean Architecture (light) with a **MediatR** request pipeline.\nFour projects. Dependencies point **inward only**.\n\n_Target: .NET 8_","x":-440,"y":-720,"width":520,"height":180,"color":"6"},
+		{"id":"api","type":"text","text":"## MarketSimApi (Api)\n**Outer ring — ASP.NET host**\n\n- Controllers / endpoints\n- `Program.cs` DI + pipeline wiring\n- Auth schemes (JWT + hydrating keys)\n- Maps requests → MediatR `ISender`\n\nReferences: **Infrastructure + Application**","x":-480,"y":-460,"width":600,"height":220,"color":"5"},
+		{"id":"infra","type":"text","text":"## MarketSimApi.Infrastructure\n**The \"how\"**\n\n- EF Core `DbContext`, SQL access\n- Implements Application **ports** (e.g. `IMarketDataReader`)\n- JWT issuing / API-key hydration\n\nReferences: **Application**","x":-440,"y":-180,"width":520,"height":200,"color":"2"},
+		{"id":"app","type":"text","text":"## MarketSimApi.Application\n**The \"what\" — use cases**\n\n- MediatR `IRequest` → `IRequestHandler` (interactor)\n- **Ports** (interfaces it owns, infra implements)\n- Validation + pipeline behaviors\n- Input port (command/query) & return surface (result DTO)\n\nReferences: **Domain only**","x":-400,"y":80,"width":440,"height":240,"color":"4"},
+		{"id":"domain","type":"text","text":"## MarketSimApi.Domain\n**The rules — pure C#**\n\n- Entities & value objects\n- No framework, no EF, no ASP.NET\n\nReferences: **nothing**","x":-360,"y":380,"width":360,"height":180,"color":"4"},
+		{"id":"rule","type":"text","text":"### The Dependency Rule\nSource-code dependencies point **only inward**. Inner layers know nothing about outer layers.\n\nEnforced *physically* by project references — the compiler forbids the wrong direction.","x":340,"y":-180,"width":360,"height":220,"color":"1"},
+		{"id":"inversion","type":"text","text":"### Dependency Inversion (the trick)\nApplication **defines** `IMarketDataReader`.\nInfrastructure **implements** it.\n\nCompile-time arrow: Infra → App (inward).\nRuntime call: App → Infra (outward).\n\nThat inversion = testable logic, swappable DB.","x":340,"y":100,"width":360,"height":240,"color":"1"}
+	],
+	"edges":[
+		{"id":"e_api_infra","fromNode":"api","fromSide":"bottom","toNode":"infra","toSide":"top","label":"references"},
+		{"id":"e_infra_app","fromNode":"infra","fromSide":"bottom","toNode":"app","toSide":"top","label":"references"},
+		{"id":"e_app_domain","fromNode":"app","fromSide":"bottom","toNode":"domain","toSide":"top","label":"references"},
+		{"id":"e_api_app","fromNode":"api","fromSide":"right","toNode":"app","toSide":"right","label":"references (request types)"},
+		{"id":"e_rule_infra","fromNode":"rule","fromSide":"left","toNode":"infra","toSide":"right"},
+		{"id":"e_inv_app","fromNode":"inversion","fromSide":"left","toNode":"app","toSide":"right"}
+	]
+}

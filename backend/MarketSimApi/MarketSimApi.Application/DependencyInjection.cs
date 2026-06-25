@@ -1,0 +1,38 @@
+using System.Reflection;
+using FluentValidation;
+using MarketSimApi.Application.Abstractions;
+using MarketSimApi.Application.Behaviors;
+using MarketSimApi.Application.Implementations;
+using MediatR;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace MarketSimApi.Application;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddApplication(this IServiceCollection services)
+    {
+        var assembly = Assembly.GetExecutingAssembly();
+
+        // Register all IRequestHandler / IPipelineBehavior in this assembly.
+        services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(assembly));
+
+        // Register all FluentValidation validators in this assembly.
+        services.AddValidatorsFromAssembly(assembly);
+
+        // Plug validation into the MediatR pipeline (runs before every handler).
+        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
+
+        // Repositories (Application-surface implementations). They depend on
+        // IMarketSimDbContext, which Infrastructure registers against the concrete context.
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IDateTime, DateTimeService>();
+        services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+        services.AddScoped<IBase64HashedKeyGenerator, Base64HashedKeyGenerator>();
+        services.AddScoped<IKeyHasher, KeyHasher>();
+        services.AddScoped<IJwtTokenIssuer, JwtTokenIssuer>();
+        services.AddScoped<IPasswordHasher, PasswordHasher>();
+
+        return services;
+    }
+}

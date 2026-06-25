@@ -1,0 +1,70 @@
+using Microsoft.EntityFrameworkCore;
+using MarketSimApi.Application.Abstractions;
+using MarketSimApi.Domain.Entities;
+
+namespace MarketSimApi.Infrastructure.Persistence;
+
+public class MarketSimDbContext : DbContext, IMarketSimDbContext
+{
+    public MarketSimDbContext(DbContextOptions<MarketSimDbContext> options)
+        : base(options)
+    {
+    }
+
+    public DbSet<User> Users => Set<User>();
+    public DbSet<Role> Roles => Set<Role>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<User>(user =>
+        {
+            user.HasKey(u => u.ID);
+            user.Property(u => u.UserName).HasMaxLength(64).IsRequired();
+            user.Property(u => u.Email).HasMaxLength(256).IsRequired();
+            user.Property(u => u.PasswordHash).HasMaxLength(256); // nullable: SSO users have none
+            user.HasIndex(u => u.Email).IsUnique();
+            user.HasIndex(u => u.UserName).IsUnique();
+        });
+
+        modelBuilder.Entity<Role>(role =>
+        {
+            role.HasKey(r => r.ID);
+            role.Property(r => r.Name).HasMaxLength(64).IsRequired();
+            role.Property(r => r.Description).HasMaxLength(256).IsRequired();
+            role.HasIndex(r => r.Name).IsUnique();
+        });
+
+        modelBuilder.Entity<RefreshToken>(token =>
+        {
+            token.HasKey(t => t.ID);
+            token.Property(t => t.Base64HashCode).HasMaxLength(512).IsRequired();
+            token.HasIndex(t => t.Base64HashCode).IsUnique();
+            token.HasIndex(t => t.UserID);
+
+            // One user -> many refresh tokens; deleting a user removes their tokens.
+            token.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(t => t.UserID)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Explicit join table (UserRole) so we can seed the admin's role assignment.
+        modelBuilder.Entity<User>()
+            .HasMany(u => u.Roles)
+            .WithMany(r => r.Users)
+            .UsingEntity(
+                "UserRole",
+                l => l.HasOne(typeof(Role)).WithMany().HasForeignKey("RoleID").HasPrincipalKey(nameof(Role.ID)),
+                r => r.HasOne(typeof(User)).WithMany().HasForeignKey("UserID").HasPrincipalKey(nameof(User.ID)),
+                j =>
+                {
+                    j.HasKey("UserID", "RoleID");
+                    j.HasData(new { UserID = SeedData.AdminUserId, RoleID = SeedData.AdminRoleId });
+                });
+
+        SeedData.Apply(modelBuilder);
+    }
+}

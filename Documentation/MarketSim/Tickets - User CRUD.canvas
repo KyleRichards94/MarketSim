@@ -1,0 +1,139 @@
+{
+  "nodes": [
+    {
+      "id": "epic",
+      "type": "text",
+      "text": "# EPIC — User CRUD\n\nFull lifecycle management of users (admin-managed + limited self-service), built as MediatR vertical slices returning `Result<T>`.\n\n**Pattern per slice:** InputPort → Validator → Interactor → `Result<Dto>` → `UsersController` → `ToActionResult()`.\n**Auth:** admin-only except self-service profile/password.",
+      "x": -200,
+      "y": -760,
+      "width": 640,
+      "height": 200,
+      "color": "6"
+    },
+
+    {
+      "id": "found-dto",
+      "type": "text",
+      "text": "## USR-0a · UserDto + mapping\n**Type:** Foundation\n\nReturn-surface DTO (no PasswordHash, no nav cycles).\n`UserDto(Id, UserName, Email, Roles[], CreatedUtc, LastUpdatedUtc)`.\n\n**AC**\n- [ ] Maps `User` → `UserDto`\n- [ ] Never exposes `PasswordHash`\n- [ ] Roles as `string[]` of role names",
+      "x": -640,
+      "y": -480,
+      "width": 380,
+      "height": 230,
+      "color": "5"
+    },
+    {
+      "id": "found-repo",
+      "type": "text",
+      "text": "## USR-0b · IUserRepository extensions\n**Type:** Foundation\n\nAdd methods the slices need.\n\n**AC**\n- [ ] `GetByIdAsync(Guid, ct)`\n- [ ] `ListAsync(skip, take, ct)` + `CountAsync`\n- [ ] `ExistsByEmailAsync` / `ExistsByUserNameAsync`\n- [ ] `Add(User)`, `Remove(User)` (+ `SaveChangesAsync` via context)\n- [ ] Tracking vs `AsNoTracking` correct per read/write",
+      "x": -200,
+      "y": -480,
+      "width": 400,
+      "height": 250,
+      "color": "5"
+    },
+    {
+      "id": "controller",
+      "type": "text",
+      "text": "## USR-0c · UsersController surface\n**Type:** Foundation\n\nRoute `api/users`, injects `ISender`, maps each `Result` via `ToActionResult()`.\n\n**AC**\n- [ ] `[Authorize]` at class level\n- [ ] Endpoints wired to slices below\n- [ ] Self vs admin policy applied (see USR-AUTH)",
+      "x": 260,
+      "y": -480,
+      "width": 380,
+      "height": 230,
+      "color": "5"
+    },
+
+    {
+      "id": "create",
+      "type": "text",
+      "text": "## USR-1 · Create user\n**Type:** Feature · `POST api/users`\n\nAdmin registers a new user.\n\n**AC**\n- [ ] `CreateUserInputPort(UserName, Email, Password, Roles[])`\n- [ ] Validator: email format, password policy, required fields\n- [ ] `Conflict` if email/username exists\n- [ ] Hash password via `IPasswordHasher`\n- [ ] Persist + assign roles\n- [ ] Returns `201` + `UserDto`",
+      "x": -660,
+      "y": -120,
+      "width": 400,
+      "height": 280,
+      "color": "4"
+    },
+    {
+      "id": "getone",
+      "type": "text",
+      "text": "## USR-2 · Get user by id\n**Type:** Feature · `GET api/users/{id}`\n\n**AC**\n- [ ] `GetUserInputPort(Id)`\n- [ ] `NotFound` if missing\n- [ ] Returns `200` + `UserDto`\n- [ ] Self or Admin (USR-AUTH)",
+      "x": -220,
+      "y": -120,
+      "width": 380,
+      "height": 220,
+      "color": "4"
+    },
+    {
+      "id": "list",
+      "type": "text",
+      "text": "## USR-3 · List users (paged)\n**Type:** Feature · `GET api/users?page=&size=`\n\n**AC**\n- [ ] `ListUsersInputPort(Page, Size)`\n- [ ] Validator: size capped (e.g. ≤100)\n- [ ] Returns `PagedResult<UserDto>` (items + total)\n- [ ] Admin only",
+      "x": 200,
+      "y": -120,
+      "width": 380,
+      "height": 220,
+      "color": "4"
+    },
+    {
+      "id": "update",
+      "type": "text",
+      "text": "## USR-4 · Update user\n**Type:** Feature · `PUT api/users/{id}`\n\nEdit profile fields (UserName, Email).\n\n**AC**\n- [ ] `UpdateUserInputPort(Id, UserName, Email)`\n- [ ] `NotFound` if missing\n- [ ] `Conflict` on email/username clash with another user\n- [ ] Bumps `LastUpdatedUtc`\n- [ ] Returns `200` + `UserDto`\n- [ ] Self or Admin",
+      "x": -660,
+      "y": 240,
+      "width": 400,
+      "height": 270,
+      "color": "4"
+    },
+    {
+      "id": "password",
+      "type": "text",
+      "text": "## USR-5 · Change password\n**Type:** Feature · `POST api/users/{id}/password`\n\nSeparate slice (sensitive).\n\n**AC**\n- [ ] `ChangePasswordInputPort(Id, CurrentPassword, NewPassword)`\n- [ ] Verify current via `IPasswordHasher`\n- [ ] `Unauthorized` if current wrong\n- [ ] New-password policy validated\n- [ ] Re-hash + persist; revoke refresh tokens (link USR-6 cleanup)\n- [ ] Returns `204`",
+      "x": -220,
+      "y": 240,
+      "width": 400,
+      "height": 280,
+      "color": "4"
+    },
+    {
+      "id": "delete",
+      "type": "text",
+      "text": "## USR-6 · Delete user\n**Type:** Feature · `DELETE api/users/{id}`\n\n**Decision:** soft-delete (flag) vs hard-delete. Default soft.\n\n**AC**\n- [ ] `DeleteUserInputPort(Id)`\n- [ ] `NotFound` if missing\n- [ ] Cascade/refresh-tokens handled\n- [ ] Cannot delete last admin (guard)\n- [ ] Returns `204`\n- [ ] Admin only",
+      "x": 220,
+      "y": 240,
+      "width": 400,
+      "height": 270,
+      "color": "4"
+    },
+
+    {
+      "id": "auth",
+      "type": "text",
+      "text": "## USR-AUTH · Authorization policy\n**Type:** Cross-cutting · BLOCKER\n\n**Blocked by:** JWT validation wiring (`AddJwtBearer` + `[Authorize]`) — not yet done.\n\n**AC**\n- [ ] `[Authorize(Roles=\"Admin\")]` for create/list/delete\n- [ ] \"Self or Admin\" policy for get/update/password\n- [ ] Fix JWT roles claim → one `ClaimTypes.Role` per role (else `[Authorize(Roles)]` fails)",
+      "x": 700,
+      "y": -120,
+      "width": 420,
+      "height": 280,
+      "color": "1"
+    },
+    {
+      "id": "errors",
+      "type": "text",
+      "text": "## USR-X · Error codes + validation\n**Type:** Cross-cutting\n\nReuse `Result<T>` + `ErrorType`.\n\n**AC**\n- [ ] Codes: `user.not_found`, `user.email_taken`, `user.username_taken`, `user.invalid_password`\n- [ ] Shared password-policy validator rule\n- [ ] Consistent `ProblemDetails` output",
+      "x": 700,
+      "y": 240,
+      "width": 420,
+      "height": 250,
+      "color": "3"
+    }
+  ],
+  "edges": [
+    {"id": "e1", "fromNode": "epic", "fromSide": "bottom", "toNode": "found-repo", "toSide": "top"},
+    {"id": "e2", "fromNode": "found-dto", "fromSide": "bottom", "toNode": "create", "toSide": "top", "label": "returns"},
+    {"id": "e3", "fromNode": "found-repo", "fromSide": "bottom", "toNode": "create", "toSide": "top", "label": "uses"},
+    {"id": "e4", "fromNode": "found-repo", "fromSide": "bottom", "toNode": "getone", "toSide": "top", "label": "uses"},
+    {"id": "e5", "fromNode": "found-repo", "fromSide": "bottom", "toNode": "list", "toSide": "top", "label": "uses"},
+    {"id": "e6", "fromNode": "found-repo", "fromSide": "bottom", "toNode": "update", "toSide": "top", "label": "uses"},
+    {"id": "e7", "fromNode": "found-repo", "fromSide": "bottom", "toNode": "delete", "toSide": "top", "label": "uses"},
+    {"id": "e8", "fromNode": "controller", "fromSide": "bottom", "toNode": "getone", "toSide": "top", "label": "exposes"},
+    {"id": "e9", "fromNode": "auth", "fromSide": "left", "toNode": "controller", "toSide": "right", "label": "gates"},
+    {"id": "e10", "fromNode": "password", "fromSide": "right", "toNode": "delete", "toSide": "left", "label": "token cleanup"}
+  ]
+}
