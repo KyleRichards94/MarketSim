@@ -21,6 +21,13 @@ export default defineConfig({
           secure: false,
           rewrite: (path) => path.replace(/^\/marketSimApi/, '/api'),
       },
+      // SignalR hub connections — needs ws:true so the WebSocket upgrade is proxied too.
+      '/hubs': {
+          target: 'https://localhost:7181',
+          changeOrigin: true,
+          secure: false,
+          ws: true,
+      },
     },
   },
 })

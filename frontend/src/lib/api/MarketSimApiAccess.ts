@@ -1,10 +1,13 @@
 export async function MarketSimApiFetch<TBody, TResponse>(endpoint:string, method: string, body: TBody) : Promise<ApiResult<TResponse>>
 {
+    const accessToken = localStorage.getItem("accessToken");
+
     const response = await fetch(endpoint,
         {
             method: method,
             headers: {
                 'Content-Type': 'application/json',
+                 ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
             },
             body: body ? JSON.stringify(body) : null,
         });
@@ -19,5 +22,6 @@ export type ApiResult<TResponse> = { ok: true, data: TResponse } | { ok: false, 
 export type ErrorResponse = {
     errorType:string,
     code:string,
-    detail:string
+    detail:string,
+    errors:string[]
 }

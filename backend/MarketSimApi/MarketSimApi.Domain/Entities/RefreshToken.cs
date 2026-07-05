@@ -1,26 +1,27 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+namespace MarketSimApi.Domain.Entities;
 
-namespace MarketSimApi.Domain.Entities
+public class RefreshToken
 {
+    #region - - - Fields - - -
 
-    public class RefreshToken
-    {
+    private static TimeSpan s_RehyDrationPeriod = new TimeSpan(5, 0, 0, 0);
 
-        private static TimeSpan s_RehyDrationPeriod = new TimeSpan(5, 0, 0, 0);
+    #endregion
 
-        public Guid ID { get; set; }
-        public Guid UserID { get; set; }
-        public required string Base64HashCode { get; set; }
-        public DateTime CreationTimeUTC { get; set; }
-        public DateTime ExpireyTimeUTC { get; set; }
+    #region - - - Properties - - -
 
-        public void Rehydrate()
-            => this.ExpireyTimeUTC += RefreshToken.s_RehyDrationPeriod;
+    public Guid ID { get; set; }
+    public Guid UserID { get; set; }
+    public required string Base64HashCode { get; set; }
+    public DateTime CreationTimeUTC { get; set; }
+    public DateTime ExpireyTimeUTC { get; set; }
 
-    }
+    #endregion
 
+    #region - - - Methods - - -
+
+    public void Rehydrate()
+        => this.ExpireyTimeUTC += RefreshToken.s_RehyDrationPeriod;
+
+    #endregion
 }

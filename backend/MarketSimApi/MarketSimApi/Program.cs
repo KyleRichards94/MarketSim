@@ -1,6 +1,12 @@
 using MarketSimApi.Application;
 using MarketSimApi.Application.Implementations;
+using MarketSimApi.Exceptions;
+using MarketSimApi.Hubs;
 using MarketSimApi.Infrastructure;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,11 +15,38 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddSignalR();
+builder.Services.Configure<ApiBehaviorOptions>(o =>
+    o.SuppressModelStateInvalidFilter = true); // Let our handler shape the response
 
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 // Bind JWT settings. Non-secret values come from appsettings; SigningKey is layered in
 // from user-secrets (dev) or env var / secret store (prod) — same code, different source.
-builder.Services.Configure<JwtOptions>(
-    builder.Configuration.GetSection(JwtOptions.SectionName));
+builder.Services.AddOptions<JwtOptions>()
+    .Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
+    .Validate(o => !string.IsNullOrWhiteSpace(o.SigningKey),
+        "Jwt:SigningKey is missing. In Development set it via user-secrets (Manage User Secrets); in Production via env var / vault.")
+    .ValidateOnStart();
+
+var _Jwt = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()!;
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = _Jwt.Issuer,         
+            ValidateAudience = true,
+            ValidAudience = _Jwt.Audience,      
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_Jwt.SigningKey)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30) // default is 5 min;
+        };
+    });
+
+
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -21,16 +54,22 @@ builder.Services.AddSwaggerGen();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
+
+// Routes unhandled exceptions through the registered IExceptionHandler(s), e.g.
+// GlobalExceptionHandler. Without this, AddExceptionHandler<>() is never invoked.
+app.UseExceptionHandler();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
+app.UseAuthentication();   // ← add this: validates the token, builds User
+app.UseAuthorization();    // ← already here: enforces [Authorize] using that User
 app.UseHttpsRedirection();
 
-app.UseAuthorization();
-
 app.MapControllers();
+app.MapHub<SessionHub>("/hubs/session");
 
 app.Run();

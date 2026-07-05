@@ -13,10 +13,20 @@ public sealed class ValidationBehavior<TRequest, TResponse>
     : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
 {
+    #region - - - Fields - - -
+
     private readonly IEnumerable<IValidator<TRequest>> _validators;
+
+    #endregion
+
+    #region - - - Constructors - - -
 
     public ValidationBehavior(IEnumerable<IValidator<TRequest>> validators)
         => _validators = validators;
+
+    #endregion
+
+    #region - - - Methods - - -
 
     public async Task<TResponse> Handle(
         TRequest request,
@@ -39,4 +49,6 @@ public sealed class ValidationBehavior<TRequest, TResponse>
 
         return await next();
     }
+
+    #endregion
 }

@@ -6,14 +6,25 @@ namespace MarketSimApi.Infrastructure.Persistence;
 
 public class MarketSimDbContext : DbContext, IMarketSimDbContext
 {
+    #region - - - Constructors - - -
+
     public MarketSimDbContext(DbContextOptions<MarketSimDbContext> options)
         : base(options)
     {
     }
 
+    #endregion
+
+    #region - - - Properties - - -
+
     public DbSet<User> Users => Set<User>();
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<TradingSession> TradingSessions => Set<TradingSession>();
+
+    #endregion
+
+    #region - - - Methods - - -
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -65,6 +76,13 @@ public class MarketSimDbContext : DbContext, IMarketSimDbContext
                     j.HasData(new { UserID = SeedData.AdminUserId, RoleID = SeedData.AdminRoleId });
                 });
 
+        modelBuilder.Entity<TradingSession>(session =>
+        {
+            session.HasKey(s => s.ID);
+        });
+
         SeedData.Apply(modelBuilder);
     }
+
+    #endregion
 }

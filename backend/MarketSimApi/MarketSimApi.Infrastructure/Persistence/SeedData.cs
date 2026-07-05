@@ -9,6 +9,8 @@ namespace MarketSimApi.Infrastructure.Persistence;
 /// </summary>
 public static class SeedData
 {
+    #region - - - Fields - - -
+
     // Static GUIDs — never regenerate these; migrations key off them.
     public static readonly Guid AdminRoleId = Guid.Parse("11111111-1111-1111-1111-111111111111");
     public static readonly Guid UserRoleId  = Guid.Parse("22222222-2222-2222-2222-222222222222");
@@ -22,6 +24,10 @@ public static class SeedData
     // Change the admin password after first login. SSO accounts will have a null hash.
     private const string AdminPasswordHash =
         "$2a$11$ncA6paTePWt1wUMBFtD0Fepi59zByHs0u8/LqD7v4IXe2ibkpViAe";
+
+    #endregion
+
+    #region - - - Methods - - -
 
     public static void Apply(ModelBuilder modelBuilder)
     {
@@ -40,4 +46,6 @@ public static class SeedData
                 LastUpdated = SeedTime
             });
     }
+
+    #endregion
 }

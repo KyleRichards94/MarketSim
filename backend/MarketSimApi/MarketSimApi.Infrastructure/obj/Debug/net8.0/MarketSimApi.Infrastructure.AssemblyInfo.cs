@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("MarketSimApi.Infrastructure")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+9ad6278df513faf2f3e61b8280209a7de81b28a7")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+0b591aa9214afaa8f58b0f8f9dc6fa44687c010e")]
 [assembly: System.Reflection.AssemblyProductAttribute("MarketSimApi.Infrastructure")]
 [assembly: System.Reflection.AssemblyTitleAttribute("MarketSimApi.Infrastructure")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

@@ -1,15 +1,12 @@
-﻿using MarketSimApi.Application.Abstractions;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using MarketSimApi.Application.Abstractions;
 
-namespace MarketSimApi.Application.Implementations
+namespace MarketSimApi.Application.Implementations;
+
+internal class DateTimeService : IDateTime
 {
-    internal class DateTimeService : IDateTime
-    {
-        public DateTime UtcNow() => DateTime.UtcNow;
+    #region - - - Methods - - -
 
-    }
+    public DateTime UtcNow() => DateTime.UtcNow;
+
+    #endregion
 }

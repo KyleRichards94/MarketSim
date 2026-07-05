@@ -99,3 +99,44 @@
     background-color: dimgray;
 
 }
+
+.access-token-debug-badge{
+    font-family: monospace;
+    font-size: 0.75rem;
+    color: goldenrod;
+    border: dimgray solid 1px;
+    border-radius: 4px;
+    padding: 0.1rem 0.4rem;
+    white-space: nowrap;
+}
+
+.server-connection-indicator{
+    display: inline-flex;
+    align-items: center;
+}
+
+.server-connection-dot{
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    background-color: dimgray;
+}
+
+.server-connection-dot-checking{
+    background-color: goldenrod;
+    animation: server-connection-pulse 1.2s ease-in-out infinite;
+}
+
+.server-connection-dot-connected{
+    background-color: limegreen;
+}
+
+.server-connection-dot-disconnected{
+    background-color: crimson;
+}
+
+@keyframes server-connection-pulse{
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+}

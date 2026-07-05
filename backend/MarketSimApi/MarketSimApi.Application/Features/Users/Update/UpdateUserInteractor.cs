@@ -2,39 +2,43 @@ using MarketSimApi.Application.Abstractions;
 using MarketSimApi.Application.Common;
 using MediatR;
 
-namespace MarketSimApi.Application.Features.Users.Update
+namespace MarketSimApi.Application.Features.Users.Update;
+
+public sealed class UpdateUserInteractor(IUserRepository userRepository, IDateTime dateTime) : IRequestHandler<UpdateUserInputPort, Result>
 {
-    public sealed class UpdateUserInteractor(IUserRepository userRepository, IDateTime dateTime) : IRequestHandler<UpdateUserInputPort, Result>
+    #region - - - Fields - - -
+
+    private readonly IUserRepository UserRepository = userRepository;
+    private readonly IDateTime DateTime = dateTime;
+
+    private static readonly Error NotFound =
+        Error.NotFound("user.not_found", "No user exists with the provided ID.");
+
+    private static readonly Error AlreadyExists =
+        Error.Conflict("user.already_exists", "Another user already uses that Username or Email.");
+
+    #endregion
+
+    #region - - - Methods - - -
+
+    public async Task<Result> Handle(UpdateUserInputPort request, CancellationToken cancellationToken)
     {
+        var _User = await this.UserRepository.FindByIDTrackedAsync(request.ID, cancellationToken);
 
-        private readonly IUserRepository UserRepository = userRepository;
-        private readonly IDateTime DateTime = dateTime;
+        if (_User is null)
+            return Result.Failure(NotFound);
 
-        private static readonly Error NotFound =
-            Error.NotFound("user.not_found", "No user exists with the provided ID.");
+        if (await this.UserRepository.DoesOtherUserExistAsync(request.ID, request.UserName, request.Email, cancellationToken))
+            return Result.Failure(AlreadyExists);
 
-        private static readonly Error AlreadyExists =
-            Error.Conflict("user.already_exists", "Another user already uses that Username or Email.");
+        _User.UserName = request.UserName;
+        _User.Email = request.Email;
+        _User.LastUpdated = this.DateTime.UtcNow();
 
-        public async Task<Result> Handle(UpdateUserInputPort request, CancellationToken cancellationToken)
-        {
-            var _User = await this.UserRepository.FindByIDTrackedAsync(request.ID, cancellationToken);
+        await this.UserRepository.UpdateUserAsync(_User, cancellationToken);
 
-            if (_User is null)
-                return Result.Failure(NotFound);
-
-            if (await this.UserRepository.DoesOtherUserExistAsync(request.ID, request.UserName, request.Email, cancellationToken))
-                return Result.Failure(AlreadyExists);
-
-            _User.UserName = request.UserName;
-            _User.Email = request.Email;
-            _User.LastUpdated = this.DateTime.UtcNow();
-
-            await this.UserRepository.UpdateUserAsync(_User, cancellationToken);
-
-            return Result.Success();
-        }
-
+        return Result.Success();
     }
 
+    #endregion
 }

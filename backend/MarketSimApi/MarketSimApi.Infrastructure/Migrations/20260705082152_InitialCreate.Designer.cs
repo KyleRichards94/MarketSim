@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace MarketSimApi.Infrastructure.Migrations
 {
     [DbContext(typeof(MarketSimDbContext))]
-    [Migration("20260624093525_AddRefreshToken")]
-    partial class AddRefreshToken
+    [Migration("20260705082152_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -36,10 +36,10 @@ namespace MarketSimApi.Infrastructure.Migrations
                         .HasMaxLength(512)
                         .HasColumnType("nvarchar(512)");
 
-                    b.Property<DateTime>("CreationTime")
+                    b.Property<DateTime>("CreationTimeUTC")
                         .HasColumnType("datetime2");
 
-                    b.Property<DateTime>("ExpireyTime")
+                    b.Property<DateTime>("ExpireyTimeUTC")
                         .HasColumnType("datetime2");
 
                     b.Property<Guid>("UserID")
@@ -91,6 +91,20 @@ namespace MarketSimApi.Infrastructure.Migrations
                             Description = "Standard authenticated user.",
                             Name = "User"
                         });
+                });
+
+            modelBuilder.Entity("MarketSimApi.Domain.Entities.TradingSession", b =>
+                {
+                    b.Property<Guid>("ID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("ID");
+
+                    b.ToTable("TradingSessions");
                 });
 
             modelBuilder.Entity("MarketSimApi.Domain.Entities.User", b =>

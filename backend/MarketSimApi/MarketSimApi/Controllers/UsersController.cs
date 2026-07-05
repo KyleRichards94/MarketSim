@@ -13,7 +13,13 @@ namespace MarketSimApi.Controllers;
 [Route("api/[controller]")]
 public class UsersController(ISender sender) : ControllerBase
 {
+    #region - - - Fields - - -
+
     private readonly ISender Sender = sender;
+
+    #endregion
+
+    #region - - - Methods - - -
 
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] CreateUsersRequest request, CancellationToken ct)
@@ -47,7 +53,13 @@ public class UsersController(ISender sender) : ControllerBase
         return _Result.ToActionResult();
     }
 
+    #endregion
+
+    #region - - - Nested Types - - -
+
     /// <summary>HTTP body for an update (the id comes from the route).</summary>
     public sealed record UpdateUserRequest(string UserName, string Email);
     public sealed record CreateUsersRequest(string UserName, string Email, string Password);
+
+    #endregion
 }

@@ -4,9 +4,9 @@ export function InvalidFeedback(props: {children: ReactNode}) {
 
     return (
         <>
-            <div className="invalid-feedback">
+            <li className="small invalid-feedback">
                 {props.children}
-            </div>
+            </li>
         </>
     )
 }

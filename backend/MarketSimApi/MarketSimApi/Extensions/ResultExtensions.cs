@@ -10,6 +10,8 @@ namespace MarketSimApi.Extensions;
 /// </summary>
 public static class ResultExtensions
 {
+    #region - - - Methods - - -
+
     public static ActionResult<T> ToActionResult<T>(this Result<T> result)
     {
         if (result.IsSuccess)
@@ -48,4 +50,6 @@ public static class ResultExtensions
 
         return new ObjectResult(problem) { StatusCode = status };
     }
+
+    #endregion
 }

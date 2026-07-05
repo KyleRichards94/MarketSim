@@ -11,14 +11,17 @@
             "id": "f0731c1fc831ee51",
             "type": "leaf",
             "state": {
-              "type": "markdown",
+              "type": "canvas",
               "state": {
-                "file": "Welcome.md",
-                "mode": "source",
-                "source": false
+                "file": "Untitled.canvas",
+                "viewState": {
+                  "x": 35.04763149684619,
+                  "y": -80.92422700105126,
+                  "zoom": 1
+                }
               },
-              "icon": "lucide-file",
-              "title": "Welcome"
+              "icon": "lucide-layout-dashboard",
+              "title": "Untitled"
             }
           }
         ]
@@ -78,7 +81,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 200
+    "width": 258.5
   },
   "right": {
     "id": "1ffb3f85f0296923",
@@ -183,12 +186,17 @@
       "bases:Create new base": false
     }
   },
-  "active": "327eb4a80075a5c2",
+  "active": "f0731c1fc831ee51",
   "lastOpenFiles": [
+    "Pasted image 20260702182656.png",
+    "MarketLab Manifesto.md",
+    "Untitled.canvas",
+    "Feasibility Report.md",
+    "Welcome.md",
+    "MarketLab Manifesto.md.tmp.29736.4da59c69e04e",
     "Tickets - User CRUD.canvas",
     "Tickets - User CRUD.canvas.tmp.20208.f93214fbcfb0",
     "Project Status.md",
-    "Welcome.md",
     "Architecture - Skeleton Core.canvas",
     "Architecture - Skeleton Core.canvas.tmp.34096.805fe3180c39"
   ]
