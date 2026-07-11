@@ -5,10 +5,14 @@ import {useSessionStream} from "@/hooks/useSessionStream.ts";
 import {JoinSession} from "@/lib/api/Sessions/JoinSession.ts";
 import {ListErrors} from "@/pages/CreateAccountPage/CreateAccountPage.tsx";
 import {Sparkline} from "@/components/ui/Sparkline.tsx";
+import {CandlestickChart} from "@/components/ui/CandlestickChart.tsx";
 import type {ActiveShockView, MarketTick, SessionTick} from "@/types/Sessions/MarketTick.ts";
 
 // The speed dial, mirrored from SessionMarket on the backend. Index = speed level.
 const SPEED_LABELS = ["Real-time", "1 min / tick", "15 min / tick", "1 hour / tick", "1 day / tick"];
+
+// How each ticker's price movement is drawn on the grid.
+type ChartMode = "line" | "candles";
 
 // Skeleton page for the main application (route: "/main"). Start or join a session, then watch
 // all 12 instruments trade live on a shared clock you can ramp from real-time up to a day/tick.
@@ -16,6 +20,7 @@ export function Experimental() {
     const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
     const [joinInput, setJoinInput] = useState<string>("");
     const [errors, setErrors] = useState<string[]>([]);
+    const [chartMode, setChartMode] = useState<ChartMode>("line");
     const {tick, priceHistory, setSpeed} = useSessionStream(activeSessionId);
 
     async function HandleStartSession() {
@@ -56,8 +61,11 @@ export function Experimental() {
 
             {tick
                 ? (<>
-                    <SpeedControl tick={tick} setSpeed={setSpeed}/>
-                    <SectorGrid instruments={tick.instruments} priceHistory={priceHistory}/>
+                    <div className="d-flex align-items-center gap-3 flex-wrap">
+                        <SpeedControl tick={tick} setSpeed={setSpeed}/>
+                        <ChartModeToggle mode={chartMode} setMode={setChartMode}/>
+                    </div>
+                    <SectorGrid instruments={tick.instruments} priceHistory={priceHistory} chartMode={chartMode}/>
                 </>)
                 : activeSessionId && <p className="text-muted mt-3">Connecting…</p>}
         </main>
@@ -85,8 +93,30 @@ function SpeedControl({tick: sessionStream, setSpeed}: { tick: SessionTick; setS
     );
 }
 
+// Switches every ticker card between the sparkline and the candlestick view.
+function ChartModeToggle({mode, setMode}: { mode: ChartMode; setMode: (mode: ChartMode) => void }) {
+    return (
+        <div className="btn-group btn-group-sm my-3" role="group" aria-label="Chart style">
+            <button type="button"
+                    className={`btn ${mode === "line" ? "btn-secondary" : "btn-outline-secondary"}`}
+                    onClick={() => setMode("line")}>
+                Line
+            </button>
+            <button type="button"
+                    className={`btn ${mode === "candles" ? "btn-secondary" : "btn-outline-secondary"}`}
+                    onClick={() => setMode("candles")}>
+                Candles
+            </button>
+        </div>
+    );
+}
+
 // The 4x3 grid: one column per sector, three instruments each.
-function SectorGrid({instruments, priceHistory}: { instruments: MarketTick[]; priceHistory: Record<string, number[]> }) {
+function SectorGrid({instruments, priceHistory, chartMode}: {
+    instruments: MarketTick[];
+    priceHistory: Record<string, number[]>;
+    chartMode: ChartMode;
+}) {
     const sectors = [...new Set(instruments.map(i => i.sector))];
 
     return (
@@ -95,7 +125,8 @@ function SectorGrid({instruments, priceHistory}: { instruments: MarketTick[]; pr
                 <div className="col-md-3" key={sector}>
                     <h6 className="text-uppercase text-muted border-bottom pb-1">{sector}</h6>
                     {instruments.filter(i => i.sector === sector).map(inst => (
-                        <InstrumentCard key={inst.symbol} inst={inst} history={priceHistory[inst.symbol] ?? []}/>
+                        <InstrumentCard key={inst.symbol} inst={inst}
+                                        history={priceHistory[inst.symbol] ?? []} chartMode={chartMode}/>
                     ))}
                 </div>
             ))}
@@ -103,9 +134,9 @@ function SectorGrid({instruments, priceHistory}: { instruments: MarketTick[]; pr
     );
 }
 
-// One instrument: last price, top of book (best bid / ask), a sparkline of recent price movement,
-// and the volume that traded this tick — the tick volume visibly ramps as you turn the speed dial up.
-function InstrumentCard({inst, history}: { inst: MarketTick; history: number[] }) {
+// One instrument: last price, top of book (best bid / ask), the price-movement chart (sparkline
+// or candles, per the toggle), and the volume that traded this tick.
+function InstrumentCard({inst, history, chartMode}: { inst: MarketTick; history: number[]; chartMode: ChartMode }) {
     const bestBid = inst.bids[0]?.price;
     const bestAsk = inst.asks[0]?.price;
     const tickVolume = inst.trades.reduce((sum, t) => sum + t.quantity, 0);
@@ -117,7 +148,9 @@ function InstrumentCard({inst, history}: { inst: MarketTick; history: number[] }
                     <strong>{inst.symbol}</strong>
                     <span className="font-monospace fs-6">{inst.lastPrice.toFixed(2)}</span>
                 </div>
-                <Sparkline values={history}/>
+                {chartMode === "line"
+                    ? <Sparkline values={history}/>
+                    : <CandlestickChart values={history} ticksPerCandle={10}/>}
                 <div className="d-flex justify-content-between font-monospace small mt-1">
                     <span className="text-success">{bestBid?.toFixed(2) ?? "—"}</span>
                     <span className="text-muted">bid · ask</span>

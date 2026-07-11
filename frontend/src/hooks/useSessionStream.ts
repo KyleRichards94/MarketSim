@@ -12,8 +12,9 @@ export interface SessionStreamState {
     setSpeed: (level: number) => void;
 }
 
-// How many recent ticks each ticker's sparkline remembers.
-const MAX_HISTORY_POINTS = 60;
+// How many recent ticks each ticker's chart remembers — enough for a dense sparkline or ~30
+// four-tick candles.
+const MAX_HISTORY_POINTS = 120;
 
 export function useSessionStream(sessionId: string | null): SessionStreamState {
     const [tick, setTick] = useState<SessionTick | null>(null);
