@@ -11,17 +11,14 @@
             "id": "f0731c1fc831ee51",
             "type": "leaf",
             "state": {
-              "type": "canvas",
+              "type": "markdown",
               "state": {
-                "file": "Untitled.canvas",
-                "viewState": {
-                  "x": 35.04763149684619,
-                  "y": -80.92422700105126,
-                  "zoom": 1
-                }
+                "file": "Scoring Policy & Leaderboards.md",
+                "mode": "source",
+                "source": false
               },
-              "icon": "lucide-layout-dashboard",
-              "title": "Untitled"
+              "icon": "lucide-file",
+              "title": "Scoring Policy & Leaderboards"
             }
           }
         ]
@@ -188,15 +185,24 @@
   },
   "active": "f0731c1fc831ee51",
   "lastOpenFiles": [
-    "Pasted image 20260702182656.png",
-    "MarketLab Manifesto.md",
+    "Trading bot architecture.canvas",
     "Untitled.canvas",
-    "Feasibility Report.md",
-    "Welcome.md",
-    "MarketLab Manifesto.md.tmp.29736.4da59c69e04e",
     "Tickets - User CRUD.canvas",
-    "Tickets - User CRUD.canvas.tmp.20208.f93214fbcfb0",
+    "Pasted image 20260707221457.png",
+    "Pasted image 20260707221444.png",
+    "Pasted image 20260707221434.png",
+    "Pasted image 20260707221423.png",
+    "Pasted image 20260702182656.png",
+    "Session Types & Bot Seeding.md",
+    "Mockups.canvas",
+    "Trading bot architecture.canvas.tmp.42080.4823f20e06a2",
+    "Welcome.md",
+    "MarketLab Manifesto.md",
+    "Feasibility Report.md",
+    "Extend user functionality.md",
     "Project Status.md",
+    "MarketLab Manifesto.md.tmp.29736.4da59c69e04e",
+    "Tickets - User CRUD.canvas.tmp.20208.f93214fbcfb0",
     "Architecture - Skeleton Core.canvas",
     "Architecture - Skeleton Core.canvas.tmp.34096.805fe3180c39"
   ]

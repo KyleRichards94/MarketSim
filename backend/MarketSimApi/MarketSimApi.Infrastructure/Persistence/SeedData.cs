@@ -25,6 +25,31 @@ public static class SeedData
     private const string AdminPasswordHash =
         "$2a$11$ncA6paTePWt1wUMBFtD0Fepi59zByHs0u8/LqD7v4IXe2ibkpViAe";
 
+    // --- Session definitions (game-types) ---
+
+    public static readonly Guid FreePlayDefinitionId = Guid.Parse("a0a00000-0000-0000-0000-000000000001");
+    public static readonly Guid DayTraderSprintDefinitionId = Guid.Parse("a0a00000-0000-0000-0000-000000000002");
+    public static readonly Guid IntradayRushDefinitionId = Guid.Parse("a0a00000-0000-0000-0000-000000000003");
+    public static readonly Guid PortfolioMasterDefinitionId = Guid.Parse("a0a00000-0000-0000-0000-000000000004");
+
+    // Published scenario seeds for the three seeded challenges. NEVER change these once a
+    // leaderboard exists for the definition — a new market is a new definition.
+    public const long DayTraderSprintSeed = 0x5EED_0DA7_0001_0001;
+    public const long IntradayRushSeed = 0x5EED_0DA7_0002_0001;
+    public const long PortfolioMasterSeed = 0x5EED_0DA7_0003_0001;
+
+    // The fixed simulation-clock epoch every seeded challenge starts at (a Monday 09:30 UTC), so
+    // sim timestamps — and therefore the baseline digest — reproduce on every run.
+    public static readonly DateTime ChallengeSimStartTime = new(2026, 1, 5, 9, 30, 0, DateTimeKind.Utc);
+
+    // Verification fingerprints, computed by the golden-master test in MarketSimApi.Tests
+    // (DeterminismTests) and pinned here. The test recomputes them on every run — if the engine,
+    // the PRNG, or the news catalogue drifts, the test goes red before a scenario silently breaks.
+    public const long ExpectedCatalogueHash = -4253284647938233761;
+    public const string DayTraderSprintDigest = "D9170190528860B2B62BE3EFCDE46E7AF9A43B536F10AD91AF600268707683E5";
+    public const string IntradayRushDigest = "A92DB67B7AB679011709AB52EB25C7FFB198B688A9D11ACD628FADAE9D735D6C";
+    public const string PortfolioMasterDigest = "6E28A20E263BEC9C6341DDFEA02B13CD1755F859DDA1E7CADC87528A3F1F0989";
+
     #endregion
 
     #region - - - Methods - - -
@@ -44,6 +69,69 @@ public static class SeedData
                 PasswordHash = AdminPasswordHash,
                 Created = SeedTime,
                 LastUpdated = SeedTime
+            });
+
+        // The 100 hand-authored news-shock templates (see NewsSeedData).
+        modelBuilder.Entity<NewsEvent>().HasData(NewsSeedData.Build());
+
+        // The built-in game-types: free play plus three seeded, verifiable challenges. Budgets
+        // are in ticks at one tick per 500ms wall — 600 ≈ 5 minutes, 1800 ≈ 15 minutes. The
+        // locked speed level is the definition's "set time step" (index into the speed presets).
+        modelBuilder.Entity<SessionDefinition>().HasData(
+            new SessionDefinition
+            {
+                ID = FreePlayDefinitionId,
+                Name = "Free Play",
+                Description = "An open sandbox: fresh random market every run, change the time step freely, no time limit.",
+                SeedPolicy = SeedPolicy.RandomPerRun,
+                SpeedPolicy = SpeedPolicy.UserControlled,
+                SpeedLevel = 0,
+                DurationPolicy = DurationPolicy.Unbounded,
+            },
+            new SessionDefinition
+            {
+                ID = DayTraderSprintDefinitionId,
+                Name = "Day Trader Sprint",
+                Description = "5 minutes at real-time ticks. Every player faces the identical seeded market — scalp the same tape and prove it.",
+                SeedPolicy = SeedPolicy.Fixed,
+                FixedSeed = DayTraderSprintSeed,
+                SpeedPolicy = SpeedPolicy.Locked,
+                SpeedLevel = 0,                          // Real-time
+                DurationPolicy = DurationPolicy.TickBudget,
+                TickBudget = 600,                        // ≈ 5 minutes
+                SimStartTime = ChallengeSimStartTime,
+                CatalogueHash = ExpectedCatalogueHash,
+                BaselineDigest = DayTraderSprintDigest,
+            },
+            new SessionDefinition
+            {
+                ID = IntradayRushDefinitionId,
+                Name = "Intraday Rush",
+                Description = "15 minutes at 1 sim-minute per tick. The same seeded trading week for everyone — ride the intraday swings.",
+                SeedPolicy = SeedPolicy.Fixed,
+                FixedSeed = IntradayRushSeed,
+                SpeedPolicy = SpeedPolicy.Locked,
+                SpeedLevel = 1,                          // 1 min / tick
+                DurationPolicy = DurationPolicy.TickBudget,
+                TickBudget = 1800,                       // ≈ 15 minutes
+                SimStartTime = ChallengeSimStartTime,
+                CatalogueHash = ExpectedCatalogueHash,
+                BaselineDigest = IntradayRushDigest,
+            },
+            new SessionDefinition
+            {
+                ID = PortfolioMasterDefinitionId,
+                Name = "Portfolio Master",
+                Description = "5 minutes at 1 trading day per tick — about two and a half simulated years. Identical seeded market for all: build the strongest portfolio.",
+                SeedPolicy = SeedPolicy.Fixed,
+                FixedSeed = PortfolioMasterSeed,
+                SpeedPolicy = SpeedPolicy.Locked,
+                SpeedLevel = 4,                          // 1 day / tick
+                DurationPolicy = DurationPolicy.TickBudget,
+                TickBudget = 600,                        // ≈ 5 minutes
+                SimStartTime = ChallengeSimStartTime,
+                CatalogueHash = ExpectedCatalogueHash,
+                BaselineDigest = PortfolioMasterDigest,
             });
     }
 

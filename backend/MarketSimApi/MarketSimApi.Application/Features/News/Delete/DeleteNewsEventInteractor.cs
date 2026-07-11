@@ -1,0 +1,33 @@
+using MarketSimApi.Application.Abstractions;
+using MarketSimApi.Application.Common;
+using MediatR;
+
+namespace MarketSimApi.Application.Features.News.Delete;
+
+public sealed class DeleteNewsEventInteractor(INewsEventRepository newsEventRepository) : IRequestHandler<DeleteNewsEventInputPort, Result>
+{
+    #region - - - Fields - - -
+
+    private readonly INewsEventRepository NewsEventRepository = newsEventRepository;
+
+    private static readonly Error NotFound =
+        Error.NotFound("news_event.not_found", "No news event exists with the provided ID.");
+
+    #endregion
+
+    #region - - - Methods - - -
+
+    public async Task<Result> Handle(DeleteNewsEventInputPort request, CancellationToken cancellationToken)
+    {
+        var _Event = await this.NewsEventRepository.GetAsync(request.ID, cancellationToken);
+
+        if (_Event is null)
+            return Result.Failure(NotFound);
+
+        await this.NewsEventRepository.DeleteAsync(_Event, cancellationToken);
+
+        return Result.Success();
+    }
+
+    #endregion
+}

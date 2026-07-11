@@ -21,6 +21,8 @@ public class MarketSimDbContext : DbContext, IMarketSimDbContext
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<TradingSession> TradingSessions => Set<TradingSession>();
+    public DbSet<SessionDefinition> SessionDefinitions => Set<SessionDefinition>();
+    public DbSet<NewsEvent> NewsEvents => Set<NewsEvent>();
 
     #endregion
 
@@ -79,6 +81,34 @@ public class MarketSimDbContext : DbContext, IMarketSimDbContext
         modelBuilder.Entity<TradingSession>(session =>
         {
             session.HasKey(s => s.ID);
+
+            // A run keeps its snapshot even if its definition is edited/deleted later.
+            session.HasOne<SessionDefinition>()
+                .WithMany()
+                .HasForeignKey(s => s.DefinitionID)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<SessionDefinition>(definition =>
+        {
+            definition.HasKey(d => d.ID);
+            definition.Property(d => d.Name).HasMaxLength(128).IsRequired();
+            definition.Property(d => d.Description).HasMaxLength(1024).IsRequired();
+            definition.Property(d => d.BaselineDigest).HasMaxLength(64);
+            definition.HasIndex(d => d.Name).IsUnique();
+        });
+
+        modelBuilder.Entity<NewsEvent>(news =>
+        {
+            news.HasKey(n => n.ID);
+            news.Property(n => n.Sector).HasMaxLength(64).IsRequired();
+            news.Property(n => n.Headline).HasMaxLength(256).IsRequired();
+            news.Property(n => n.Details).IsRequired();
+            news.Property(n => n.Forecasts).IsRequired();
+            news.Property(n => n.ExpertOpinions).IsRequired();
+            news.Property(n => n.Magnitude).HasPrecision(6, 4);
+            news.Property(n => n.FlowOn).IsRequired();
+            news.HasIndex(n => n.Sector);
         });
 
         SeedData.Apply(modelBuilder);

@@ -3,5 +3,6 @@ using MediatR;
 
 namespace MarketSimApi.Application.Features.Sessions.Start
 {
-    public sealed record StartSessionInputPort() : IRequest<Result<StartSessionResponse>>;
+    // Start a run of the given game-type; null falls back to ad-hoc free play defaults.
+    public sealed record StartSessionInputPort(Guid? DefinitionID = null) : IRequest<Result<StartSessionResponse>>;
 }

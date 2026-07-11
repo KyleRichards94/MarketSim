@@ -4,62 +4,146 @@ import {StartSession} from "@/lib/api/Sessions/StartSession.ts";
 import {useSessionStream} from "@/hooks/useSessionStream.ts";
 import {JoinSession} from "@/lib/api/Sessions/JoinSession.ts";
 import {ListErrors} from "@/pages/CreateAccountPage/CreateAccountPage.tsx";
+import {Sparkline} from "@/components/ui/Sparkline.tsx";
+import type {ActiveShockView, MarketTick, SessionTick} from "@/types/Sessions/MarketTick.ts";
 
-// Skeleton page for the main application (route: "/main"). Build out the app shell here.
+// The speed dial, mirrored from SessionMarket on the backend. Index = speed level.
+const SPEED_LABELS = ["Real-time", "1 min / tick", "15 min / tick", "1 hour / tick", "1 day / tick"];
+
+// Skeleton page for the main application (route: "/main"). Start or join a session, then watch
+// all 12 instruments trade live on a shared clock you can ramp from real-time up to a day/tick.
 export function Experimental() {
-    const [sessionId, setSessionId] = useState<string | null>(null);
-    const [joinSessionId, setJoinSessionId] = useState<string>("");
-    const ticks = useSessionStream(sessionId);
-    const ticksJoin = useSessionStream(joinSessionId);
+    const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
+    const [joinInput, setJoinInput] = useState<string>("");
+    const [errors, setErrors] = useState<string[]>([]);
+    const {tick, priceHistory, setSpeed} = useSessionStream(activeSessionId);
 
-    const [startError, startStartError] = useState<string[] >([]);
-    const [joinError, setJoinError] = useState<string[]>([]);
     async function HandleStartSession() {
         const _Result = await StartSession();
 
         if (_Result.ok) {
-            setSessionId(_Result.data.sessionID);
+            setErrors([]);
+            setActiveSessionId(_Result.data.sessionID);
         } else {
             console.error(_Result.error);
-            startStartError(_Result.error.errors);
+            setErrors(_Result.error.errors);
         }
     }
 
     async function HandleJoinSession() {
-        const _Result = await JoinSession(joinSessionId);
+        const _Result = await JoinSession(joinInput);
 
         if (_Result.ok) {
-            setJoinSessionId(_Result.data.sessionID);
+            setErrors([]);
+            setActiveSessionId(_Result.data.sessionID);
         } else {
             console.error(_Result.error);
-            setJoinError(_Result.error.errors);
+            setErrors(_Result.error.errors);
         }
     }
 
     return (
-        <main className="experimental-page text-white">
-                <h1> WIP </h1>
-            <div className="container row">
-                <div className="col-md-6">
-                    <Button onClick={HandleStartSession}>Start Session</Button>
-                    {sessionId && <p>Session: {sessionId}</p>}
-                    <div>
-                        {ticks.slice(ticks.length-20, ticks.length).map((tick, i) => <li key={i}>{tick}</li>)}
-                    </div>
-                     <ListErrors errors={startError} filter={() => true} />
-                </div>
-
-                <div className="col-md-6">
-                    <input className="form-control" type="text" value={joinSessionId} onInput={(e) => setJoinSessionId(e.currentTarget.value)} />
-                    <Button onClick={HandleJoinSession}>Join Session</Button>
-                    {joinSessionId && <p>Session: {joinSessionId}</p>}
-                    <div>
-                        {ticksJoin.slice(ticksJoin.length-20, ticksJoin.length).map((tickJ, i) => <li key={i}>{tickJ}</li>)}
-                    </div>
-                    <ListErrors errors={joinError} filter={() => true} />
-                </div>
+        <main className="experimental-page text-white p-3">
+            <div className="d-flex gap-2 align-items-center flex-wrap">
+                <Button onClick={HandleStartSession}>Start Session</Button>
+                <input className="form-control w-auto" type="text" placeholder="Session id"
+                       value={joinInput} onInput={(e) => setJoinInput(e.currentTarget.value)}/>
+                <Button variant="outline-light" onClick={HandleJoinSession}>Join</Button>
+                {activeSessionId && <span className="small text-muted">Session: {activeSessionId}</span>}
             </div>
 
+            <ListErrors errors={errors} filter={() => true}/>
+
+            {tick
+                ? (<>
+                    <SpeedControl tick={tick} setSpeed={setSpeed}/>
+                    <SectorGrid instruments={tick.instruments} priceHistory={priceHistory}/>
+                </>)
+                : activeSessionId && <p className="text-muted mt-3">Connecting…</p>}
         </main>
-    )
+    );
+}
+
+// The shared clock read-out and the speed dial. Bumping the speed ramps simulated time and
+// volume per tick for the whole session at once.
+function SpeedControl({tick, setSpeed}: { tick: SessionTick; setSpeed: (level: number) => void }) {
+    return (
+        <div className="d-flex align-items-center gap-3 my-3 flex-wrap">
+            <span className="badge bg-secondary font-monospace">
+                Sim clock: {new Date(tick.simTime).toLocaleString()}
+            </span>
+            <div className="btn-group btn-group-sm">
+                {SPEED_LABELS.map((label, level) => (
+                    <button key={level} type="button"
+                            className={`btn ${level === tick.speedLevel ? "btn-primary" : "btn-outline-primary"}`}
+                            onClick={() => setSpeed(level)}>
+                        {label}
+                    </button>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+// The 4x3 grid: one column per sector, three instruments each.
+function SectorGrid({instruments, priceHistory}: { instruments: MarketTick[]; priceHistory: Record<string, number[]> }) {
+    const sectors = [...new Set(instruments.map(i => i.sector))];
+
+    return (
+        <div className="row g-3">
+            {sectors.map(sector => (
+                <div className="col-md-3" key={sector}>
+                    <h6 className="text-uppercase text-muted border-bottom pb-1">{sector}</h6>
+                    {instruments.filter(i => i.sector === sector).map(inst => (
+                        <InstrumentCard key={inst.symbol} inst={inst} history={priceHistory[inst.symbol] ?? []}/>
+                    ))}
+                </div>
+            ))}
+        </div>
+    );
+}
+
+// One instrument: last price, top of book (best bid / ask), a sparkline of recent price movement,
+// and the volume that traded this tick — the tick volume visibly ramps as you turn the speed dial up.
+function InstrumentCard({inst, history}: { inst: MarketTick; history: number[] }) {
+    const bestBid = inst.bids[0]?.price;
+    const bestAsk = inst.asks[0]?.price;
+    const tickVolume = inst.trades.reduce((sum, t) => sum + t.quantity, 0);
+
+    return (
+        <div className="card bg-dark border-secondary text-white mb-2">
+            <div className="card-body p-2">
+                <div className="d-flex justify-content-between align-items-baseline">
+                    <strong>{inst.symbol}</strong>
+                    <span className="font-monospace fs-6">{inst.lastPrice.toFixed(2)}</span>
+                </div>
+                <Sparkline values={history}/>
+                <div className="d-flex justify-content-between font-monospace small mt-1">
+                    <span className="text-success">{bestBid?.toFixed(2) ?? "—"}</span>
+                    <span className="text-muted">bid · ask</span>
+                    <span className="text-danger">{bestAsk?.toFixed(2) ?? "—"}</span>
+                </div>
+                <div className="small text-muted mt-1">vol/tick: {tickVolume.toLocaleString()}</div>
+                {inst.activeShock && <ShockBadge shock={inst.activeShock}/>}
+            </div>
+        </div>
+    );
+}
+
+// Compact indicator that a news shock is in force on this ticker. Phase 3 expands this into the
+// full article (details, forecasts, expert opinions, flow-on vectors).
+function ShockBadge({shock}: { shock: ActiveShockView }) {
+    const bullish = shock.direction === "Bullish";
+    const remainingMinutes = Math.round(shock.remainingSeconds / 60);
+
+    return (
+        <div className={`mt-2 p-1 rounded small border ${bullish ? "border-success" : "border-danger"}`}>
+            <div className={bullish ? "text-success" : "text-danger"}>
+                {bullish ? "▲" : "▼"} {shock.headline}
+            </div>
+            <div className="text-muted" style={{fontSize: "0.7rem"}}>
+                {(shock.magnitude * 100).toFixed(0)}% · {remainingMinutes}m left
+            </div>
+        </div>
+    );
 }

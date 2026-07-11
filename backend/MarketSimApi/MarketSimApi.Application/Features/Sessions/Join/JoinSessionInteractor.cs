@@ -4,12 +4,11 @@ using MediatR;
 
 namespace MarketSimApi.Application.Features.Sessions.Join;
 
-public sealed class JoinSessionInteractor(ISessionRepository sessionRepository, IDateTime dateTime) : IRequestHandler<JoinSessionInputPort, Result<JoinSessionResponse>>
+public sealed class JoinSessionInteractor(ISessionRepository sessionRepository) : IRequestHandler<JoinSessionInputPort, Result<JoinSessionResponse>>
 {
     #region - - - Fields - - -
 
     private readonly ISessionRepository SessionRepository = sessionRepository;
-    private readonly IDateTime DateTime = dateTime;
 
     #endregion
 
@@ -22,7 +21,19 @@ public sealed class JoinSessionInteractor(ISessionRepository sessionRepository, 
         {
             return Result<JoinSessionResponse>.Failure(new Error(ErrorType.Unexpected, "marketsim_session", $"the session with id {request.sessionId} cannot be found."));
         }
-        return new JoinSessionResponse(_Session.ID, _Session.StartedAt);
+
+        // Rows created before the definition system have no seed — treat them as ad-hoc free play
+        // by deriving a stable fallback from the session id (deterministic for that session).
+        var _ResolvedSeed = _Session.Seed ?? BitConverter.ToInt64(_Session.ID.ToByteArray(), 0);
+
+        return new JoinSessionResponse(
+            _Session.ID,
+            _Session.StartedAt,
+            _ResolvedSeed,
+            _Session.SimStartTime == default ? _Session.StartedAt : _Session.SimStartTime,
+            _Session.SpeedLevel,
+            _Session.SpeedLocked,
+            _Session.TickBudget);
     }
 
     #endregion

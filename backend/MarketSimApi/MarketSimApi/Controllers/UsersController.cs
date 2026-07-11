@@ -1,3 +1,4 @@
+using MarketSimApi.Application.Features.Users.ChangePassword;
 using MarketSimApi.Application.Features.Users.Create;
 using MarketSimApi.Application.Features.Users.Delete;
 using MarketSimApi.Application.Features.Users.Get;
@@ -45,6 +46,15 @@ public class UsersController(ISender sender) : ControllerBase
         return _Result.ToActionResult();
     }
 
+
+    [HttpPut("change-password/{id:guid}")]
+    public async Task<ActionResult> ChangePassword(Guid id, [FromBody] ChangePasswordRequest request, CancellationToken ct)
+    {
+        var _Result = await this.Sender.Send(new ChangePasswordInputPort(id, request.CurrentPassword, request.NewPassword), ct);
+
+        return _Result.ToActionResult();
+    }
+
     [HttpDelete("{id:guid}")]
     public async Task<ActionResult> Delete(Guid id, CancellationToken ct)
     {
@@ -60,6 +70,7 @@ public class UsersController(ISender sender) : ControllerBase
     /// <summary>HTTP body for an update (the id comes from the route).</summary>
     public sealed record UpdateUserRequest(string UserName, string Email);
     public sealed record CreateUsersRequest(string UserName, string Email, string Password);
+    public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 
     #endregion
 }

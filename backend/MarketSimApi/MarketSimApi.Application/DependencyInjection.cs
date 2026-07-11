@@ -30,6 +30,8 @@ public static class DependencyInjection
         // IMarketSimDbContext, which Infrastructure registers against the concrete context.
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ISessionRepository, SessionRepository>();
+        services.AddScoped<ISessionDefinitionRepository, SessionDefinitionRepository>();
+        services.AddScoped<INewsEventRepository, NewsEventRepository>();
         services.AddScoped<IDateTime, DateTimeService>();
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
         services.AddScoped<IBase64HashedKeyGenerator, Base64HashedKeyGenerator>();

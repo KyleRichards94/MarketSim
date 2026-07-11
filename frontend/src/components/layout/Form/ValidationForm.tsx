@@ -8,13 +8,13 @@ export function ValidationForm(props :
                                }){
 
     const formRef = useRef<HTMLFormElement>(null)
+
     function HandleSubmit(e: React.FormEvent<HTMLFormElement>){
         e.preventDefault();
         formRef.current?.classList.add("was-validated");
         if(props.onSubmit != null){
             props.onSubmit(e);
         }
-
     }
 
     return (
