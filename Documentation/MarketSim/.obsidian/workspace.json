@@ -11,14 +11,17 @@
             "id": "f0731c1fc831ee51",
             "type": "leaf",
             "state": {
-              "type": "markdown",
+              "type": "canvas",
               "state": {
-                "file": "Scoring Policy & Leaderboards.md",
-                "mode": "source",
-                "source": false
+                "file": "Trading bot architecture.canvas",
+                "viewState": {
+                  "x": -235.53547978910797,
+                  "y": -1031.4799504525126,
+                  "zoom": -1.1361137131804036
+                }
               },
-              "icon": "lucide-file",
-              "title": "Scoring Policy & Leaderboards"
+              "icon": "lucide-layout-dashboard",
+              "title": "Trading bot architecture"
             }
           }
         ]
@@ -185,6 +188,8 @@
   },
   "active": "f0731c1fc831ee51",
   "lastOpenFiles": [
+    "Session Types & Bot Seeding.md",
+    "Scoring Policy & Leaderboards.md",
     "Trading bot architecture.canvas",
     "Untitled.canvas",
     "Tickets - User CRUD.canvas",
@@ -193,7 +198,6 @@
     "Pasted image 20260707221434.png",
     "Pasted image 20260707221423.png",
     "Pasted image 20260702182656.png",
-    "Session Types & Bot Seeding.md",
     "Mockups.canvas",
     "Trading bot architecture.canvas.tmp.42080.4823f20e06a2",
     "Welcome.md",

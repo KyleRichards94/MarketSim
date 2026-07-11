@@ -102,7 +102,7 @@ public sealed class SessionMarket
             var _OpeningPrice = Math.Round(
                 (decimal)(MinOpeningPrice + _OpeningPriceStream.NextDouble() * (MaxOpeningPrice - MinOpeningPrice)), 2);
 
-            var _Instrument = new MarketSimulation(config.ScenarioSeed, _Symbol, _Sector, MarketSimulation.DefaultBotCount, _OpeningPrice, config.SimulationStartTime);
+            var _Instrument = new MarketSimulation(config.ScenarioSeed, _Symbol, _Sector, _OpeningPrice, config.SimulationStartTime);
             _Instruments.Add(_Instrument);
             _ShockRolls.Add((
                 _Instrument,

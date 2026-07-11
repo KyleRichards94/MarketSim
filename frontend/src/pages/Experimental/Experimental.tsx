@@ -66,16 +66,16 @@ export function Experimental() {
 
 // The shared clock read-out and the speed dial. Bumping the speed ramps simulated time and
 // volume per tick for the whole session at once.
-function SpeedControl({tick, setSpeed}: { tick: SessionTick; setSpeed: (level: number) => void }) {
+function SpeedControl({tick: sessionStream, setSpeed}: { tick: SessionTick; setSpeed: (level: number) => void }) {
     return (
         <div className="d-flex align-items-center gap-3 my-3 flex-wrap">
             <span className="badge bg-secondary font-monospace">
-                Sim clock: {new Date(tick.simTime).toLocaleString()}
+                Sim clock: {new Date(sessionStream.simTime).toLocaleString()}
             </span>
             <div className="btn-group btn-group-sm">
                 {SPEED_LABELS.map((label, level) => (
                     <button key={level} type="button"
-                            className={`btn ${level === tick.speedLevel ? "btn-primary" : "btn-outline-primary"}`}
+                            className={`btn ${level === sessionStream.speedLevel ? "btn-primary" : "btn-outline-primary"}`}
                             onClick={() => setSpeed(level)}>
                         {label}
                     </button>
