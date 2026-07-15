@@ -38,12 +38,11 @@ public sealed class MeanReversionStrategy(IRandomSource randomNumberGenerator) :
             return null;
 
         var _Deviation = (double)((marketView.LastTradedPrice - _MovingAverage) / _MovingAverage);
-        var _ScaledBand = DeviationBand * Math.Max(1.0, tickContext.VolatilityScale);
-        if (Math.Abs(_Deviation) < _ScaledBand)
+        if (Math.Abs(_Deviation) < DeviationBand)
             return null;
 
-        var _Conviction = Math.Min(Math.Abs(_Deviation) / _ScaledBand, MaxConvictionMultiple);
-        var _Quantity = OrderSizing.ScaleToSpan(this.RandomNumberGenerator.NextInt(4, 15) * _Conviction, tickContext.VolumeScale);
+        var _Conviction = Math.Min(Math.Abs(_Deviation) / DeviationBand, MaxConvictionMultiple);
+        var _Quantity = OrderSizing.Whole(this.RandomNumberGenerator.NextInt(4, 15) * _Conviction);
 
         // Stretched above the average -> fade it down; stretched below -> buy the dip.
         return _Deviation > 0

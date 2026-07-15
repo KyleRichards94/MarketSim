@@ -9,6 +9,8 @@ related: "[[Trading bot architecture]]"
 >
 > **One adaptation from §5:** a global fixed-`dt`-with-steps-per-frame core was not adopted — at `dt` = 500 ms, a 1-day/tick frame would need ~46,800 core steps per 500 ms (computationally infeasible). Instead each definition **locks its own time step** (the speed preset), which is exactly the "set time steps" competitions need; cross-speed path identity is not required because ranked runs lock the speed. Free play keeps the movable dial.
 
+> [!important] Superseded (2026-07-11): the speed-preset model above was replaced by the **tick-rate model** — a tick is a fixed activity quantum, the definition fixes `SimSpanPerTickSeconds` (horizon), and the user paces the session with a clamped `TickRateMs` that can never affect the market path. This fully realises §5's "speed = pure pacing" ideal. See [[Tick Rate & Streaming]].
+
 # Session Types & Bot Seeding
 
 Design plan for (a) making the **session** extensible to many play styles — starting with **seeded challenge** and free play — and (b) the **bot seeding system** that makes a scenario reproducible so leaderboards are fair.

@@ -24,8 +24,9 @@ public sealed class GetSessionDefinitionsInteractor(ISessionDefinitionRepository
                 definition.Name,
                 definition.Description,
                 definition.SeedPolicy.ToString(),
-                definition.SpeedPolicy.ToString(),
-                definition.SpeedLevel,
+                definition.TickRatePolicy.ToString(),
+                definition.TickRateMs,
+                definition.SimSpanPerTickSeconds,
                 definition.DurationPolicy.ToString(),
                 definition.TickBudget,
                 definition.BaselineDigest))

@@ -46,9 +46,9 @@ public static class SeedData
     // (DeterminismTests) and pinned here. The test recomputes them on every run — if the engine,
     // the PRNG, or the news catalogue drifts, the test goes red before a scenario silently breaks.
     public const long ExpectedCatalogueHash = -4253284647938233761;
-    public const string DayTraderSprintDigest = "15D3B3D0279383235159DC616BFB70B60F43C2F8D8C3F9CA99C4FB038A382292";
-    public const string IntradayRushDigest = "1B283C04F63B6B3EDE84EEDB75A3367C2276B1C632F068174F7CE0EB5D6216C9";
-    public const string PortfolioMasterDigest = "D8CCB3A47D5C7AE96EDB106D716CF36BAC8B6EC1CD3CCF1D0882A56B3C602EDD";
+    public const string DayTraderSprintDigest = "94E638C82EBBE73B9F12E47F2A597A3E29153BB207378578517E6EE4B3923625";
+    public const string IntradayRushDigest = "9F9AC01DC816A713FF35721EDC5E7D5EE3C65C0DE72FA41C96AC7DEB31DDF28F";
+    public const string PortfolioMasterDigest = "AB4DCFEC7988F6D98B4BEBF6F7BD62A6812F8C6481E09D816C59961E825CE962";
 
     #endregion
 
@@ -74,31 +74,35 @@ public static class SeedData
         // The 100 hand-authored news-shock templates (see NewsSeedData).
         modelBuilder.Entity<NewsEvent>().HasData(NewsSeedData.Build());
 
-        // The built-in game-types: free play plus three seeded, verifiable challenges. Budgets
-        // are in ticks at one tick per 500ms wall — 600 ≈ 5 minutes, 1800 ≈ 15 minutes. The
-        // locked speed level is the definition's "set time step" (index into the speed presets).
+        // The built-in game-types: free play plus three seeded, verifiable challenges.
+        // Time model per definition: SimSpanPerTickSeconds is the HORIZON (what a tick means on
+        // the sim calendar) and TickRateMs is the PACING (wall time between ticks; locked for
+        // competitions). Wall time limit = TickBudget x TickRateMs; the tick rate never affects
+        // the market path, so the baseline digest depends only on seed + span + budget.
         modelBuilder.Entity<SessionDefinition>().HasData(
             new SessionDefinition
             {
                 ID = FreePlayDefinitionId,
                 Name = "Free Play",
-                Description = "An open sandbox: fresh random market every run, change the time step freely, no time limit.",
+                Description = "An open sandbox: fresh random market every run, play with the tick rate freely, no time limit.",
                 SeedPolicy = SeedPolicy.RandomPerRun,
-                SpeedPolicy = SpeedPolicy.UserControlled,
-                SpeedLevel = 0,
+                SimSpanPerTickSeconds = 1.0,
+                TickRatePolicy = TickRatePolicy.UserControlled,
+                TickRateMs = 500,
                 DurationPolicy = DurationPolicy.Unbounded,
             },
             new SessionDefinition
             {
                 ID = DayTraderSprintDefinitionId,
                 Name = "Day Trader Sprint",
-                Description = "5 minutes at real-time ticks. Every player faces the identical seeded market — scalp the same tape and prove it.",
+                Description = "5 minutes at a locked 250ms tick. Every player faces the identical seeded market — scalp the same tape and prove it.",
                 SeedPolicy = SeedPolicy.Fixed,
                 FixedSeed = DayTraderSprintSeed,
-                SpeedPolicy = SpeedPolicy.Locked,
-                SpeedLevel = 0,                          // Real-time
+                SimSpanPerTickSeconds = 1.0,             // 1 tick = 1 sim-second (intraday feel)
+                TickRatePolicy = TickRatePolicy.Locked,
+                TickRateMs = 250,
                 DurationPolicy = DurationPolicy.TickBudget,
-                TickBudget = 600,                        // ≈ 5 minutes
+                TickBudget = 1200,                       // x 250ms = 5 minutes wall
                 SimStartTime = ChallengeSimStartTime,
                 CatalogueHash = ExpectedCatalogueHash,
                 BaselineDigest = DayTraderSprintDigest,
@@ -107,13 +111,14 @@ public static class SeedData
             {
                 ID = IntradayRushDefinitionId,
                 Name = "Intraday Rush",
-                Description = "15 minutes at 1 sim-minute per tick. The same seeded trading week for everyone — ride the intraday swings.",
+                Description = "15 minutes at a locked 500ms tick, one sim-minute per tick — the same seeded trading week for everyone.",
                 SeedPolicy = SeedPolicy.Fixed,
                 FixedSeed = IntradayRushSeed,
-                SpeedPolicy = SpeedPolicy.Locked,
-                SpeedLevel = 1,                          // 1 min / tick
+                SimSpanPerTickSeconds = 60.0,            // 1 tick = 1 sim-minute
+                TickRatePolicy = TickRatePolicy.Locked,
+                TickRateMs = 500,
                 DurationPolicy = DurationPolicy.TickBudget,
-                TickBudget = 1800,                       // ≈ 15 minutes
+                TickBudget = 1800,                       // x 500ms = 15 minutes wall
                 SimStartTime = ChallengeSimStartTime,
                 CatalogueHash = ExpectedCatalogueHash,
                 BaselineDigest = IntradayRushDigest,
@@ -122,13 +127,14 @@ public static class SeedData
             {
                 ID = PortfolioMasterDefinitionId,
                 Name = "Portfolio Master",
-                Description = "5 minutes at 1 trading day per tick — about two and a half simulated years. Identical seeded market for all: build the strongest portfolio.",
+                Description = "5 minutes at a locked 500ms tick, one trading day per tick — about two and a half simulated years. Build the strongest portfolio.",
                 SeedPolicy = SeedPolicy.Fixed,
                 FixedSeed = PortfolioMasterSeed,
-                SpeedPolicy = SpeedPolicy.Locked,
-                SpeedLevel = 4,                          // 1 day / tick
+                SimSpanPerTickSeconds = 23400.0,         // 1 tick = 1 trading day (6.5h)
+                TickRatePolicy = TickRatePolicy.Locked,
+                TickRateMs = 500,
                 DurationPolicy = DurationPolicy.TickBudget,
-                TickBudget = 600,                        // ≈ 5 minutes
+                TickBudget = 600,                        // x 500ms = 5 minutes wall
                 SimStartTime = ChallengeSimStartTime,
                 CatalogueHash = ExpectedCatalogueHash,
                 BaselineDigest = PortfolioMasterDigest,

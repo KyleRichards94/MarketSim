@@ -59,7 +59,7 @@ public sealed class MarketSimulation
     private const double MaxAnchorPullPressure = 0.5;
 
     // Fair value wanders ~1.5% per simulated trading day (scaled by sqrt-time, Brownian).
-    private const double AnchorDailyDriftPercent = 0.015;
+    private const double AnchorDailyDriftPercent = 0.015; // Questionable... 
     private const double TradingDaySeconds = 23400.0;
 
     // --- Bot sight windows ---

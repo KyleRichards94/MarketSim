@@ -43,7 +43,7 @@ public sealed class MarketMakerStrategy(IRandomSource randomNumberGenerator) : I
         var _RecentVolatility = MeasureRecentVolatility(marketView.RecentPrices);
 
         // Violent tape: widen dramatically or step away entirely.
-        if (_RecentVolatility > PanicVolatility * Math.Max(1.0, tickContext.VolatilityScale)
+        if (_RecentVolatility > PanicVolatility
             && this.RandomNumberGenerator.NextDouble() < PullQuoteProbability)
             return null;
 
@@ -60,7 +60,7 @@ public sealed class MarketMakerStrategy(IRandomSource randomNumberGenerator) : I
             ? OrderPricing.Round(_QuoteCentre * (1m - (decimal)_HalfSpread))
             : OrderPricing.Round(_QuoteCentre * (1m + (decimal)_HalfSpread));
 
-        var _Quantity = OrderSizing.ScaleToSpan(this.RandomNumberGenerator.NextInt(8, 25), tickContext.VolumeScale);
+        var _Quantity = this.RandomNumberGenerator.NextInt(8, 25);
         this.m_InventoryQuantity += _QuoteSide == OrderSide.Buy ? _Quantity : -_Quantity;
 
         return new OrderIntent(_QuoteSide, _QuotePrice, _Quantity);

@@ -1,16 +1,17 @@
 namespace MarketSimApi.Application.Simulation;
 
-// Everything a single simulation step needs to know. The time fields are shared by every
-// instrument on the tick; DriftPressure is per-instrument — the net directional push on this
-// one stock this tick from sector correlation and any active news shocks (flow-on included),
-// expressed in [-1, 1] (positive = upward pressure).
+// Everything a single simulation step needs to know. A tick is a FIXED QUANTUM of market
+// activity — the same amount of trading happens per tick regardless of how fast ticks are
+// paced in wall-time (the session's tick rate) — so market dynamics are speed-invariant.
 //
-// - SimulatedSpan  : how much simulated time this tick represents.
-// - VolumeScale    : grows linearly with the span (a fast tick trades proportionally more).
-// - VolatilityScale: grows with sqrt(span) (Brownian — a longer span allows a wider move).
+// - SimulationTime: the sim clock after this step.
+// - SimulatedSpan: how much simulated calendar time one tick represents. Constant for the
+//   whole session (the SessionDefinition's design choice: ~1s for day-trading game-types,
+//   a full trading day for portfolio ones). It labels the clock and paces shock calendars —
+//   it does NOT scale volume or volatility any more.
+// - DriftPressure: the net directional push on this one instrument this tick, in [-1, 1],
+//   from sector correlation, news shocks (with flow-on), and the anchor pull.
 public readonly record struct TickContext(
     DateTime SimulationTime,
     TimeSpan SimulatedSpan,
-    double VolumeScale,
-    double VolatilityScale,
     double DriftPressure);

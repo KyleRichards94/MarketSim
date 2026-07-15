@@ -7,8 +7,9 @@ namespace MarketSimApi.Application.Features.Sessions.Definitions
         string name,
         string description,
         string seedPolicy,
-        string speedPolicy,
-        int speedLevel,
+        string tickRatePolicy,
+        int tickRateMs,
+        double simSpanPerTickSeconds,
         string durationPolicy,
         int? tickBudget,
         string? baselineDigest);

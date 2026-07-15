@@ -22,8 +22,8 @@ public sealed class JoinSessionInteractor(ISessionRepository sessionRepository) 
             return Result<JoinSessionResponse>.Failure(new Error(ErrorType.Unexpected, "marketsim_session", $"the session with id {request.sessionId} cannot be found."));
         }
 
-        // Rows created before the definition system have no seed — treat them as ad-hoc free play
-        // by deriving a stable fallback from the session id (deterministic for that session).
+        // Rows created before the definition system have no seed/time-model — treat them as
+        // ad-hoc free play with stable fallbacks (deterministic for that session).
         var _ResolvedSeed = _Session.Seed ?? BitConverter.ToInt64(_Session.ID.ToByteArray(), 0);
 
         return new JoinSessionResponse(
@@ -31,8 +31,9 @@ public sealed class JoinSessionInteractor(ISessionRepository sessionRepository) 
             _Session.StartedAt,
             _ResolvedSeed,
             _Session.SimStartTime == default ? _Session.StartedAt : _Session.SimStartTime,
-            _Session.SpeedLevel,
-            _Session.SpeedLocked,
+            _Session.SimSpanPerTickSeconds > 0 ? _Session.SimSpanPerTickSeconds : 1.0,
+            _Session.TickRateMs > 0 ? _Session.TickRateMs : 500,
+            _Session.TickRateLocked,
             _Session.TickBudget);
     }
 

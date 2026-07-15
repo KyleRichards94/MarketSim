@@ -1,8 +1,10 @@
 namespace MarketSimApi.Application.Simulation;
 
-// A shock template that has fired on a specific ticker and is currently in force. It exerts a
-// steady directional pressure on price until its duration (in simulated time) elapses, and it
-// can resolve itself into a client-facing article view with the {ticker}/{sector} tokens filled.
+// A shock template that has fired on a specific ticker and is currently in force. Its lifetime
+// is measured in TICKS (converted from the template's simulated duration by the session's span,
+// clamped to a sane band), so shocks play out over a comparable number of ticks whatever the
+// session's time horizon. It exerts a steady directional pressure on price until it expires,
+// and resolves into a client-facing article view with the {ticker}/{sector} tokens filled.
 public sealed class ActiveShock
 {
     #region - - - Fields - - -
@@ -15,13 +17,14 @@ public sealed class ActiveShock
 
     #region - - - Constructors - - -
 
-    public ActiveShock(ShockTemplate template, string tickerSymbol, string tickerSector, DateTime startedAt)
+    public ActiveShock(ShockTemplate template, string tickerSymbol, string tickerSector, long startTickIndex, int durationTicks)
     {
         this.Template = template;
         this.TickerSymbol = tickerSymbol;
         this.TickerSector = tickerSector;
-        this.StartedAt = startedAt;
-        this.EndsAt = startedAt.AddSeconds(template.DurationSeconds);
+        this.StartTickIndex = startTickIndex;
+        this.DurationTicks = durationTicks;
+        this.EndsAtTick = startTickIndex + durationTicks;
     }
 
     #endregion
@@ -31,8 +34,9 @@ public sealed class ActiveShock
     public ShockTemplate Template { get; }
     public string TickerSymbol { get; }
     public string TickerSector { get; }
-    public DateTime StartedAt { get; }
-    public DateTime EndsAt { get; }
+    public long StartTickIndex { get; }
+    public int DurationTicks { get; }
+    public long EndsAtTick { get; }
 
     // Signed directional pressure in [-1, 1] this shock exerts on its ticker while active.
     public double DirectionalPressure
@@ -42,12 +46,13 @@ public sealed class ActiveShock
 
     #region - - - Methods - - -
 
-    public bool HasExpired(DateTime simulationTime) => simulationTime >= this.EndsAt;
+    public bool HasExpired(long currentTickIndex) => currentTickIndex >= this.EndsAtTick;
 
     // The article + live metadata for broadcast, with placeholders resolved to this ticker.
-    public ActiveShockView ToView(DateTime simulationTime)
+    // Durations are reported in SIMULATED seconds (ticks x the session's span) for the UI.
+    public ActiveShockView ToView(long currentTickIndex, double simSpanSecondsPerTick)
     {
-        var _RemainingSeconds = (int)Math.Max(0d, (this.EndsAt - simulationTime).TotalSeconds);
+        var _RemainingTicks = Math.Max(0L, this.EndsAtTick - currentTickIndex);
 
         return new ActiveShockView(
             this.Fill(this.Template.Headline),
@@ -56,8 +61,8 @@ public sealed class ActiveShock
             this.Fill(this.Template.ExpertOpinions),
             this.Template.DirectionSign >= 0 ? "Bullish" : "Bearish",
             this.Template.Magnitude,
-            this.Template.DurationSeconds,
-            _RemainingSeconds,
+            (int)(this.DurationTicks * simSpanSecondsPerTick),
+            (int)(_RemainingTicks * simSpanSecondsPerTick),
             this.Template.SectorFlowOn);
     }
 

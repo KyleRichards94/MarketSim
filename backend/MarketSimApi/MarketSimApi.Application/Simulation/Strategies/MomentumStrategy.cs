@@ -9,8 +9,8 @@ public sealed class MomentumStrategy(IRandomSource randomNumberGenerator) : ITra
 {
     #region - - - Fields - - -
 
-    // How many recent prices the trend is measured over, and the minimum absolute return (at
-    // real-time scale) that counts as a trend worth chasing.
+    // How many recent prices the trend is measured over, and the minimum absolute return over
+    // that lookback that counts as a trend worth chasing.
     private const int LookbackTicks = 8;
     private const double EntryThresholdReturn = 0.0015;
 
@@ -36,14 +36,12 @@ public sealed class MomentumStrategy(IRandomSource randomNumberGenerator) : ITra
         if (_PriceThen <= 0m)
             return null;
 
-        // The threshold scales with the tick's volatility so a day-tick needs a day-sized move.
         var _LookbackReturn = (double)((marketView.LastTradedPrice - _PriceThen) / _PriceThen);
-        var _ScaledThreshold = EntryThresholdReturn * Math.Max(1.0, tickContext.VolatilityScale);
-        if (Math.Abs(_LookbackReturn) < _ScaledThreshold)
+        if (Math.Abs(_LookbackReturn) < EntryThresholdReturn)
             return null;
 
-        var _Conviction = Math.Min(Math.Abs(_LookbackReturn) / _ScaledThreshold, MaxConvictionMultiple);
-        var _Quantity = OrderSizing.ScaleToSpan(this.RandomNumberGenerator.NextInt(4, 15) * _Conviction, tickContext.VolumeScale);
+        var _Conviction = Math.Min(Math.Abs(_LookbackReturn) / EntryThresholdReturn, MaxConvictionMultiple);
+        var _Quantity = OrderSizing.Whole(this.RandomNumberGenerator.NextInt(4, 15) * _Conviction);
 
         return _LookbackReturn > 0
             ? new OrderIntent(OrderSide.Buy, OrderPricing.MarketableBuy(marketView), _Quantity)

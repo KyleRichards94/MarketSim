@@ -3,39 +3,22 @@ using MarketSimApi.Application.Simulation.Determinism;
 namespace MarketSimApi.Application.Simulation;
 
 // Owns one game session's market: a fixed universe of instruments (the 4x3 sector grid), a
-// shared simulation clock and speed dial, and the live news-shock engine. Each step advances
-// the clock, ages and spawns shocks, works out the net directional pressure on every instrument
-// (baseline sector correlation + any shocks and their flow-on), and steps all 12 books along the
-// one timeline.
+// tick-indexed simulation clock, and the live news-shock engine. Each Step() advances exactly
+// ONE tick — a fixed quantum of market activity — ages and spawns shocks, works out the net
+// directional pressure on every instrument (baseline sector correlation + shocks + flow-on),
+// and steps all 12 books along the one timeline.
 //
-// DETERMINISM: everything random comes from streams derived off the scenario seed (opening
-// prices, sector pressure, shock spawn/selection, and the per-bot streams inside each
-// MarketSimulation); everything time-stamped comes from the simulation clock. All collections
-// are iterated in a fixed order. Two runs from the same SessionMarketConfig therefore produce a
-// bit-identical tick stream — the property the seeded-challenge leaderboards stand on.
+// TIME MODEL: how much simulated calendar time a tick represents (SimSpanPerTick) is a fixed
+// per-definition constant, and how fast ticks are paced in wall-time (the tick RATE) lives
+// entirely outside this class. The market path is a pure function of (seed, span, tick index).
 //
-// Pumped from a single session loop; the one exception is the speed level, which a hub
-// invocation may change between ticks when the session's speed policy allows it (volatile).
+// DETERMINISM: everything random comes from streams derived off the scenario seed; everything
+// time-stamped comes from the simulation clock; all collections iterate in a fixed order. Two
+// runs from the same SessionMarketConfig produce a bit-identical tick stream — the property
+// the seeded-challenge leaderboards stand on. Not thread-safe; pumped from a single loop.
 public sealed class SessionMarket
 {
     #region - - - Fields - - -
-
-    // The simulated time one tick represents at 1x. Volume and volatility for a tick are
-    // measured relative to this, so "real-time" means one tick ~= half a second of market.
-    private static readonly TimeSpan RealTimeSpan = TimeSpan.FromMilliseconds(500);
-
-    // The speed dial: each preset is the simulated time compressed into one tick. Competitions
-    // lock one of these per definition ("set time steps"); free play may move the dial.
-    private static readonly SpeedPreset[] s_Speeds =
-    [
-        new("Real-time", RealTimeSpan),
-        new("1 min / tick", TimeSpan.FromMinutes(1)),
-        new("15 min / tick", TimeSpan.FromMinutes(15)),
-        new("1 hour / tick", TimeSpan.FromHours(1)),
-        new("1 day / tick", TimeSpan.FromHours(6.5)),
-    ];
-
-    public static int SpeedLevelCount => s_Speeds.Length;
 
     // The instrument universe: 4 sectors x 3 stocks. Defined here so the grid lives in one
     // place; move to the DB / SessionDefinition later.
@@ -59,10 +42,12 @@ public sealed class SessionMarket
     // push — the shock's own-sector correlation, on top of the cross-sector flow-on vectors.
     private const double SameSectorPropagation = 0.5;
 
-    // Average simulated seconds between shocks on any one ticker; the per-tick spawn chance is the
-    // tick's span over this, capped, so faster speeds fire shocks more often (more time per tick).
-    private const double AverageShockIntervalSeconds = 90.0;
-    private const double MaxSpawnProbability = 0.9;
+    // Shock pacing is defined in TICKS, so news action feels the same at every time horizon:
+    // on average one shock roll succeeds per ticker every AverageShockIntervalTicks, and a
+    // template's simulated duration converts to ticks clamped into [Min, Max]DurationTicks.
+    private const double AverageShockIntervalTicks = 120.0;
+    private const int MinShockDurationTicks = 8;
+    private const int MaxShockDurationTicks = 240;
 
     private readonly IReadOnlyList<MarketSimulation> Instruments;
 
@@ -76,8 +61,10 @@ public sealed class SessionMarket
     // Ordinal-sorted so iteration order never depends on insertion history.
     private readonly SortedDictionary<string, ActiveShock> ActiveShockByTicker = new(StringComparer.Ordinal);
 
+    private readonly TimeSpan SimSpanPerTick;
+
     private DateTime m_SimulationClock;
-    private volatile int m_SpeedLevel;
+    private long m_TickIndex;
 
     #endregion
 
@@ -86,7 +73,7 @@ public sealed class SessionMarket
     public SessionMarket(SessionMarketConfig config, IReadOnlyList<ShockTemplate> shockCatalogue)
     {
         this.m_SimulationClock = config.SimulationStartTime;
-        this.m_SpeedLevel = Math.Clamp(config.InitialSpeedLevel, 0, s_Speeds.Length - 1);
+        this.SimSpanPerTick = config.SimSpanPerTick;
 
         // Group the catalogue for per-sector draws. Input order (by event id) is preserved inside
         // each sector list, so template selection indexes are stable across runs.
@@ -122,25 +109,27 @@ public sealed class SessionMarket
 
     #endregion
 
+    #region - - - Properties - - -
+
+    // Where the market sits on its tick timeline (counts warm-up ticks too). Portfolio
+    // snapshots are stamped with this, so a replay can re-run the seed to the same index.
+    public long TickIndex => this.m_TickIndex;
+
+    #endregion
+
     #region - - - Methods - - -
 
-    // Change the speed dial. Whether a caller is ALLOWED to (speed policy) is enforced by the
-    // hub; the market itself just applies the level on its next tick.
-    public void SetSpeed(int level)
-        => this.m_SpeedLevel = Math.Clamp(level, 0, s_Speeds.Length - 1);
-
-    // Advance every instrument one tick along the shared clock: age/spawn shocks, resolve each
-    // stock's net directional pressure, then step its book with that pressure and time scaling.
+    // Advance the market exactly one tick: age/spawn shocks, resolve each stock's net
+    // directional pressure, then step its book with that pressure.
     public SessionTick Step()
     {
-        var _ActiveSpeedPreset = s_Speeds[this.m_SpeedLevel];
-        this.m_SimulationClock += _ActiveSpeedPreset.Span;
+        this.m_TickIndex++;
+        this.m_SimulationClock += this.SimSpanPerTick;
 
-        var _VolumeScale = _ActiveSpeedPreset.Span / RealTimeSpan;
-        var _SharedTickContext = new TickContext(this.m_SimulationClock, _ActiveSpeedPreset.Span, _VolumeScale, Math.Sqrt(_VolumeScale), 0d);
+        var _SharedTickContext = new TickContext(this.m_SimulationClock, this.SimSpanPerTick, 0d);
 
         this.ExpireFinishedShocks();
-        this.SpawnDueShocks(_ActiveSpeedPreset.Span);
+        this.SpawnDueShocks();
 
         var _BaselineSectorPressure = this.RollBaselineSectorPressure();
 
@@ -150,31 +139,31 @@ public sealed class SessionMarket
             var _NetPressure = this.ResolvePressure(_Instrument, _BaselineSectorPressure);
             var _InstrumentContext = _SharedTickContext with { DriftPressure = _NetPressure };
             var _InstrumentShockView = this.ActiveShockByTicker.TryGetValue(_Instrument.Symbol, out var _ActiveShock)
-                ? _ActiveShock.ToView(this.m_SimulationClock)
+                ? _ActiveShock.ToView(this.m_TickIndex, this.SimSpanPerTick.TotalSeconds)
                 : null;
 
             _InstrumentTicks.Add(_Instrument.Step(_InstrumentContext, _InstrumentShockView));
         }
 
-        return this.BuildFrame(_InstrumentTicks);
+        return new SessionTick(this.m_SimulationClock, _InstrumentTicks);
     }
 
-    // The opening frame: current books with no fresh activity or shocks, so a joiner sees the whole
-    // grid at once instead of waiting for the first trade.
+    // The opening frame: current books with no fresh activity or shocks, so a joiner sees the
+    // whole grid at once instead of waiting for the first trade.
     public SessionTick Snapshot()
     {
         var _InstrumentTicks = new List<MarketTick>(this.Instruments.Count);
         foreach (var _Instrument in this.Instruments)
             _InstrumentTicks.Add(_Instrument.Snapshot());
 
-        return this.BuildFrame(_InstrumentTicks);
+        return new SessionTick(this.m_SimulationClock, _InstrumentTicks);
     }
 
-    // Drop shocks whose duration has elapsed in simulated time.
+    // Drop shocks whose tick lifetime has elapsed.
     private void ExpireFinishedShocks()
     {
         var _FinishedTickers = this.ActiveShockByTicker
-            .Where(shockEntry => shockEntry.Value.HasExpired(this.m_SimulationClock))
+            .Where(shockEntry => shockEntry.Value.HasExpired(this.m_TickIndex))
             .Select(shockEntry => shockEntry.Key)
             .ToList();
 
@@ -182,13 +171,12 @@ public sealed class SessionMarket
             this.ActiveShockByTicker.Remove(_FinishedTicker);
     }
 
-    // Roll for a new shock on each un-shocked ticker; the chance scales with the tick's span so a
-    // ramped-up clock fires shocks more often. Each ticker carries at most one shock at a time.
-    // Every ticker's spawn stream is consumed EVERY tick (even when it already carries a shock),
-    // so the draw sequence stays aligned across runs regardless of shock timing.
-    private void SpawnDueShocks(TimeSpan simulatedSpan)
+    // Roll for a new shock on each un-shocked ticker. Every ticker's spawn stream is consumed
+    // EVERY tick (even when it already carries a shock), so the draw sequence stays aligned
+    // across runs regardless of shock timing.
+    private void SpawnDueShocks()
     {
-        var _SpawnProbability = Math.Min(simulatedSpan.TotalSeconds / AverageShockIntervalSeconds, MaxSpawnProbability);
+        var _SpawnProbability = 1.0 / AverageShockIntervalTicks;
 
         foreach (var (_Instrument, _SpawnStream, _SelectStream) in this.ShockRollsByInstrument)
         {
@@ -202,10 +190,22 @@ public sealed class SessionMarket
                 continue;
 
             var _ChosenTemplate = _SectorTemplates[_SelectStream.NextInt(0, _SectorTemplates.Count)];
-            this.ActiveShockByTicker[_Instrument.Symbol] =
-                new ActiveShock(_ChosenTemplate, _Instrument.Symbol, _Instrument.Sector, this.m_SimulationClock);
+            this.ActiveShockByTicker[_Instrument.Symbol] = new ActiveShock(
+                _ChosenTemplate,
+                _Instrument.Symbol,
+                _Instrument.Sector,
+                this.m_TickIndex,
+                this.ToDurationTicks(_ChosenTemplate.DurationSeconds));
         }
     }
+
+    // A template's simulated duration converted into this session's tick units, clamped so a
+    // shock always plays out over a readable number of ticks whatever the time horizon.
+    private int ToDurationTicks(int durationSeconds)
+        => Math.Clamp(
+            (int)Math.Round(durationSeconds / this.SimSpanPerTick.TotalSeconds),
+            MinShockDurationTicks,
+            MaxShockDurationTicks);
 
     // A fresh common random push per sector for this tick — the baseline correlation. Drawn in
     // fixed universe-sector order from per-sector streams.
@@ -243,9 +243,6 @@ public sealed class SessionMarket
 
         return Math.Clamp(_Pressure, -1d, 1d);
     }
-
-    private SessionTick BuildFrame(IReadOnlyList<MarketTick> instruments)
-        => new(this.m_SimulationClock, this.m_SpeedLevel, s_Speeds[this.m_SpeedLevel].Label, instruments);
 
     #endregion
 }

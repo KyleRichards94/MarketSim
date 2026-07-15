@@ -52,8 +52,11 @@ public sealed class StartSessionInteractor(
                 ? _Definition.FixedSeed.Value
                 : DrawRandomSeed(),
 
-            SpeedLevel = _Definition?.SpeedLevel ?? 0,
-            SpeedLocked = _Definition?.SpeedPolicy == SpeedPolicy.Locked,
+            // The time model: the horizon (sim span per tick) is the definition's design choice;
+            // the pacing (tick rate) is either locked or just the opening value the user may move.
+            SimSpanPerTickSeconds = _Definition?.SimSpanPerTickSeconds is > 0 ? _Definition.SimSpanPerTickSeconds : 1.0,
+            TickRateMs = _Definition?.TickRateMs is > 0 ? _Definition.TickRateMs : 500,
+            TickRateLocked = _Definition?.TickRatePolicy == TickRatePolicy.Locked,
             TickBudget = _Definition?.DurationPolicy == DurationPolicy.TickBudget ? _Definition.TickBudget : null,
 
             // Seeded runs start the sim clock at the definition's fixed epoch so timestamps (and
@@ -68,8 +71,8 @@ public sealed class StartSessionInteractor(
             _Session.StartedAt,
             _Session.DefinitionID,
             _Definition?.Name ?? "Free Play (ad-hoc)",
-            _Session.SpeedLevel,
-            _Session.SpeedLocked,
+            _Session.TickRateMs,
+            _Session.TickRateLocked,
             _Session.TickBudget);
     }
 

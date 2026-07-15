@@ -36,7 +36,7 @@ public sealed class LeveragedLongStrategy(IRandomSource randomNumberGenerator) :
             return null;
 
         // Enter big — leverage means size — and set the stop the cascade will later find.
-        var _EntryQuantity = OrderSizing.ScaleToSpan(this.RandomNumberGenerator.NextInt(25, 60), tickContext.VolumeScale);
+        var _EntryQuantity = this.RandomNumberGenerator.NextInt(25, 60);
         this.m_PositionQuantity = _EntryQuantity;
         this.m_EntryPrice = marketView.LastTradedPrice;
         this.m_StopPrice = OrderPricing.Round(marketView.LastTradedPrice * (1m - (decimal)StopLossPercent));

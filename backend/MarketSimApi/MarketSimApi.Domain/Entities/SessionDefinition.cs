@@ -16,16 +16,23 @@ public class SessionDefinition
     // The published scenario seed when SeedPolicy is Fixed (stored signed; the sim uses it unsigned).
     public long? FixedSeed { get; set; }
 
-    // --- Speed policy: the time-step ---
-    public SpeedPolicy SpeedPolicy { get; set; }
+    // --- Time model ---
+    // The simulated calendar time one tick represents — the definition's HORIZON design choice
+    // (~1s/tick for day-trading game-types, a trading day/tick for portfolio ones). Fixed for
+    // every run; it labels the sim clock and paces shock calendars, never volume.
+    public double SimSpanPerTickSeconds { get; set; }
 
-    // Locked => the run's fixed time-step. UserControlled => the level the run opens at.
-    public int SpeedLevel { get; set; }
+    // --- Tick-rate policy: the wall-clock pacing knob ---
+    public TickRatePolicy TickRatePolicy { get; set; }
+
+    // Locked => the run's fixed pacing. UserControlled => the rate the run opens at; the user
+    // may then move it within the server clamps.
+    public int TickRateMs { get; set; }
 
     // --- Duration policy: the time limit ---
     public DurationPolicy DurationPolicy { get; set; }
 
-    // The run's length in ticks when DurationPolicy is TickBudget (e.g. 5 min ≈ 600 ticks at 2/s).
+    // The run's length in ticks when DurationPolicy is TickBudget. Wall time = budget x rate.
     public int? TickBudget { get; set; }
 
     // The fixed simulation-clock epoch seeded runs start at, so timestamps are reproducible.
@@ -40,5 +47,6 @@ public class SessionDefinition
 
     // The expected tick-stream digest of the untouched baseline run (opening snapshot + TickBudget
     // steps). Two seeded runs must reproduce this exactly — the leaderboard fairness proof.
+    // Note: the digest depends on seed + span + budget, NEVER on the tick rate.
     public string? BaselineDigest { get; set; }
 }

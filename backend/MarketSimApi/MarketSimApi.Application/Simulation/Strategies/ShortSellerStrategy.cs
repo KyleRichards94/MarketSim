@@ -41,7 +41,7 @@ public sealed class ShortSellerStrategy(IRandomSource randomNumberGenerator) : I
         if (!LooksShortable(marketView))
             return null;
 
-        var _ShortQuantity = OrderSizing.ScaleToSpan(this.RandomNumberGenerator.NextInt(20, 50), tickContext.VolumeScale);
+        var _ShortQuantity = this.RandomNumberGenerator.NextInt(20, 50);
         this.m_ShortQuantity = _ShortQuantity;
         this.m_EntryPrice = marketView.LastTradedPrice;
 

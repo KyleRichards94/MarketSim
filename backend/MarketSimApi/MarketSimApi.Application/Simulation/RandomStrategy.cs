@@ -20,13 +20,12 @@ public sealed class RandomStrategy(IRandomSource randomNumberGenerator) : ITradi
     private const double DirectionalBiasStrength = 0.45;
 
     // How much directional pressure shifts the centre price this bot quotes around, before the
-    // per-tick random noise is layered on. Scaled by VolatilityScale so a longer span moves more.
-    private const double DriftPriceGain = 0.0008;
+    // per-tick random noise is layered on.
+    private const double DriftPriceGain = 0.002;
 
-    // Per-order random price move at real-time (fraction of price), and the ceiling it may reach
-    // once scaled for long spans. The cap keeps a day-in-one-tick from gapping the price wildly.
-    private const double BaseNoisePercent = 0.0008;
-    private const double MaxNoisePercent = 0.03;
+    // Per-order random price move (fraction of price). A tick is a fixed activity quantum, so
+    // this no longer scales with any time span.
+    private const double NoisePercent = 0.0015;
 
     private readonly IRandomSource RandomNumberGenerator = randomNumberGenerator;
 
@@ -43,18 +42,16 @@ public sealed class RandomStrategy(IRandomSource randomNumberGenerator) : ITradi
         var _BuyProbability = Math.Clamp(0.5 + DirectionalBiasStrength * tickContext.DriftPressure, 0.05, 0.95);
         var _OrderSide = this.RandomNumberGenerator.NextDouble() < _BuyProbability ? OrderSide.Buy : OrderSide.Sell;
 
-        // Centre the quote where pressure is dragging price, then layer on capped random noise.
-        var _DirectionalMove = (decimal)(tickContext.DriftPressure * DriftPriceGain * tickContext.VolatilityScale);
-        var _NoisePercent = Math.Min(BaseNoisePercent * tickContext.VolatilityScale, MaxNoisePercent);
-        var _NoiseMove = (decimal)(_NoisePercent * (this.RandomNumberGenerator.NextDouble() * 2 - 1));
+        // Centre the quote where pressure is dragging price, then layer on random noise.
+        var _DirectionalMove = (decimal)(tickContext.DriftPressure * DriftPriceGain);
+        var _NoiseMove = (decimal)(NoisePercent * (this.RandomNumberGenerator.NextDouble() * 2 - 1));
 
         var _CentrePrice = marketView.LastTradedPrice * (1m + _DirectionalMove);
         var _QuotedPrice = Math.Round(_CentrePrice * (1m + _NoiseMove), 2);
         if (_QuotedPrice <= 0m)
             _QuotedPrice = 0.01m;
 
-        // Volume grows linearly with time, so a day-tick carries a day's worth of quantity.
-        var _OrderQuantity = (int)Math.Ceiling(this.RandomNumberGenerator.NextInt(1, 25) * tickContext.VolumeScale);
+        var _OrderQuantity = this.RandomNumberGenerator.NextInt(1, 25);
         return new OrderIntent(_OrderSide, _QuotedPrice, _OrderQuantity);
     }
 

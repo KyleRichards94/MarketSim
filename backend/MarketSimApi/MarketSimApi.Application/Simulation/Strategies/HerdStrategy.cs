@@ -31,7 +31,7 @@ public sealed class HerdStrategy(IRandomSource randomNumberGenerator) : ITrading
 
         // Size with how lopsided the crowd is: a full stampede trades at roughly double weight.
         var _StampedeMultiple = 1.0 + Math.Abs(_CrowdImbalance);
-        var _Quantity = OrderSizing.ScaleToSpan(this.RandomNumberGenerator.NextInt(4, 14) * _StampedeMultiple, tickContext.VolumeScale);
+        var _Quantity = OrderSizing.Whole(this.RandomNumberGenerator.NextInt(4, 14) * _StampedeMultiple);
 
         return _CrowdImbalance > 0
             ? new OrderIntent(OrderSide.Buy, OrderPricing.MarketableBuy(marketView), _Quantity)

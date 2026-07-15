@@ -1,8 +1,8 @@
 namespace MarketSimApi.Domain.Entities;
 
 // One RUN of a SessionDefinition. The definition's policies are resolved at start and snapshotted
-// here (seed drawn, speed level fixed, budget copied), so the run replays the same even if the
-// definition is edited later. Pre-definition rows (all-null extras) behave as free play.
+// here (seed drawn, tick rate and span fixed, budget copied), so the run replays the same even if
+// the definition is edited later. Pre-definition rows (all-null/zero extras) behave as free play.
 public class TradingSession
 {
     #region - - - Properties - - -
@@ -16,10 +16,11 @@ public class TradingSession
     // The resolved scenario seed (fixed from the definition, or drawn once for free play).
     public long? Seed { get; set; }
 
-    // Snapshot of the resolved speed policy: the level the run opens at, and whether SetSpeed
-    // is rejected for its lifetime.
-    public int SpeedLevel { get; set; }
-    public bool SpeedLocked { get; set; }
+    // Snapshot of the time model: simulated seconds one tick represents (the horizon), the
+    // wall-clock pacing the run opens at, and whether the user may change that pacing.
+    public double SimSpanPerTickSeconds { get; set; }
+    public int TickRateMs { get; set; }
+    public bool TickRateLocked { get; set; }
 
     // Snapshot of the duration policy: total ticks before the run auto-ends; null = unbounded.
     public int? TickBudget { get; set; }

@@ -6,8 +6,8 @@ using Xunit;
 namespace MarketSimApi.Tests;
 
 // Proves the property the seeded challenges stand on: the market is a pure function of
-// (seed, catalogue, speed level, tick count). Two runs of the same scenario must produce a
-// bit-identical tick stream, fingerprinted by TickDigest.
+// (seed, catalogue, sim span per tick, tick count). The wall-clock tick RATE is not an engine
+// input at all — pacing lives in the hub — so it can never affect these digests.
 public class DeterminismTests
 {
     #region - - - Methods - - -
@@ -15,8 +15,8 @@ public class DeterminismTests
     [Fact]
     public void SameSeed_ProducesIdenticalDigest()
     {
-        var _FirstRun = RunBaseline(seed: 12345, speedLevel: 0, tickCount: 300);
-        var _SecondRun = RunBaseline(seed: 12345, speedLevel: 0, tickCount: 300);
+        var _FirstRun = RunBaseline(seed: 12345, simSpanSeconds: 1.0, tickCount: 300);
+        var _SecondRun = RunBaseline(seed: 12345, simSpanSeconds: 1.0, tickCount: 300);
 
         Assert.Equal(_FirstRun, _SecondRun);
     }
@@ -24,17 +24,17 @@ public class DeterminismTests
     [Fact]
     public void DifferentSeeds_ProduceDifferentDigests()
     {
-        var _FirstRun = RunBaseline(seed: 12345, speedLevel: 0, tickCount: 300);
-        var _SecondRun = RunBaseline(seed: 54321, speedLevel: 0, tickCount: 300);
+        var _FirstRun = RunBaseline(seed: 12345, simSpanSeconds: 1.0, tickCount: 300);
+        var _SecondRun = RunBaseline(seed: 54321, simSpanSeconds: 1.0, tickCount: 300);
 
         Assert.NotEqual(_FirstRun, _SecondRun);
     }
 
     [Fact]
-    public void HighSpeedRuns_AreAlsoDeterministic()
+    public void LongHorizonRuns_AreAlsoDeterministic()
     {
-        var _FirstRun = RunBaseline(seed: 777, speedLevel: 4, tickCount: 600);
-        var _SecondRun = RunBaseline(seed: 777, speedLevel: 4, tickCount: 600);
+        var _FirstRun = RunBaseline(seed: 777, simSpanSeconds: 23400.0, tickCount: 600);
+        var _SecondRun = RunBaseline(seed: 777, simSpanSeconds: 23400.0, tickCount: 600);
 
         Assert.Equal(_FirstRun, _SecondRun);
     }
@@ -50,25 +50,25 @@ public class DeterminismTests
 
         Assert.Equal(
             SeedData.DayTraderSprintDigest,
-            RunBaseline(SeedData.DayTraderSprintSeed, speedLevel: 0, tickCount: 600));
+            RunBaseline(SeedData.DayTraderSprintSeed, simSpanSeconds: 1.0, tickCount: 1200));
 
         Assert.Equal(
             SeedData.IntradayRushDigest,
-            RunBaseline(SeedData.IntradayRushSeed, speedLevel: 1, tickCount: 1800));
+            RunBaseline(SeedData.IntradayRushSeed, simSpanSeconds: 60.0, tickCount: 1800));
 
         Assert.Equal(
             SeedData.PortfolioMasterDigest,
-            RunBaseline(SeedData.PortfolioMasterSeed, speedLevel: 4, tickCount: 600));
+            RunBaseline(SeedData.PortfolioMasterSeed, simSpanSeconds: 23400.0, tickCount: 600));
     }
 
     // Runs a headless baseline (opening snapshot + tickCount steps, no user interference) exactly
     // the way the hub runs a seeded challenge, and returns its digest.
-    private static string RunBaseline(long seed, int speedLevel, int tickCount)
+    private static string RunBaseline(long seed, double simSpanSeconds, int tickCount)
     {
         var _Catalogue = LoadOrderedCatalogue();
         var _ScenarioSeed = new SimulationSeed(unchecked((ulong)seed), ShockCatalogueHasher.Hash(_Catalogue));
         var _Market = new SessionMarket(
-            new SessionMarketConfig(_ScenarioSeed, SeedData.ChallengeSimStartTime, speedLevel),
+            new SessionMarketConfig(_ScenarioSeed, SeedData.ChallengeSimStartTime, TimeSpan.FromSeconds(simSpanSeconds)),
             _Catalogue);
 
         var _Digest = new TickDigest();

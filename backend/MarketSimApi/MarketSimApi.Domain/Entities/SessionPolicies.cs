@@ -11,14 +11,16 @@ public enum SeedPolicy
     Fixed = 1,
 }
 
-// Who controls the time-step (speed dial) during a run.
-public enum SpeedPolicy
+// Who controls the tick RATE (wall-clock pacing) during a run. The tick rate never affects the
+// market itself — the market path is a pure function of seed + tick index — so this is purely
+// about play pacing and fairness of decision time.
+public enum TickRatePolicy
 {
-    // The user may move the dial freely (free play).
+    // The user may change the tick rate freely within the server's clamps (free play).
     UserControlled = 0,
 
-    // The definition's SpeedLevel is the run's "set time step" — SetSpeed is rejected, so every
-    // competitor experiences the same decision cadence.
+    // The definition's TickRateMs is fixed for the run — every competitor gets the same
+    // decision cadence, and the wall-clock time limit (TickBudget x rate) is identical.
     Locked = 1,
 }
 

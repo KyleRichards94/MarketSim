@@ -38,7 +38,7 @@ public sealed class NewsOverreactorStrategy(IRandomSource randomNumberGenerator)
             && this.RandomNumberGenerator.NextDouble() < PileInProbability)
         {
             var _MagnitudeMultiple = 1.0 + (double)_Shock.Magnitude * 10.0;
-            var _Quantity = OrderSizing.ScaleToSpan(this.RandomNumberGenerator.NextInt(8, 20) * _MagnitudeMultiple, tickContext.VolumeScale);
+            var _Quantity = OrderSizing.Whole(this.RandomNumberGenerator.NextInt(8, 20) * _MagnitudeMultiple);
 
             if (_Shock.DirectionSign > 0)
             {

@@ -6,9 +6,10 @@ namespace MarketSimApi.Application.Simulation;
 // TradingSession row (which snapshotted its SessionDefinition's policies at start):
 // - ScenarioSeed drives every random stream — same seed, same market.
 // - SimulationStartTime is the fixed sim-clock epoch (never wall-clock for seeded runs).
-// - InitialSpeedLevel is the speed the market opens at; whether it may change afterwards is the
-//   session's speed policy, enforced above the market (the hub rejects SetSpeed when locked).
+// - SimSpanPerTick is the fixed simulated time one tick represents (the definition's design
+//   choice). The market path is a pure function of (seed, span, tick index) — the wall-clock
+//   TICK RATE is pacing only, lives above the market (in the hub), and can never affect it.
 public sealed record SessionMarketConfig(
     SimulationSeed ScenarioSeed,
     DateTime SimulationStartTime,
-    int InitialSpeedLevel);
+    TimeSpan SimSpanPerTick);

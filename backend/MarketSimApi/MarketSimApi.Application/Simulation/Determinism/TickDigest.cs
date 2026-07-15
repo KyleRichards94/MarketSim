@@ -27,7 +27,7 @@ public sealed class TickDigest
     public void Append(SessionTick frame)
     {
         var _Canonical = new StringBuilder(4096);
-        _Canonical.Append(frame.SimTime.Ticks).Append('|').Append(frame.SpeedLevel).Append('|');
+        _Canonical.Append(frame.SimTime.Ticks).Append('|');
 
         foreach (var _Instrument in frame.Instruments)
         {

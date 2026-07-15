@@ -33,7 +33,7 @@ public sealed class ValueAnchorStrategy(IRandomSource randomNumberGenerator) : I
         if (Math.Abs(_GapToFairValue) < MispricingThreshold)
             return null;
 
-        var _Quantity = OrderSizing.ScaleToSpan(this.RandomNumberGenerator.NextInt(10, 30), tickContext.VolumeScale);
+        var _Quantity = this.RandomNumberGenerator.NextInt(10, 30);
 
         return _GapToFairValue > 0
             ? new OrderIntent(OrderSide.Buy, OrderPricing.MarketableBuy(marketView), _Quantity)

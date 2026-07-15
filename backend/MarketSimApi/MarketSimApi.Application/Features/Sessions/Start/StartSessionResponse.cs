@@ -5,7 +5,7 @@ namespace MarketSimApi.Application.Features.Sessions.Start
         DateTime StartedAt,
         Guid? DefinitionID,
         string DefinitionName,
-        int SpeedLevel,
-        bool SpeedLocked,
+        int TickRateMs,
+        bool TickRateLocked,
         int? TickBudget);
 }
