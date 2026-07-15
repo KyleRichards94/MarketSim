@@ -22,6 +22,8 @@ public class MarketSimDbContext : DbContext, IMarketSimDbContext
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<TradingSession> TradingSessions => Set<TradingSession>();
     public DbSet<SessionDefinition> SessionDefinitions => Set<SessionDefinition>();
+    public DbSet<SessionPortfolio> SessionPortfolios => Set<SessionPortfolio>();
+    public DbSet<PortfolioSnapshot> PortfolioSnapshots => Set<PortfolioSnapshot>();
     public DbSet<NewsEvent> NewsEvents => Set<NewsEvent>();
 
     #endregion
@@ -96,6 +98,45 @@ public class MarketSimDbContext : DbContext, IMarketSimDbContext
             definition.Property(d => d.Description).HasMaxLength(1024).IsRequired();
             definition.Property(d => d.BaselineDigest).HasMaxLength(64);
             definition.HasIndex(d => d.Name).IsUnique();
+        });
+
+        modelBuilder.Entity<SessionPortfolio>(portfolio =>
+        {
+            portfolio.HasKey(p => p.ID);
+            portfolio.Property(p => p.StartingCash).HasPrecision(18, 2);
+            portfolio.Property(p => p.Cash).HasPrecision(18, 2);
+            portfolio.Property(p => p.RealizedPnL).HasPrecision(18, 2);
+
+            // The core invariant: one portfolio per user per session run.
+            portfolio.HasIndex(p => new { p.SessionID, p.UserID }).IsUnique();
+            portfolio.HasIndex(p => p.UserID);
+
+            portfolio.HasOne<TradingSession>()
+                .WithMany()
+                .HasForeignKey(p => p.SessionID)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            portfolio.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(p => p.UserID)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<PortfolioSnapshot>(snapshot =>
+        {
+            snapshot.HasKey(s => s.ID);
+            snapshot.Property(s => s.Cash).HasPrecision(18, 2);
+            snapshot.Property(s => s.Equity).HasPrecision(18, 2);
+            snapshot.Property(s => s.RealizedPnL).HasPrecision(18, 2);
+            snapshot.Property(s => s.PositionsJson).IsRequired();
+
+            // Replay reads are "give me the series in tick order" — one covering index.
+            snapshot.HasIndex(s => new { s.PortfolioID, s.TickIndex });
+
+            snapshot.HasOne<SessionPortfolio>()
+                .WithMany()
+                .HasForeignKey(s => s.PortfolioID)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<NewsEvent>(news =>

@@ -39,6 +39,11 @@ public static class DependencyInjection
         services.AddScoped<IJwtTokenIssuer, JwtTokenIssuer>();
         services.AddScoped<IPasswordHasher, PasswordHasher>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddScoped<ISessionPortfolioRepository, SessionPortfolioRepository>();
+
+        // Singleton on purpose: the session hub's background loops journal snapshots long after
+        // the joining request's scope is gone, so the writer opens its own scope per batch.
+        services.AddSingleton<IPortfolioSnapshotWriter, PortfolioSnapshotWriter>();
 
         return services;
     }

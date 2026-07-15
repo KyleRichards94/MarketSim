@@ -1,0 +1,80 @@
+import {Sparkline} from "@/components/ui/Sparkline.tsx";
+import type {PortfolioView} from "@/types/Sessions/Portfolio.ts";
+
+// The session account, pinned to the right of the trading grid: equity marked against the
+// frame on screen, its recent movement, the cash/P&L breakdown, and every open position.
+// Only rendered for authenticated joiners — spectators have no account. Server-journaled
+// snapshots of this same state power the coming portfolio replays.
+export function PortfolioSidebar({portfolio, equitySeries}: {
+    portfolio: PortfolioView;
+    equitySeries: number[];
+}) {
+    const sessionPnL = portfolio.equity - portfolio.startingCash;
+    const sessionPnLPct = portfolio.startingCash > 0 ? (sessionPnL / portfolio.startingCash) * 100 : 0;
+    const isUp = sessionPnL >= 0;
+
+    return (
+        <aside className="ml-portfolio-sidebar">
+            <div className="ml-card">
+                <div className="d-flex justify-content-between align-items-baseline">
+                    <h6 className="ml-section-title mb-0 border-0">Portfolio</h6>
+                    <span className={`ml-change ${isUp ? "up" : "down"}`}>
+                        {isUp ? "▲" : "▼"} {Math.abs(sessionPnLPct).toFixed(2)}%
+                    </span>
+                </div>
+
+                <div className="ml-price mt-1">{Money(portfolio.equity)}</div>
+                <div className="ml-hint">equity · tick {portfolio.tickIndex.toLocaleString()}</div>
+
+                <div className="my-2">
+                    <Sparkline values={equitySeries} height={42}/>
+                </div>
+
+                <div className="ml-portfolio-stat"><span>Cash</span><span>{Money(portfolio.cash)}</span></div>
+                <div className="ml-portfolio-stat">
+                    <span>Unrealized P&L</span>
+                    <SignedMoney value={portfolio.unrealizedPnL}/>
+                </div>
+                <div className="ml-portfolio-stat">
+                    <span>Realized P&L</span>
+                    <SignedMoney value={portfolio.realizedPnL}/>
+                </div>
+                <div className="ml-portfolio-stat">
+                    <span>Session P&L</span>
+                    <SignedMoney value={sessionPnL}/>
+                </div>
+            </div>
+
+            <div className="ml-card mt-3">
+                <h6 className="ml-section-title">Positions</h6>
+                {portfolio.positions.length === 0
+                    ? <p className="ml-hint mb-0 mt-2">No open positions — order placement lands next.</p>
+                    : portfolio.positions.map(position => (
+                        <div className="ml-portfolio-position" key={position.symbol}>
+                            <div className="d-flex justify-content-between">
+                                <span className="ml-symbol">{position.symbol}</span>
+                                <SignedMoney value={position.unrealizedPnL}/>
+                            </div>
+                            <div className="ml-quote-row">
+                                <span>{position.quantity.toLocaleString()} @ {position.averageCost.toFixed(2)}</span>
+                                <span>mark {position.markPrice.toFixed(2)}</span>
+                            </div>
+                        </div>
+                    ))}
+            </div>
+        </aside>
+    );
+}
+
+function Money(value: number): string {
+    return value.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+}
+
+function SignedMoney({value}: { value: number }) {
+    const isUp = value >= 0;
+    return (
+        <span className={`ml-change ${isUp ? "up" : "down"}`}>
+            {isUp ? "+" : "−"}{Money(Math.abs(value))}
+        </span>
+    );
+}

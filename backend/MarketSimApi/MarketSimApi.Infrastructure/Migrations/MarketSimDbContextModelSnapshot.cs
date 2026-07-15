@@ -1373,6 +1373,49 @@ namespace MarketSimApi.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MarketSimApi.Domain.Entities.PortfolioSnapshot", b =>
+                {
+                    b.Property<long>("ID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("ID"));
+
+                    b.Property<DateTime>("CapturedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("Cash")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("Equity")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("PortfolioID")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PositionsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("RealizedPnL")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("SimTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("TickIndex")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("ID");
+
+                    b.HasIndex("PortfolioID", "TickIndex");
+
+                    b.ToTable("PortfolioSnapshots");
+                });
+
             modelBuilder.Entity("MarketSimApi.Domain.Entities.RefreshToken", b =>
                 {
                     b.Property<Guid>("ID")
@@ -1473,16 +1516,19 @@ namespace MarketSimApi.Infrastructure.Migrations
                     b.Property<int>("SeedPolicy")
                         .HasColumnType("int");
 
+                    b.Property<double>("SimSpanPerTickSeconds")
+                        .HasColumnType("float");
+
                     b.Property<DateTime?>("SimStartTime")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("SpeedLevel")
-                        .HasColumnType("int");
-
-                    b.Property<int>("SpeedPolicy")
-                        .HasColumnType("int");
-
                     b.Property<int?>("TickBudget")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TickRateMs")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TickRatePolicy")
                         .HasColumnType("int");
 
                     b.HasKey("ID");
@@ -1496,58 +1542,99 @@ namespace MarketSimApi.Infrastructure.Migrations
                         new
                         {
                             ID = new Guid("a0a00000-0000-0000-0000-000000000001"),
-                            Description = "An open sandbox: fresh random market every run, change the time step freely, no time limit.",
+                            Description = "An open sandbox: fresh random market every run, play with the tick rate freely, no time limit.",
                             DurationPolicy = 0,
                             Name = "Free Play",
                             SeedPolicy = 0,
-                            SpeedLevel = 0,
-                            SpeedPolicy = 0
+                            SimSpanPerTickSeconds = 1.0,
+                            TickRateMs = 500,
+                            TickRatePolicy = 0
                         },
                         new
                         {
                             ID = new Guid("a0a00000-0000-0000-0000-000000000002"),
-                            BaselineDigest = "15D3B3D0279383235159DC616BFB70B60F43C2F8D8C3F9CA99C4FB038A382292",
+                            BaselineDigest = "94E638C82EBBE73B9F12E47F2A597A3E29153BB207378578517E6EE4B3923625",
                             CatalogueHash = -4253284647938233761L,
-                            Description = "5 minutes at real-time ticks. Every player faces the identical seeded market — scalp the same tape and prove it.",
+                            Description = "5 minutes at a locked 250ms tick. Every player faces the identical seeded market — scalp the same tape and prove it.",
                             DurationPolicy = 1,
                             FixedSeed = 6840138419956416513L,
                             Name = "Day Trader Sprint",
                             SeedPolicy = 1,
+                            SimSpanPerTickSeconds = 1.0,
                             SimStartTime = new DateTime(2026, 1, 5, 9, 30, 0, 0, DateTimeKind.Utc),
-                            SpeedLevel = 0,
-                            SpeedPolicy = 1,
-                            TickBudget = 600
+                            TickBudget = 1200,
+                            TickRateMs = 250,
+                            TickRatePolicy = 1
                         },
                         new
                         {
                             ID = new Guid("a0a00000-0000-0000-0000-000000000003"),
-                            BaselineDigest = "1B283C04F63B6B3EDE84EEDB75A3367C2276B1C632F068174F7CE0EB5D6216C9",
+                            BaselineDigest = "9F9AC01DC816A713FF35721EDC5E7D5EE3C65C0DE72FA41C96AC7DEB31DDF28F",
                             CatalogueHash = -4253284647938233761L,
-                            Description = "15 minutes at 1 sim-minute per tick. The same seeded trading week for everyone — ride the intraday swings.",
+                            Description = "15 minutes at a locked 500ms tick, one sim-minute per tick — the same seeded trading week for everyone.",
                             DurationPolicy = 1,
                             FixedSeed = 6840138419956482049L,
                             Name = "Intraday Rush",
                             SeedPolicy = 1,
+                            SimSpanPerTickSeconds = 60.0,
                             SimStartTime = new DateTime(2026, 1, 5, 9, 30, 0, 0, DateTimeKind.Utc),
-                            SpeedLevel = 1,
-                            SpeedPolicy = 1,
-                            TickBudget = 1800
+                            TickBudget = 1800,
+                            TickRateMs = 500,
+                            TickRatePolicy = 1
                         },
                         new
                         {
                             ID = new Guid("a0a00000-0000-0000-0000-000000000004"),
-                            BaselineDigest = "D8CCB3A47D5C7AE96EDB106D716CF36BAC8B6EC1CD3CCF1D0882A56B3C602EDD",
+                            BaselineDigest = "AB4DCFEC7988F6D98B4BEBF6F7BD62A6812F8C6481E09D816C59961E825CE962",
                             CatalogueHash = -4253284647938233761L,
-                            Description = "5 minutes at 1 trading day per tick — about two and a half simulated years. Identical seeded market for all: build the strongest portfolio.",
+                            Description = "5 minutes at a locked 500ms tick, one trading day per tick — about two and a half simulated years. Build the strongest portfolio.",
                             DurationPolicy = 1,
                             FixedSeed = 6840138419956547585L,
                             Name = "Portfolio Master",
                             SeedPolicy = 1,
+                            SimSpanPerTickSeconds = 23400.0,
                             SimStartTime = new DateTime(2026, 1, 5, 9, 30, 0, 0, DateTimeKind.Utc),
-                            SpeedLevel = 4,
-                            SpeedPolicy = 1,
-                            TickBudget = 600
+                            TickBudget = 600,
+                            TickRateMs = 500,
+                            TickRatePolicy = 1
                         });
+                });
+
+            modelBuilder.Entity("MarketSimApi.Domain.Entities.SessionPortfolio", b =>
+                {
+                    b.Property<Guid>("ID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Cash")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("RealizedPnL")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("SessionID")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("StartingCash")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("UserID")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("ID");
+
+                    b.HasIndex("UserID");
+
+                    b.HasIndex("SessionID", "UserID")
+                        .IsUnique();
+
+                    b.ToTable("SessionPortfolios");
                 });
 
             modelBuilder.Entity("MarketSimApi.Domain.Entities.TradingSession", b =>
@@ -1562,19 +1649,22 @@ namespace MarketSimApi.Infrastructure.Migrations
                     b.Property<long?>("Seed")
                         .HasColumnType("bigint");
 
+                    b.Property<double>("SimSpanPerTickSeconds")
+                        .HasColumnType("float");
+
                     b.Property<DateTime>("SimStartTime")
                         .HasColumnType("datetime2");
-
-                    b.Property<int>("SpeedLevel")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("SpeedLocked")
-                        .HasColumnType("bit");
 
                     b.Property<DateTime>("StartedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<int?>("TickBudget")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("TickRateLocked")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("TickRateMs")
                         .HasColumnType("int");
 
                     b.HasKey("ID");
@@ -1654,8 +1744,32 @@ namespace MarketSimApi.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MarketSimApi.Domain.Entities.PortfolioSnapshot", b =>
+                {
+                    b.HasOne("MarketSimApi.Domain.Entities.SessionPortfolio", null)
+                        .WithMany()
+                        .HasForeignKey("PortfolioID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("MarketSimApi.Domain.Entities.RefreshToken", b =>
                 {
+                    b.HasOne("MarketSimApi.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MarketSimApi.Domain.Entities.SessionPortfolio", b =>
+                {
+                    b.HasOne("MarketSimApi.Domain.Entities.TradingSession", null)
+                        .WithMany()
+                        .HasForeignKey("SessionID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("MarketSimApi.Domain.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("UserID")

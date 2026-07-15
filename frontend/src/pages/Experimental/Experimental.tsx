@@ -1,27 +1,39 @@
 import {useState} from "react";
-import {Button} from "react-bootstrap";
 import {StartSession} from "@/lib/api/Sessions/StartSession.ts";
 import {useSessionStream} from "@/hooks/useSessionStream.ts";
 import {JoinSession} from "@/lib/api/Sessions/JoinSession.ts";
-import {ListErrors} from "@/pages/CreateAccountPage/CreateAccountPage.tsx";
 import {Sparkline} from "@/components/ui/Sparkline.tsx";
 import {CandlestickChart} from "@/components/ui/CandlestickChart.tsx";
-import type {ActiveShockView, MarketTick, SessionTick} from "@/types/Sessions/MarketTick.ts";
+import {PillGroup} from "@/components/ui/PillGroup.tsx";
+import {ShockBadge} from "@/components/ui/ShockBadge.tsx";
+import {SessionLoadingPanel} from "@/components/ui/SessionLoadingPanel.tsx";
+import {CHART_MODE_OPTIONS, type ChartMode} from "@/components/trading/ChartMode.ts";
+import {TradingChartModal} from "@/components/trading/TradingChartModal.tsx";
+import {PortfolioSidebar} from "@/components/trading/PortfolioSidebar.tsx";
+import type {SessionHistoryCache} from "@/lib/market/PriceHistoryCache.ts";
+import type {MarketTick, SessionTick} from "@/types/Sessions/MarketTick.ts";
 
-// The speed dial, mirrored from SessionMarket on the backend. Index = speed level.
-const SPEED_LABELS = ["Real-time", "1 min / tick", "15 min / tick", "1 hour / tick", "1 day / tick"];
+// The pacing bounds the user may play with, mirrored from the hub's server-side clamps.
+const MIN_TICK_RATE_MS = 25;
+const MAX_TICK_RATE_MS = 2000;
 
-// How each ticker's price movement is drawn on the grid.
-type ChartMode = "line" | "candles";
+// How many recent frames the card sparkline shows, and how the card candle view is served
+// from the history cache's 10-tick consolidation level.
+const CARD_SPARKLINE_FRAMES = 120;
+const CARD_CANDLE_TICKS_PER_BUCKET = 10;
+const CARD_CANDLE_COUNT = 30;
 
-// Skeleton page for the main application (route: "/main"). Start or join a session, then watch
-// all 12 instruments trade live on a shared clock you can ramp from real-time up to a day/tick.
+// The MarketLab dashboard (route: "/main"). Start or join a session, then watch all 12
+// instruments trade live on a shared clock. Clicking any card opens the full trading view
+// (chart + book + ticket). Styled per Documentation/MarketSim/Mockups.canvas.
 export function Experimental() {
     const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
     const [joinInput, setJoinInput] = useState<string>("");
-    const [errors, setErrors] = useState<string[]>([]);
+    // Session-start failures land here; the ListErrors readout below is parked for now.
+    const [, setErrors] = useState<string[]>([]);
     const [chartMode, setChartMode] = useState<ChartMode>("line");
-    const {tick, priceHistory, setSpeed} = useSessionStream(activeSessionId);
+    const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
+    const {tick, history, loadProgress, warmup, portfolio, equitySeries, setTickRate} = useSessionStream(activeSessionId);
 
     async function HandleStartSession() {
         const _Result = await StartSession();
@@ -47,75 +59,96 @@ export function Experimental() {
         }
     }
 
+    // The modal reads the selected instrument off the live frame so it updates every tick.
+    const selectedInstrument = selectedSymbol
+        ? tick?.instruments.find(instrument => instrument.symbol === selectedSymbol) ?? null
+        : null;
+
     return (
-        <main className="experimental-page text-white p-3">
+        <main className="experimental-page p-3">
             <div className="d-flex gap-2 align-items-center flex-wrap">
-                <Button onClick={HandleStartSession}>Start Session</Button>
-                <input className="form-control w-auto" type="text" placeholder="Session id"
+                <button className="ml-btn-cta" onClick={HandleStartSession}>+ Start Session</button>
+                <input className="ml-input-dashed" type="text" placeholder="Session id..."
                        value={joinInput} onInput={(e) => setJoinInput(e.currentTarget.value)}/>
-                <Button variant="outline-light" onClick={HandleJoinSession}>Join</Button>
-                {activeSessionId && <span className="small text-muted">Session: {activeSessionId}</span>}
+                <button className="ml-btn-outline" onClick={HandleJoinSession}>Join</button>
+                {activeSessionId
+                    ? <span className="ml-hint">Session: {activeSessionId}</span>
+                    : <span className="ml-hint">click any card → trading view</span>}
             </div>
 
-            <ListErrors errors={errors} filter={() => true}/>
+            {/*<ListErrors errors={errors} filter={() => true}/>*/}
 
             {tick
                 ? (<>
-                    <div className="d-flex align-items-center gap-3 flex-wrap">
-                        <SpeedControl tick={tick} setSpeed={setSpeed}/>
-                        <ChartModeToggle mode={chartMode} setMode={setChartMode}/>
+                    <div className="d-flex align-items-center gap-3 flex-wrap my-3">
+                        <TickRateControl tick={tick} setTickRate={setTickRate}/>
+                        <PillGroup options={CHART_MODE_OPTIONS} value={chartMode}
+                                   onChange={setChartMode} ariaLabel="Chart style"/>
+                        <span className="ml-chip font-monospace">
+                            <span className="ml-live-dot"/>
+                            {new Date(tick.simTime).toLocaleString()}
+                        </span>
                     </div>
-                    <SectorGrid instruments={tick.instruments} priceHistory={priceHistory} chartMode={chartMode}/>
+                    <div className="d-flex gap-3 align-items-start">
+                        <div className="flex-grow-1" style={{minWidth: 0}}>
+                            <SectorGrid instruments={tick.instruments} history={history}
+                                        chartMode={chartMode} onSelect={setSelectedSymbol}/>
+                            <div className="ml-footer-note">
+                                {tick.instruments.map(i => i.symbol).join(" · ")} — {tick.instruments.length} total
+                                {warmup && (
+                                    <span className="ms-2" title={`Warm-up digest ${warmup.digest} — identical for every run of this seed`}>
+                                        · scenario <span className="font-monospace">{warmup.digest.slice(0, 8).toLowerCase()}</span>
+                                    </span>
+                                )}
+                            </div>
+                        </div>
+                        {/* Anonymous connections spectate — no account, no sidebar. */}
+                        {portfolio && <PortfolioSidebar portfolio={portfolio} equitySeries={equitySeries}/>}
+                    </div>
                 </>)
-                : activeSessionId && <p className="text-muted mt-3">Connecting…</p>}
+                : activeSessionId && (loadProgress
+                    ? <SessionLoadingPanel progress={loadProgress}/>
+                    : <p className="ml-hint mt-3">Connecting…</p>)}
+
+            {selectedInstrument && (
+                <TradingChartModal instrument={selectedInstrument} history={history}
+                                   onClose={() => setSelectedSymbol(null)}/>
+            )}
         </main>
     );
 }
 
-// The shared clock read-out and the speed dial. Bumping the speed ramps simulated time and
-// volume per tick for the whole session at once.
-function SpeedControl({tick: sessionStream, setSpeed}: { tick: SessionTick; setSpeed: (level: number) => void }) {
-    return (
-        <div className="d-flex align-items-center gap-3 my-3 flex-wrap">
-            <span className="badge bg-secondary font-monospace">
-                Sim clock: {new Date(sessionStream.simTime).toLocaleString()}
-            </span>
-            <div className="btn-group btn-group-sm">
-                {SPEED_LABELS.map((label, level) => (
-                    <button key={level} type="button"
-                            className={`btn ${level === sessionStream.speedLevel ? "btn-primary" : "btn-outline-primary"}`}
-                            onClick={() => setSpeed(level)}>
-                        {label}
-                    </button>
-                ))}
-            </div>
-        </div>
-    );
-}
+// The pacing knob: drag to set the wall-clock milliseconds between market ticks. The slider is
+// the user's direct hand on the tick rate; the server clamps it and locked game-types reject it.
+// Slider is inverted (right = faster) so it reads like a throttle.
+function TickRateControl({tick: sessionStream, setTickRate}: { tick: SessionTick; setTickRate: (ms: number) => void }) {
+    const [pendingRate, setPendingRate] = useState<number | null>(null);
+    const displayedRate = pendingRate ?? sessionStream.tickRateMs;
 
-// Switches every ticker card between the sparkline and the candlestick view.
-function ChartModeToggle({mode, setMode}: { mode: ChartMode; setMode: (mode: ChartMode) => void }) {
+    function HandleSlide(rawValue: number) {
+        const _Rate = MAX_TICK_RATE_MS + MIN_TICK_RATE_MS - rawValue; // invert: right = faster
+        setPendingRate(_Rate);
+        setTickRate(_Rate);
+    }
+
     return (
-        <div className="btn-group btn-group-sm my-3" role="group" aria-label="Chart style">
-            <button type="button"
-                    className={`btn ${mode === "line" ? "btn-secondary" : "btn-outline-secondary"}`}
-                    onClick={() => setMode("line")}>
-                Line
-            </button>
-            <button type="button"
-                    className={`btn ${mode === "candles" ? "btn-secondary" : "btn-outline-secondary"}`}
-                    onClick={() => setMode("candles")}>
-                Candles
-            </button>
-        </div>
+        <span className="ml-chip" title="Wall-clock time between market ticks">
+            tick rate
+            <input type="range" style={{accentColor: "var(--ml-tropical-teal)"}}
+                   min={MIN_TICK_RATE_MS} max={MAX_TICK_RATE_MS} step={25}
+                   value={MAX_TICK_RATE_MS + MIN_TICK_RATE_MS - displayedRate}
+                   onChange={(e) => HandleSlide(Number(e.currentTarget.value))}/>
+            <span className="font-monospace">{displayedRate}ms</span>
+        </span>
     );
 }
 
 // The 4x3 grid: one column per sector, three instruments each.
-function SectorGrid({instruments, priceHistory, chartMode}: {
+function SectorGrid({instruments, history, chartMode, onSelect}: {
     instruments: MarketTick[];
-    priceHistory: Record<string, number[]>;
+    history: SessionHistoryCache;
     chartMode: ChartMode;
+    onSelect: (symbol: string) => void;
 }) {
     const sectors = [...new Set(instruments.map(i => i.sector))];
 
@@ -123,10 +156,10 @@ function SectorGrid({instruments, priceHistory, chartMode}: {
         <div className="row g-3">
             {sectors.map(sector => (
                 <div className="col-md-3" key={sector}>
-                    <h6 className="text-uppercase text-muted border-bottom pb-1">{sector}</h6>
+                    <h6 className="ml-section-title">{sector}</h6>
                     {instruments.filter(i => i.sector === sector).map(inst => (
-                        <InstrumentCard key={inst.symbol} inst={inst}
-                                        history={priceHistory[inst.symbol] ?? []} chartMode={chartMode}/>
+                        <InstrumentCard key={inst.symbol} inst={inst} history={history}
+                                        chartMode={chartMode} onSelect={onSelect}/>
                     ))}
                 </div>
             ))}
@@ -134,49 +167,51 @@ function SectorGrid({instruments, priceHistory, chartMode}: {
     );
 }
 
-// One instrument: last price, top of book (best bid / ask), the price-movement chart (sparkline
-// or candles, per the toggle), and the volume that traded this tick.
-function InstrumentCard({inst, history, chartMode}: { inst: MarketTick; history: number[]; chartMode: ChartMode }) {
+// One instrument, per the mockup card: symbol + % change up top, the movement chart, the big
+// price, a muted quote/volume row, and the shock badge when news is in force. Clicking opens
+// the full trading view.
+function InstrumentCard({inst, history, chartMode, onSelect}: {
+    inst: MarketTick;
+    history: SessionHistoryCache;
+    chartMode: ChartMode;
+    onSelect: (symbol: string) => void;
+}) {
     const bestBid = inst.bids[0]?.price;
     const bestAsk = inst.asks[0]?.price;
     const tickVolume = inst.trades.reduce((sum, t) => sum + t.quantity, 0);
+    const sparklinePrices = history.recentPrices(inst.symbol, CARD_SPARKLINE_FRAMES);
+
+    // Change over the visible chart window — the same story the sparkline tells.
+    const windowStart = sparklinePrices[0];
+    const changePct = windowStart ? ((inst.lastPrice - windowStart) / windowStart) * 100 : null;
+    const isUp = (changePct ?? 0) >= 0;
 
     return (
-        <div className="card bg-dark border-secondary text-white mb-2">
-            <div className="card-body p-2">
-                <div className="d-flex justify-content-between align-items-baseline">
-                    <strong>{inst.symbol}</strong>
-                    <span className="font-monospace fs-6">{inst.lastPrice.toFixed(2)}</span>
-                </div>
-                {chartMode === "line"
-                    ? <Sparkline values={history}/>
-                    : <CandlestickChart values={history} ticksPerCandle={10}/>}
-                <div className="d-flex justify-content-between font-monospace small mt-1">
-                    <span className="text-success">{bestBid?.toFixed(2) ?? "—"}</span>
-                    <span className="text-muted">bid · ask</span>
-                    <span className="text-danger">{bestAsk?.toFixed(2) ?? "—"}</span>
-                </div>
-                <div className="small text-muted mt-1">vol/tick: {tickVolume.toLocaleString()}</div>
-                {inst.activeShock && <ShockBadge shock={inst.activeShock}/>}
+        <div className="ml-card ml-card-clickable" role="button" tabIndex={0}
+             onClick={() => onSelect(inst.symbol)}
+             onKeyDown={(e) => e.key === "Enter" && onSelect(inst.symbol)}>
+            <div className="d-flex justify-content-between align-items-baseline">
+                <span className="ml-symbol">{inst.symbol}</span>
+                {changePct !== null && (
+                    <span className={`ml-change ${isUp ? "up" : "down"}`}>
+                        {isUp ? "▲" : "▼"} {Math.abs(changePct).toFixed(1)}%
+                    </span>
+                )}
             </div>
-        </div>
-    );
-}
-
-// Compact indicator that a news shock is in force on this ticker. Phase 3 expands this into the
-// full article (details, forecasts, expert opinions, flow-on vectors).
-function ShockBadge({shock}: { shock: ActiveShockView }) {
-    const bullish = shock.direction === "Bullish";
-    const remainingMinutes = Math.round(shock.remainingSeconds / 60);
-
-    return (
-        <div className={`mt-2 p-1 rounded small border ${bullish ? "border-success" : "border-danger"}`}>
-            <div className={bullish ? "text-success" : "text-danger"}>
-                {bullish ? "▲" : "▼"} {shock.headline}
+            {chartMode === "line"
+                ? <Sparkline values={sparklinePrices}/>
+                : <CandlestickChart
+                    candles={history.recentBuckets(inst.symbol, CARD_CANDLE_TICKS_PER_BUCKET, CARD_CANDLE_COUNT)}/>}
+            <div className="ml-price mt-1">
+                {inst.lastPrice.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}
             </div>
-            <div className="text-muted" style={{fontSize: "0.7rem"}}>
-                {(shock.magnitude * 100).toFixed(0)}% · {remainingMinutes}m left
+            <div className="ml-quote-row mt-1">
+                <span className="bid">{bestBid?.toFixed(2) ?? "—"}</span>
+                <span>bid · ask</span>
+                <span className="ask">{bestAsk?.toFixed(2) ?? "—"}</span>
             </div>
+            <div className="ml-quote-row"><span>vol/tick: {tickVolume.toLocaleString()}</span></div>
+            {inst.activeShock && <ShockBadge shock={inst.activeShock}/>}
         </div>
     );
 }

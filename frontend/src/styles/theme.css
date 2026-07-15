@@ -385,6 +385,35 @@
 .ml-stat .label { font-size: 0.72rem; color: var(--ml-text-muted); text-transform: uppercase; }
 .ml-stat .value { font-family: var(--ml-mono); font-size: 0.9rem; color: var(--ml-text); }
 
+/* --- Portfolio sidebar ------------------------------------------------------------------ */
+
+/* Right-aligned account rail on the trading session screen; sticks while the grid scrolls. */
+.ml-portfolio-sidebar {
+    width: 300px;
+    flex: 0 0 300px;
+    position: sticky;
+    top: 12px;
+    align-self: flex-start;
+}
+
+.ml-portfolio-stat {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 0.85rem;
+    color: var(--ml-text-muted);
+    padding: 3px 0;
+}
+
+.ml-portfolio-stat > span:last-child { font-family: var(--ml-mono); }
+
+.ml-portfolio-position {
+    padding: 6px 0;
+    border-bottom: 1px dashed var(--ml-border);
+}
+
+.ml-portfolio-position:last-child { border-bottom: none; }
+
 /* --- Misc ----------------------------------------------------------------------------- */
 
 .ml-hint {

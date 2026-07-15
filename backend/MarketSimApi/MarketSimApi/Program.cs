@@ -44,6 +44,21 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateLifetime = true,
             ClockSkew = TimeSpan.FromSeconds(30) // default is 5 min;
         };
+
+        // SignalR websockets can't carry an Authorization header, so the client sends the JWT
+        // as an access_token query parameter; lift it into the bearer pipeline for hub paths
+        // only. This is how a hub connection gets a user identity (portfolios hang off it).
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                var _AccessToken = context.Request.Query["access_token"];
+                if (!string.IsNullOrEmpty(_AccessToken) && context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
+                    context.Token = _AccessToken;
+
+                return Task.CompletedTask;
+            }
+        };
     });
 
 

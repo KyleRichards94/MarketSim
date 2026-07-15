@@ -1,41 +1,95 @@
 import {useEffect, useRef, useState} from "react";
 import * as signalR from "@microsoft/signalr";
-import type {SessionTick} from "@/types/Sessions/MarketTick.ts";
+import type {SessionLoadProgress, SessionTick, SessionWarmup} from "@/types/Sessions/MarketTick.ts";
+import type {PortfolioView} from "@/types/Sessions/Portfolio.ts";
+import {SessionHistoryCache} from "@/lib/market/PriceHistoryCache.ts";
 
-// Connects to the session hub and exposes the latest session frame plus a setSpeed control.
-// The whole session shares one clock, so setSpeed ramps time + volume for every instrument at
-// once. Still deliberately simple — no reconnection tuning beyond automatic reconnect.
+// How many recent equity marks the client keeps for the sidebar's equity sparkline.
+const EQUITY_SERIES_LENGTH = 240;
+
+// Connects to the session hub and exposes the session's lifecycle: load progress while the
+// server fast-tracks the pre-game warm-up, the warm-up payload that pre-seeds the history
+// cache, then the live frame stream. The whole session shares one clock, so setTickRate ramps
+// time + volume for every instrument at once.
+//
+// ORDERING GATE: live frames are IGNORED until the warm-up has arrived and seeded the cache —
+// the warm-up is strictly older history, so folding a stray early frame first would corrupt
+// the timeline (matters for late joiners, whose group stream is already flowing on join).
 export interface SessionStreamState {
     tick: SessionTick | null;
-    // Rolling recent last-traded prices per ticker symbol, oldest first — feeds the sparklines.
-    priceHistory: Record<string, number[]>;
-    setSpeed: (level: number) => void;
+    // The session's accumulated price history — the warm-up seed plus every live frame, as raw
+    // rolling ticks and consolidated OHLCV levels per instrument. Mutated in place as frames
+    // arrive; the tick state update that follows each fold triggers consumers to re-read it.
+    history: SessionHistoryCache;
+    // The latest warm-up progress beat (null until the first arrives). Feeds the loading bar.
+    loadProgress: SessionLoadProgress | null;
+    // The pre-game payload, kept for its metadata — digest (the verifiably-identical
+    // fingerprint), sim open time — once the session is live. Null while loading.
+    warmup: SessionWarmup | null;
+    // The caller's account marked against the latest frame ("PortfolioUpdate"). Null while
+    // loading — and stays null for anonymous connections, which spectate without an account.
+    portfolio: PortfolioView | null;
+    // Rolling recent equity marks (oldest first), mutated in place like the history cache;
+    // the portfolio state update after each frame triggers consumers to re-read it.
+    equitySeries: number[];
+    // Set the session's wall-clock pacing in ms between ticks (server clamps; locked game-types reject).
+    setTickRate: (milliseconds: number) => void;
 }
-
-// How many recent ticks each ticker's chart remembers — enough for a dense sparkline or ~30
-// four-tick candles.
-const MAX_HISTORY_POINTS = 120;
 
 export function useSessionStream(sessionId: string | null): SessionStreamState {
     const [tick, setTick] = useState<SessionTick | null>(null);
-    const [priceHistory, setPriceHistory] = useState<Record<string, number[]>>({});
+    const [history, setHistory] = useState<SessionHistoryCache>(() => new SessionHistoryCache());
+    const [loadProgress, setLoadProgress] = useState<SessionLoadProgress | null>(null);
+    const [warmup, setWarmup] = useState<SessionWarmup | null>(null);
+    const [portfolio, setPortfolio] = useState<PortfolioView | null>(null);
+    const equitySeriesRef = useRef<number[]>([]);
     const connectionRef = useRef<signalR.HubConnection | null>(null);
 
     useEffect(() => {
         if (!sessionId) return;
 
+        // A fresh cache per session — history must never bleed across joins.
+        const _Cache = new SessionHistoryCache();
         setTick(null);
-        setPriceHistory({});
+        setHistory(_Cache);
+        setLoadProgress(null);
+        setWarmup(null);
+        setPortfolio(null);
+        equitySeriesRef.current = [];
 
+        // The ordering gate: flips when the warm-up seeds the cache; frames before it are dropped.
+        let _WarmupSeeded = false;
+
+        // The JWT rides the connection as ?access_token= (websockets cannot carry an
+        // Authorization header) — this is what turns the hub connection into "me", and a
+        // portfolio only exists for authenticated connections. Anonymous still connects fine.
         const _Connection = new signalR.HubConnectionBuilder()
-            .withUrl("/hubs/session")
+            .withUrl("/hubs/session", {accessTokenFactory: () => localStorage.getItem("accessToken") ?? ""})
             .withAutomaticReconnect()
             .build();
         connectionRef.current = _Connection;
 
+        _Connection.on("SessionLoadProgress", (progress: SessionLoadProgress) => {
+            setLoadProgress(progress);
+        });
+
+        _Connection.on("SessionWarmup", (payload: SessionWarmup) => {
+            _Cache.seedWarmup(payload);
+            _WarmupSeeded = true;
+            setWarmup(payload);
+        });
+
         _Connection.on("SessionTick", (frame: SessionTick) => {
+            if (!_WarmupSeeded) return;
+            _Cache.appendFrame(frame);
             setTick(frame);
-            setPriceHistory(previous => appendLatestPrices(previous, frame));
+        });
+
+        _Connection.on("PortfolioUpdate", (view: PortfolioView) => {
+            equitySeriesRef.current.push(view.equity);
+            if (equitySeriesRef.current.length > EQUITY_SERIES_LENGTH)
+                equitySeriesRef.current.shift();
+            setPortfolio(view);
         });
 
         _Connection.start()
@@ -48,22 +102,10 @@ export function useSessionStream(sessionId: string | null): SessionStreamState {
         };
     }, [sessionId]);
 
-    //Calls Set Speed on the session hub
-    function setSpeed(level: number) {
-        connectionRef.current?.invoke("SetSpeed", level).catch(console.error);
+    //Calls SetTickRate on the session hub
+    function setTickRate(milliseconds: number) {
+        connectionRef.current?.invoke("SetTickRate", milliseconds).catch(console.error);
     }
 
-    return {tick, priceHistory, setSpeed};
-}
-
-// Append this frame's last price to each ticker's rolling series, capped to MAX_HISTORY_POINTS.
-function appendLatestPrices(previous: Record<string, number[]>, frame: SessionTick): Record<string, number[]> {
-    const next: Record<string, number[]> = {};
-
-    for (const instrument of frame.instruments) {
-        const existingSeries = previous[instrument.symbol] ?? [];
-        next[instrument.symbol] = [...existingSeries, instrument.lastPrice].slice(-MAX_HISTORY_POINTS);
-    }
-
-    return next;
+    return {tick, history, loadProgress, warmup, portfolio, equitySeries: equitySeriesRef.current, setTickRate};
 }
