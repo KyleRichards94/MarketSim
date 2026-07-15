@@ -49,7 +49,7 @@ export function CreateAccountPage(){
             <ValidationForm className="w-100 d-flex align-content-center justify-content-center w-100 p-5"
                             onSubmit={e => HandleSubmit(e)}>
 
-                <div className="form-card p-5 text-light gap-1">
+                <div className="form-card p-5 gap-1">
 
                     <h1 className="form-label text-center">Create Account</h1>
 

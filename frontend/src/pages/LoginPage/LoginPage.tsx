@@ -16,7 +16,7 @@ export function LoginPage() {
 
     const [error, setError] = useState<ErrorResponse>();
 
-    async function HandleSubmit(e: React.FromEvent<HTMLFormElement>){
+    async function HandleSubmit(e: React.FormEvent<HTMLFormElement>){
         e.preventDefault();
         const credentials : LoginRequest = {
            userNameOrEmail: email,
@@ -37,7 +37,7 @@ export function LoginPage() {
     <main >
         <ValidationForm className="w-100 d-flex align-content-center justify-content-center w-100 p-5"
               onSubmit={(e) => HandleSubmit(e)}>
-                <div className="form-card p-5 text-light gap-1">
+                <div className="form-card p-5 gap-1">
 
                     <h1 className="form-label text-center">Market Sim</h1>
 

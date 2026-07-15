@@ -1,6 +1,6 @@
 .title-bar {
-    border-bottom: dimgray solid 1px;
-    height: 50px;
+    border-bottom: 1px solid var(--ml-border, dimgray);
+    height: 54px;
     justify-content: center;
     align-items: center;
     display: grid;
@@ -101,11 +101,11 @@
 }
 
 .access-token-debug-badge{
-    font-family: monospace;
-    font-size: 0.75rem;
-    color: goldenrod;
-    border: dimgray solid 1px;
-    border-radius: 4px;
+    font-family: var(--ml-mono, monospace);
+    font-size: 0.7rem;
+    color: var(--ml-text-muted, dimgray);
+    border: 1px dashed var(--ml-border-strong, dimgray);
+    border-radius: 6px;
     padding: 0.1rem 0.4rem;
     white-space: nowrap;
 }
@@ -129,11 +129,11 @@
 }
 
 .server-connection-dot-connected{
-    background-color: limegreen;
+    background-color: var(--ml-dark-cyan, limegreen);
 }
 
 .server-connection-dot-disconnected{
-    background-color: crimson;
+    background-color: var(--ml-raspberry, crimson);
 }
 
 @keyframes server-connection-pulse{

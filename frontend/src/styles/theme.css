@@ -1,0 +1,422 @@
+/* ============================================================================
+   MarketLab theme — design tokens + shared component classes.
+   Source of truth for the visual language defined in Documentation/MarketSim/
+   Mockups.canvas and written up in "Style Guide.md" (Obsidian vault).
+   ========================================================================== */
+
+:root {
+    /* --- Palette (mockup swatches) --- */
+    --ml-pearl-aqua: #67CCCA;
+    --ml-dark-cyan: #139D9B;
+    --ml-tropical-teal: #17BEBB;
+    --ml-frosted-mint: #D4F4DD;
+    --ml-raspberry: #D62246;
+    --ml-blackberry: #4B1D3F;
+
+    /* --- Semantic roles --- */
+    --ml-up: var(--ml-dark-cyan);          /* price up / bullish / positive */
+    --ml-down: var(--ml-raspberry);        /* price down / bearish / negative */
+    --ml-cta: var(--ml-raspberry);         /* primary call-to-action */
+    --ml-accent: var(--ml-tropical-teal);  /* active selections, brand accents */
+    --ml-accent-soft: var(--ml-frosted-mint);
+
+    --ml-canvas: #eef2f2;                  /* page background behind panels */
+    --ml-surface: #ffffff;                 /* cards, panels, top bar */
+    --ml-border: #e3e7e7;
+    --ml-border-strong: #cdd5d5;
+    --ml-text: #212a2a;
+    --ml-text-muted: #8a9494;
+    --ml-hatch: repeating-linear-gradient( /* placeholder / empty panels */
+        -45deg, #f4f6f6 0 10px, #eceff0 10px 20px);
+
+    /* --- Shape & depth --- */
+    --ml-radius: 12px;
+    --ml-radius-pill: 999px;
+    --ml-shadow: 0 1px 2px rgba(33, 42, 42, 0.06), 0 4px 14px rgba(33, 42, 42, 0.06);
+
+    /* --- Type --- */
+    --ml-brand-font: "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+    --ml-mono: ui-monospace, Consolas, monospace;
+}
+
+/* --- App shell ------------------------------------------------------------ */
+
+.ml-app {
+    min-height: 100vh;
+    background: var(--ml-canvas);
+    color: var(--ml-text);
+}
+
+/* --- Top bar --------------------------------------------------------------- */
+
+.ml-topbar {
+    background: var(--ml-surface);
+    border-bottom: 1px solid var(--ml-border);
+    box-shadow: var(--ml-shadow);
+}
+
+.ml-logo-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: var(--ml-tropical-teal);
+    color: #fff;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+}
+
+.ml-brand {
+    font-family: var(--ml-brand-font);
+    font-weight: 700;
+    font-size: 1.25rem;
+    color: var(--ml-text);
+    letter-spacing: 0.2px;
+}
+
+/* --- Pills & buttons -------------------------------------------------------- */
+
+.ml-pills {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    background: var(--ml-surface);
+    border: 1px solid var(--ml-border);
+    border-radius: var(--ml-radius-pill);
+    padding: 3px;
+}
+
+.ml-pill {
+    border: none;
+    background: transparent;
+    border-radius: var(--ml-radius-pill);
+    padding: 4px 14px;
+    font-size: 0.85rem;
+    color: var(--ml-text-muted);
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.ml-pill:hover { color: var(--ml-text); }
+
+.ml-pill.active {
+    background: var(--ml-tropical-teal);
+    color: #fff;
+    font-weight: 600;
+}
+
+.ml-btn-cta {
+    background: var(--ml-cta);
+    color: #fff;
+    border: none;
+    border-radius: var(--ml-radius-pill);
+    padding: 7px 18px;
+    font-weight: 600;
+    box-shadow: var(--ml-shadow);
+    transition: filter 0.15s ease;
+}
+
+.ml-btn-cta:hover { filter: brightness(1.08); color: #fff; }
+
+.ml-btn-outline {
+    background: var(--ml-surface);
+    color: var(--ml-text);
+    border: 1px solid var(--ml-border-strong);
+    border-radius: var(--ml-radius-pill);
+    padding: 6px 18px;
+    font-weight: 500;
+    transition: border-color 0.15s ease;
+}
+
+.ml-btn-outline:hover { border-color: var(--ml-dark-cyan); color: var(--ml-text); }
+
+.ml-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--ml-accent-soft);
+    color: var(--ml-text);
+    border-radius: var(--ml-radius-pill);
+    padding: 4px 12px;
+    font-size: 0.8rem;
+}
+
+.ml-live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ml-dark-cyan);
+    display: inline-block;
+}
+
+/* --- Inputs ------------------------------------------------------------------ */
+
+.ml-input-dashed {
+    border: 1.5px dashed var(--ml-border-strong);
+    border-radius: var(--ml-radius-pill);
+    background: var(--ml-surface);
+    padding: 6px 16px;
+    color: var(--ml-text);
+    outline: none;
+    min-width: 220px;
+}
+
+.ml-input-dashed::placeholder { color: var(--ml-text-muted); font-style: italic; }
+.ml-input-dashed:focus { border-color: var(--ml-tropical-teal); }
+
+/* --- Ticker cards -------------------------------------------------------------- */
+
+.ml-card {
+    background: var(--ml-surface);
+    border: 1px solid var(--ml-border);
+    border-radius: var(--ml-radius);
+    box-shadow: var(--ml-shadow);
+    padding: 12px;
+    margin-bottom: 12px;
+}
+
+.ml-symbol {
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--ml-text);
+}
+
+.ml-change { font-size: 0.85rem; font-weight: 600; }
+.ml-change.up { color: var(--ml-up); }
+.ml-change.down { color: var(--ml-down); }
+
+.ml-price {
+    font-family: var(--ml-mono);
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--ml-text);
+}
+
+.ml-quote-row {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--ml-mono);
+    font-size: 0.72rem;
+    color: var(--ml-text-muted);
+}
+
+.ml-quote-row .bid { color: var(--ml-up); }
+.ml-quote-row .ask { color: var(--ml-down); }
+
+/* --- Shock badges ------------------------------------------------------------------ */
+
+.ml-shock-badge {
+    border: 1.5px dashed;
+    border-radius: 10px;
+    padding: 5px 10px;
+    font-size: 0.8rem;
+    margin-top: 8px;
+}
+
+.ml-shock-badge.up { border-color: var(--ml-pearl-aqua); color: var(--ml-dark-cyan); }
+.ml-shock-badge.down { border-color: var(--ml-raspberry); color: var(--ml-raspberry); }
+.ml-shock-badge .shock-meta { color: var(--ml-text-muted); font-size: 0.68rem; }
+
+/* --- Trading modal ------------------------------------------------------------------ */
+
+.ml-card-clickable { cursor: pointer; transition: border-color 0.15s ease, transform 0.15s ease; }
+.ml-card-clickable:hover { border-color: var(--ml-tropical-teal); transform: translateY(-1px); }
+
+.ml-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(33, 42, 42, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    z-index: 1050;
+}
+
+.ml-modal {
+    background: var(--ml-canvas);
+    border: 1px solid var(--ml-border);
+    border-radius: var(--ml-radius);
+    box-shadow: 0 8px 40px rgba(33, 42, 42, 0.25);
+    width: min(1040px, 100%);
+    max-height: 92vh;
+    overflow-y: auto;
+    padding: 20px;
+}
+
+.ml-modal-close {
+    border: none;
+    background: transparent;
+    color: var(--ml-text-muted);
+    font-size: 1.6rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.ml-modal-close:hover { color: var(--ml-text); }
+
+.ml-modal-shock { max-width: 340px; }
+.ml-modal-shock .ml-shock-badge { margin-top: 0; }
+
+/* --- Order book ---------------------------------------------------------------------- */
+
+.ml-book, .ml-ticket {
+    background: var(--ml-surface);
+    border: 1px solid var(--ml-border);
+    border-radius: var(--ml-radius);
+    box-shadow: var(--ml-shadow);
+    padding: 12px;
+    margin-bottom: 12px;
+}
+
+.ml-book-header {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+}
+
+.ml-book-header.bid { color: var(--ml-up); }
+.ml-book-header.ask { color: var(--ml-down); }
+
+.ml-book-row {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-family: var(--ml-mono);
+    font-size: 0.76rem;
+    padding: 1px 4px;
+    overflow: hidden;
+}
+
+.ml-book-row .price, .ml-book-row .qty { position: relative; }
+.ml-book-row.bid .price { color: var(--ml-up); }
+.ml-book-row.ask .price { color: var(--ml-down); }
+.ml-book-row .qty { color: var(--ml-text-muted); }
+
+/* Depth grows from the spread outward: bids fill from the right edge, asks from the left. */
+.ml-depth-bar { position: absolute; top: 0; bottom: 0; opacity: 0.14; }
+.ml-book-row.bid .ml-depth-bar { right: 0; background: var(--ml-dark-cyan); }
+.ml-book-row.ask .ml-depth-bar { left: 0; background: var(--ml-raspberry); }
+
+.ml-trade-feed { max-height: 190px; overflow-y: auto; }
+
+.ml-trade-row {
+    display: grid;
+    grid-template-columns: 1rem 1fr 1fr auto;
+    gap: 8px;
+    font-family: var(--ml-mono);
+    font-size: 0.74rem;
+    padding: 1px 4px;
+}
+
+.ml-trade-row.up { color: var(--ml-up); }
+.ml-trade-row.down { color: var(--ml-down); }
+.ml-trade-row .time { color: var(--ml-text-muted); }
+
+/* --- Trade ticket ---------------------------------------------------------------------- */
+
+.ml-ticket-qty { min-width: 0; width: 110px; }
+
+.ml-ticket-btn {
+    flex: 1;
+    border: none;
+    border-radius: var(--ml-radius-pill);
+    padding: 7px 0;
+    font-weight: 600;
+    color: #fff;
+}
+
+.ml-ticket-btn.buy { background: var(--ml-up); }
+.ml-ticket-btn.sell { background: var(--ml-down); }
+.ml-ticket-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* --- Session loading -------------------------------------------------------------------- */
+
+.ml-loading-panel {
+    background: var(--ml-surface);
+    border: 1px solid var(--ml-border);
+    border-radius: var(--ml-radius);
+    box-shadow: var(--ml-shadow);
+    max-width: 440px;
+    margin: 64px auto;
+    padding: 24px;
+    text-align: center;
+}
+
+.ml-loading-stage {
+    font-family: var(--ml-brand-font);
+    font-size: 1.05rem;
+    color: var(--ml-text);
+    margin-bottom: 14px;
+    min-height: 1.6em; /* stage lines swap without the panel jumping */
+}
+
+.ml-progress-track {
+    background: var(--ml-accent-soft);
+    border-radius: var(--ml-radius-pill);
+    height: 12px;
+    overflow: hidden;
+}
+
+.ml-progress-fill {
+    background: var(--ml-tropical-teal);
+    border-radius: var(--ml-radius-pill);
+    height: 100%;
+    transition: width 0.25s ease;
+}
+
+.ml-loading-meta {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+    font-size: 0.78rem;
+    color: var(--ml-text-muted);
+}
+
+/* --- Stats ------------------------------------------------------------------------------ */
+
+.ml-stat-row { display: flex; gap: 18px; flex-wrap: wrap; }
+
+.ml-stat { display: inline-flex; align-items: baseline; gap: 6px; }
+.ml-stat .label { font-size: 0.72rem; color: var(--ml-text-muted); text-transform: uppercase; }
+.ml-stat .value { font-family: var(--ml-mono); font-size: 0.9rem; color: var(--ml-text); }
+
+/* --- Misc ----------------------------------------------------------------------------- */
+
+.ml-hint {
+    font-style: italic;
+    color: var(--ml-text-muted);
+    font-size: 0.85rem;
+}
+
+.ml-section-title {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.72rem;
+    color: var(--ml-text-muted);
+    border-bottom: 1px solid var(--ml-border);
+    padding-bottom: 4px;
+}
+
+.ml-footer-note {
+    text-align: center;
+    font-style: italic;
+    color: var(--ml-text-muted);
+    font-size: 0.85rem;
+    padding: 16px 0;
+}
+
+.ml-placeholder {
+    background: var(--ml-hatch);
+    border: 1px solid var(--ml-border);
+    border-radius: var(--ml-radius);
+    color: var(--ml-text-muted);
+    font-style: italic;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}

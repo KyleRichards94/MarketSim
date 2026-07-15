@@ -1,9 +1,9 @@
 {
 	"nodes":[
-		{"id":"b2442e5c2c1cd0ed","x":-820,"y":-500,"width":400,"height":261,"type":"file","file":"Pasted image 20260707221423.png"},
-		{"id":"7a31edf82f38e50f","x":-380,"y":-471,"width":400,"height":203,"type":"file","file":"Pasted image 20260707221434.png"},
-		{"id":"8bd521aa189f8d53","x":-798,"y":-200,"width":357,"height":400,"type":"file","file":"Pasted image 20260707221444.png"},
-		{"id":"283f828a95a24111","x":-380,"y":-200,"width":400,"height":235,"type":"file","file":"Pasted image 20260707221457.png"}
+		{"id":"b2442e5c2c1cd0ed","type":"file","file":"Pasted image 20260707221423.png","x":-820,"y":-500,"width":400,"height":261},
+		{"id":"7a31edf82f38e50f","type":"file","file":"Pasted image 20260707221434.png","x":-380,"y":-471,"width":400,"height":203},
+		{"id":"8bd521aa189f8d53","type":"file","file":"Pasted image 20260707221444.png","x":-798,"y":-200,"width":357,"height":400},
+		{"id":"283f828a95a24111","type":"file","file":"Pasted image 20260707221457.png","x":-380,"y":-200,"width":400,"height":235}
 	],
 	"edges":[]
 }

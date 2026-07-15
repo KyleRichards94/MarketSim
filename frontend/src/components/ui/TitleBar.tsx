@@ -10,22 +10,31 @@ export function TitleBar(){
 
     return (
         <>
-            <div className="title-bar bg-dark text-light">
-                <span className="title-bar-left">
-                    <Hamburger />
+            <div className="title-bar ml-topbar">
+                <span className="title-bar-left d-flex align-items-center gap-2">
+                    <span className="ml-logo-mark">M</span>
+                    <span className="ml-brand">MarketLab</span>
                 </span>
-                <span className="title-bar-center">
-                    Market Sim
-                </span>
+                <span className="title-bar-center" />
                 <span className="title-bar-right d-flex align-items-center justify-content-end gap-3">
                     <AccessTokenDebugBadge />
-                    <ServerConnectionIndicator status={_ServerConnection} />
-                     <a href={"/login"}>
-                    <Button className="border-light" variant="dark"> Login </Button>
+                    <ServerConnectionPill status={_ServerConnection} />
+                    <a href={"/login"}>
+                        <Button className="ml-btn-outline" variant="light"> Login </Button>
                     </a>
                 </span>
             </div>
         </>
+    )
+}
+
+// The mockup's "Session live" style status pill: connection dot + label in a mint chip.
+export function ServerConnectionPill({ status }: { status: ReturnType<typeof useServerConnection> }){
+    return (
+        <span className="ml-chip" title={_ServerConnectionLabels[status]}>
+            <span className={`server-connection-dot server-connection-dot-${status}`} />
+            {status === "connected" ? "Session live" : status === "checking" ? "Connecting…" : "Offline"}
+        </span>
     )
 }
 
