@@ -1,0 +1,12 @@
+# .NET build output
+[Bb]in/
+[Oo]bj/
+
+# Visual Studio workspace state
+.vs/
+
+# Frontend (frontend/.gitignore covers the rest)
+node_modules/
+dist/
+
+*.log
