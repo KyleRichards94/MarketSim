@@ -44,8 +44,9 @@ export function Sparkline({values, height = 36, color}: SparklineProps) {
         const _PriceToY = (value: number) =>
             _VerticalPadding + _PlotHeight - ((value - _LowestValue) / _ValueRange) * _PlotHeight;
 
+        // MarketLab palette: Dark Cyan up, Raspberry down (see styles/theme.css tokens).
         const _IsRising = values[values.length - 1] >= values[0];
-        const _LineColor = color ?? (_IsRising ? "#4ade80" : "#f87171");
+        const _LineColor = color ?? (_IsRising ? "#139D9B" : "#D62246");
 
         _Context.beginPath();
         values.forEach((value, _PointIndex) => {

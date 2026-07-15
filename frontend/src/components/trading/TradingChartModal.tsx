@@ -1,0 +1,138 @@
+import {useEffect, useState} from "react";
+import type {MarketTick} from "@/types/Sessions/MarketTick.ts";
+import type {ChartSeries, SessionHistoryCache} from "@/lib/market/PriceHistoryCache.ts";
+import {TIMEFRAMES, type TimeframeId} from "@/lib/market/Timeframes.ts";
+import {PillGroup} from "@/components/ui/PillGroup.tsx";
+import {ShockBadge} from "@/components/ui/ShockBadge.tsx";
+import {CandlestickChart} from "@/components/ui/CandlestickChart.tsx";
+import {Sparkline} from "@/components/ui/Sparkline.tsx";
+import {CHART_MODE_OPTIONS, type ChartMode} from "@/components/trading/ChartMode.ts";
+import {OrderBookPanel} from "@/components/trading/OrderBookPanel.tsx";
+import {TradeTicketPanel} from "@/components/trading/TradeTicketPanel.tsx";
+
+// The full trading view a grid card opens into: a large historic chart with sim-time timeframe
+// pills (served by the session's price history cache), the live order book + trade feed, and
+// the placeholder trade ticket. Stays live because the parent re-renders it on every frame
+// with the instrument's newest snapshot.
+const MODAL_CHART_HEIGHT = 320;
+
+const TIMEFRAME_OPTIONS = TIMEFRAMES.map(timeframe => ({value: timeframe.id, label: timeframe.label}));
+
+interface TradingChartModalProps {
+    instrument: MarketTick;
+    history: SessionHistoryCache;
+    onClose: () => void;
+}
+
+export function TradingChartModal({instrument, history, onClose}: TradingChartModalProps) {
+    const [timeframeId, setTimeframeId] = useState<TimeframeId>("15m");
+    const [chartMode, setChartMode] = useState<ChartMode>("candles");
+
+    // Escape closes, like any well-behaved modal.
+    useEffect(() => {
+        function HandleKeyDown(event: KeyboardEvent) {
+            if (event.key === "Escape") onClose();
+        }
+
+        window.addEventListener("keydown", HandleKeyDown);
+        return () => window.removeEventListener("keydown", HandleKeyDown);
+    }, [onClose]);
+
+    const timeframe = TIMEFRAMES.find(option => option.id === timeframeId) ?? TIMEFRAMES[0];
+    const series = history.chartSeries(instrument.symbol, timeframe);
+
+    const bestBid = instrument.bids[0]?.price;
+    const bestAsk = instrument.asks[0]?.price;
+
+    return (
+        <div className="ml-modal-backdrop" onClick={onClose}>
+            <div className="ml-modal" role="dialog" aria-modal="true"
+                 aria-label={`${instrument.symbol} trading view`}
+                 onClick={(e) => e.stopPropagation()}>
+                <ModalHeader instrument={instrument} series={series} onClose={onClose}/>
+
+                <div className="row g-3 mt-1">
+                    <div className="col-lg-8">
+                        <div className="d-flex align-items-center gap-2 flex-wrap mb-2">
+                            <PillGroup options={TIMEFRAME_OPTIONS} value={timeframeId}
+                                       onChange={setTimeframeId} ariaLabel="Timeframe"/>
+                            <PillGroup options={CHART_MODE_OPTIONS} value={chartMode}
+                                       onChange={setChartMode} ariaLabel="Chart style"/>
+                            <span className="ml-hint ms-auto">{series.ticksPerBucket} tick/candle</span>
+                        </div>
+                        {chartMode === "candles"
+                            ? <CandlestickChart candles={series.buckets} height={MODAL_CHART_HEIGHT}/>
+                            : <Sparkline values={series.buckets.map(bucket => bucket.close)}
+                                         height={MODAL_CHART_HEIGHT}/>}
+                        <WindowStats series={series}/>
+                    </div>
+                    <div className="col-lg-4">
+                        <OrderBookPanel instrument={instrument} trades={history.recentTrades(instrument.symbol)}/>
+                        <TradeTicketPanel bestBid={bestBid} bestAsk={bestAsk}/>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+// Symbol, sector, live price and the move over the visible window — the same story the chart
+// below tells — plus the shock badge when news is in force.
+function ModalHeader({instrument, series, onClose}: {
+    instrument: MarketTick;
+    series: ChartSeries;
+    onClose: () => void;
+}) {
+    const windowOpen = series.buckets[0]?.open;
+    const changePct = windowOpen ? ((instrument.lastPrice - windowOpen) / windowOpen) * 100 : null;
+    const isUp = (changePct ?? 0) >= 0;
+
+    return (
+        <div className="d-flex align-items-start gap-3 flex-wrap">
+            <div>
+                <span className="ml-symbol fs-4">{instrument.symbol}</span>
+                <span className="ml-hint ms-2">{instrument.sector}</span>
+            </div>
+            <div className="ml-price fs-4">
+                {instrument.lastPrice.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}
+            </div>
+            {changePct !== null && (
+                <span className={`ml-change fs-6 ${isUp ? "up" : "down"}`}>
+                    {isUp ? "▲" : "▼"} {Math.abs(changePct).toFixed(2)}%
+                </span>
+            )}
+            {instrument.activeShock && (
+                <div className="ml-modal-shock"><ShockBadge shock={instrument.activeShock}/></div>
+            )}
+            <button className="ml-modal-close ms-auto" aria-label="Close" onClick={onClose}>×</button>
+        </div>
+    );
+}
+
+// Open / high / low / volume across the buckets on screen.
+function WindowStats({series}: { series: ChartSeries }) {
+    if (series.buckets.length === 0)
+        return <div className="ml-hint mt-2">gathering history…</div>;
+
+    const windowHigh = Math.max(...series.buckets.map(bucket => bucket.high));
+    const windowLow = Math.min(...series.buckets.map(bucket => bucket.low));
+    const windowVolume = series.buckets.reduce((sum, bucket) => sum + bucket.volume, 0);
+
+    return (
+        <div className="ml-stat-row mt-2">
+            <Stat label="open" value={series.buckets[0].open.toFixed(2)}/>
+            <Stat label="high" value={windowHigh.toFixed(2)}/>
+            <Stat label="low" value={windowLow.toFixed(2)}/>
+            <Stat label="volume" value={windowVolume.toLocaleString()}/>
+        </div>
+    );
+}
+
+function Stat({label, value}: { label: string; value: string }) {
+    return (
+        <span className="ml-stat">
+            <span className="label">{label}</span>
+            <span className="value">{value}</span>
+        </span>
+    );
+}
