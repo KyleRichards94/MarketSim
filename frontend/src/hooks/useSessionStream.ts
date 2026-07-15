@@ -2,6 +2,7 @@ import {useEffect, useRef, useState} from "react";
 import * as signalR from "@microsoft/signalr";
 import type {SessionLoadProgress, SessionTick, SessionWarmup} from "@/types/Sessions/MarketTick.ts";
 import type {PortfolioView} from "@/types/Sessions/Portfolio.ts";
+import type {PlaceOrderRequest, PlayerOrderView} from "@/types/Sessions/Orders.ts";
 import {SessionHistoryCache} from "@/lib/market/PriceHistoryCache.ts";
 
 // How many recent equity marks the client keeps for the sidebar's equity sparkline.
@@ -32,8 +33,16 @@ export interface SessionStreamState {
     // Rolling recent equity marks (oldest first), mutated in place like the history cache;
     // the portfolio state update after each frame triggers consumers to re-read it.
     equitySeries: number[];
+    // The caller's orders in this session, newest placement first — every "OrderUpdate"
+    // replaces that order's entry, so each order appears once at its latest state.
+    orders: PlayerOrderView[];
     // Set the session's wall-clock pacing in ms between ticks (server clamps; locked game-types reject).
     setTickRate: (milliseconds: number) => void;
+    // Place an order into the session's live market (same book as the bots). Resolves to the
+    // order id; the lifecycle streams back on "OrderUpdate". Rejects with the server's reason.
+    placeOrder: (request: PlaceOrderRequest) => Promise<string>;
+    // Withdraw a working order (resting limit or armed stop/take-profit).
+    cancelOrder: (orderId: string) => Promise<void>;
 }
 
 export function useSessionStream(sessionId: string | null): SessionStreamState {
@@ -42,7 +51,9 @@ export function useSessionStream(sessionId: string | null): SessionStreamState {
     const [loadProgress, setLoadProgress] = useState<SessionLoadProgress | null>(null);
     const [warmup, setWarmup] = useState<SessionWarmup | null>(null);
     const [portfolio, setPortfolio] = useState<PortfolioView | null>(null);
+    const [orders, setOrders] = useState<PlayerOrderView[]>([]);
     const equitySeriesRef = useRef<number[]>([]);
+    const ordersByIdRef = useRef<Map<string, PlayerOrderView>>(new Map());
     const connectionRef = useRef<signalR.HubConnection | null>(null);
 
     useEffect(() => {
@@ -55,7 +66,9 @@ export function useSessionStream(sessionId: string | null): SessionStreamState {
         setLoadProgress(null);
         setWarmup(null);
         setPortfolio(null);
+        setOrders([]);
         equitySeriesRef.current = [];
+        ordersByIdRef.current = new Map();
 
         // The ordering gate: flips when the warm-up seeds the cache; frames before it are dropped.
         let _WarmupSeeded = false;
@@ -92,6 +105,13 @@ export function useSessionStream(sessionId: string | null): SessionStreamState {
             setPortfolio(view);
         });
 
+        // Each update replaces that order's entry — the map holds every order at its latest
+        // lifecycle state, surfaced newest placement first.
+        _Connection.on("OrderUpdate", (view: PlayerOrderView) => {
+            ordersByIdRef.current.set(view.orderID, view);
+            setOrders([...ordersByIdRef.current.values()].sort((a, b) => b.placedAtTick - a.placedAtTick));
+        });
+
         _Connection.start()
             .then(() => _Connection.invoke("JoinSession", sessionId))
             .catch(console.error);
@@ -107,5 +127,19 @@ export function useSessionStream(sessionId: string | null): SessionStreamState {
         connectionRef.current?.invoke("SetTickRate", milliseconds).catch(console.error);
     }
 
-    return {tick, history, loadProgress, warmup, portfolio, equitySeries: equitySeriesRef.current, setTickRate};
+    async function placeOrder(request: PlaceOrderRequest): Promise<string> {
+        if (!connectionRef.current) throw new Error("Not connected to a session.");
+        return await connectionRef.current.invoke<string>("PlaceOrder", request);
+    }
+
+    async function cancelOrder(orderId: string): Promise<void> {
+        if (!connectionRef.current) throw new Error("Not connected to a session.");
+        await connectionRef.current.invoke("CancelOrder", orderId);
+    }
+
+    return {
+        tick, history, loadProgress, warmup, portfolio,
+        equitySeries: equitySeriesRef.current, orders,
+        setTickRate, placeOrder, cancelOrder,
+    };
 }

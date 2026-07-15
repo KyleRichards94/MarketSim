@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using MarketSimApi.Application.Simulation.Determinism;
+using MarketSimApi.Application.Simulation.Trading;
 
 namespace MarketSimApi.Application.Simulation;
 
@@ -14,8 +16,11 @@ namespace MarketSimApi.Application.Simulation;
 //
 // DETERMINISM: everything random comes from streams derived off the scenario seed; everything
 // time-stamped comes from the simulation clock; all collections iterate in a fixed order. Two
-// runs from the same SessionMarketConfig produce a bit-identical tick stream — the property
-// the seeded-challenge leaderboards stand on. Not thread-safe; pumped from a single loop.
+// runs from the same SessionMarketConfig produce a bit-identical tick stream — UNTIL a player
+// acts. Players trade in the same books as the bots, so the first player order legitimately
+// makes the run their own; the seed guarantee is "identical world absent player engagement",
+// which is what seeded scoring compares against. Not thread-safe; pumped from a single loop —
+// hub threads only ever touch the player-command queues.
 public sealed class SessionMarket
 {
     #region - - - Fields - - -
@@ -51,6 +56,15 @@ public sealed class SessionMarket
 
     private readonly IReadOnlyList<MarketSimulation> Instruments;
 
+    // Symbol lookup for player-order routing. Built once in the constructor and never mutated,
+    // so HasInstrument is safe from hub threads.
+    private readonly IReadOnlyDictionary<string, MarketSimulation> InstrumentsBySymbol;
+
+    // Which instrument each live player order belongs to, so a cancel (which only carries the
+    // order id) can be routed without asking every book. Hub threads add/read; entries retire
+    // when their order reaches a terminal state.
+    private readonly ConcurrentDictionary<Guid, string> PlayerOrderSymbolByTicketId = new();
+
     // Ordered lists (universe order / instrument order) so every per-tick draw and every pressure
     // sum happens in the same sequence on every run.
     private readonly IReadOnlyList<(string Sector, IRandomSource PressureStream)> SectorPressureStreams;
@@ -81,6 +95,11 @@ public sealed class SessionMarket
             .GroupBy(template => template.Sector)
             .ToDictionary(sectorGroup => sectorGroup.Key, sectorGroup => sectorGroup.ToList());
 
+        // Each instrument carries two pre-derived random streams for the news engine: a SPAWN
+        // stream (rolled every tick in SpawnDueShocks to decide "does a shock start here?")
+        // and a SELECT stream (rolled only when a spawn succeeds, to pick which catalogue
+        // template plays). They are separate, per-symbol streams so one ticker's shock timing
+        // never disturbs another's draws.
         var _Instruments = new List<MarketSimulation>(s_Universe.Length);
         var _ShockRolls = new List<(MarketSimulation, IRandomSource, IRandomSource)>(s_Universe.Length);
         foreach (var (_Symbol, _Sector) in s_Universe)
@@ -98,6 +117,7 @@ public sealed class SessionMarket
         }
 
         this.Instruments = _Instruments;
+        this.InstrumentsBySymbol = _Instruments.ToDictionary(instrument => instrument.Symbol, StringComparer.Ordinal);
         this.ShockRollsByInstrument = _ShockRolls;
 
         var _SectorStreams = new List<(string, IRandomSource)>();
@@ -126,7 +146,7 @@ public sealed class SessionMarket
         this.m_TickIndex++;
         this.m_SimulationClock += this.SimSpanPerTick;
 
-        var _SharedTickContext = new TickContext(this.m_SimulationClock, this.SimSpanPerTick, 0d);
+        var _SharedTickContext = new TickContext(this.m_SimulationClock, this.SimSpanPerTick, 0d, this.m_TickIndex);
 
         this.ExpireFinishedShocks();
         this.SpawnDueShocks();
@@ -157,6 +177,65 @@ public sealed class SessionMarket
             _InstrumentTicks.Add(_Instrument.Snapshot());
 
         return new SessionTick(this.m_SimulationClock, _InstrumentTicks);
+    }
+
+    // Whether a symbol trades in this session — the hub's placement-time sanity check.
+    // Safe from any thread: the lookup is immutable after construction.
+    public bool HasInstrument(string symbol) => this.InstrumentsBySymbol.ContainsKey(symbol);
+
+    // Route a player order to its instrument's queue; it enters the shared book inside the
+    // next Step(). Hub-thread safe. The symbol map lets a later cancel find the instrument.
+    public void SubmitPlayerOrder(PlayerOrderTicket ticket)
+    {
+        if (!this.InstrumentsBySymbol.TryGetValue(ticket.Symbol, out var _Instrument))
+            throw new ArgumentException($"Unknown symbol '{ticket.Symbol}' for this session.", nameof(ticket));
+
+        this.PlayerOrderSymbolByTicketId[ticket.ID] = ticket.Symbol;
+        _Instrument.QueuePlayerOrder(ticket);
+    }
+
+    // Route a player cancel to the owning instrument. Unknown or already-terminal ids no-op.
+    public void CancelPlayerOrder(Guid orderId, Guid userId)
+    {
+        if (this.PlayerOrderSymbolByTicketId.TryGetValue(orderId, out var _Symbol)
+            && this.InstrumentsBySymbol.TryGetValue(_Symbol, out var _Instrument))
+            _Instrument.QueuePlayerCancel(orderId, userId);
+    }
+
+    // Collect the player-order lifecycle events the last Step produced across all books
+    // (sim-loop thread, right after Step). Terminal orders leave the cancel-routing map here.
+    public IReadOnlyList<PlayerOrderEvent> DrainPlayerOrderEvents()
+    {
+        List<PlayerOrderEvent>? _Events = null;
+        foreach (var _Instrument in this.Instruments)
+        {
+            var _Drained = _Instrument.DrainPlayerEvents();
+            if (_Drained.Count == 0)
+                continue;
+
+            (_Events ??= new List<PlayerOrderEvent>()).AddRange(_Drained);
+        }
+
+        if (_Events is null)
+            return [];
+
+        foreach (var _Event in _Events)
+        {
+            if (_Event.Ticket.Status != Domain.Entities.PlayerOrderStatus.Working)
+                this.PlayerOrderSymbolByTicketId.TryRemove(_Event.Ticket.ID, out _);
+        }
+
+        return _Events;
+    }
+
+    // Teardown sweep across every book — cancel resting orders, disarm triggers, return the
+    // resulting events for the final journal write. Only call once stepping has stopped.
+    public IReadOnlyList<PlayerOrderEvent> CancelAllPlayerOrders(string reason)
+    {
+        foreach (var _Instrument in this.Instruments)
+            _Instrument.CancelAllPlayerOrders(reason);
+
+        return this.DrainPlayerOrderEvents();
     }
 
     // Drop shocks whose tick lifetime has elapsed.

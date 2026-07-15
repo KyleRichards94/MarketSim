@@ -1,5 +1,6 @@
 import {useEffect, useState} from "react";
 import type {MarketTick} from "@/types/Sessions/MarketTick.ts";
+import type {PlaceOrderRequest, PlayerOrderView} from "@/types/Sessions/Orders.ts";
 import type {ChartSeries, SessionHistoryCache} from "@/lib/market/PriceHistoryCache.ts";
 import {TIMEFRAMES, type TimeframeId} from "@/lib/market/Timeframes.ts";
 import {PillGroup} from "@/components/ui/PillGroup.tsx";
@@ -12,8 +13,9 @@ import {TradeTicketPanel} from "@/components/trading/TradeTicketPanel.tsx";
 
 // The full trading view a grid card opens into: a large historic chart with sim-time timeframe
 // pills (served by the session's price history cache), the live order book + trade feed, and
-// the placeholder trade ticket. Stays live because the parent re-renders it on every frame
-// with the instrument's newest snapshot.
+// the LIVE trade ticket — orders placed here enter this instrument's shared book on the next
+// engine tick. Stays live because the parent re-renders it on every frame with the
+// instrument's newest snapshot.
 const MODAL_CHART_HEIGHT = 320;
 
 const TIMEFRAME_OPTIONS = TIMEFRAMES.map(timeframe => ({value: timeframe.id, label: timeframe.label}));
@@ -21,10 +23,14 @@ const TIMEFRAME_OPTIONS = TIMEFRAMES.map(timeframe => ({value: timeframe.id, lab
 interface TradingChartModalProps {
     instrument: MarketTick;
     history: SessionHistoryCache;
+    canTrade: boolean;
+    orders: PlayerOrderView[];
+    placeOrder: (request: PlaceOrderRequest) => Promise<string>;
+    cancelOrder: (orderId: string) => Promise<void>;
     onClose: () => void;
 }
 
-export function TradingChartModal({instrument, history, onClose}: TradingChartModalProps) {
+export function TradingChartModal({instrument, history, canTrade, orders, placeOrder, cancelOrder, onClose}: TradingChartModalProps) {
     const [timeframeId, setTimeframeId] = useState<TimeframeId>("15m");
     const [chartMode, setChartMode] = useState<ChartMode>("candles");
 
@@ -68,7 +74,10 @@ export function TradingChartModal({instrument, history, onClose}: TradingChartMo
                     </div>
                     <div className="col-lg-4">
                         <OrderBookPanel instrument={instrument} trades={history.recentTrades(instrument.symbol)}/>
-                        <TradeTicketPanel bestBid={bestBid} bestAsk={bestAsk}/>
+                        <TradeTicketPanel symbol={instrument.symbol} bestBid={bestBid} bestAsk={bestAsk}
+                                          canTrade={canTrade}
+                                          orders={orders.filter(order => order.symbol === instrument.symbol)}
+                                          placeOrder={placeOrder} cancelOrder={cancelOrder}/>
                     </div>
                 </div>
             </div>

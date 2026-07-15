@@ -33,7 +33,7 @@ export function Experimental() {
     const [, setErrors] = useState<string[]>([]);
     const [chartMode, setChartMode] = useState<ChartMode>("line");
     const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
-    const {tick, history, loadProgress, warmup, portfolio, equitySeries, setTickRate} = useSessionStream(activeSessionId);
+    const {tick, history, loadProgress, warmup, portfolio, equitySeries, orders, setTickRate, placeOrder, cancelOrder} = useSessionStream(activeSessionId);
 
     async function HandleStartSession() {
         const _Result = await StartSession();
@@ -103,7 +103,8 @@ export function Experimental() {
                             </div>
                         </div>
                         {/* Anonymous connections spectate — no account, no sidebar. */}
-                        {portfolio && <PortfolioSidebar portfolio={portfolio} equitySeries={equitySeries}/>}
+                        {portfolio && <PortfolioSidebar portfolio={portfolio} equitySeries={equitySeries}
+                                                        orders={orders} cancelOrder={cancelOrder}/>}
                     </div>
                 </>)
                 : activeSessionId && (loadProgress
@@ -112,6 +113,8 @@ export function Experimental() {
 
             {selectedInstrument && (
                 <TradingChartModal instrument={selectedInstrument} history={history}
+                                   canTrade={portfolio !== null} orders={orders}
+                                   placeOrder={placeOrder} cancelOrder={cancelOrder}
                                    onClose={() => setSelectedSymbol(null)}/>
             )}
         </main>

@@ -18,6 +18,7 @@ public interface IMarketSimDbContext
     DbSet<SessionDefinition> SessionDefinitions { get; }
     DbSet<SessionPortfolio> SessionPortfolios { get; }
     DbSet<PortfolioSnapshot> PortfolioSnapshots { get; }
+    DbSet<PlayerOrder> PlayerOrders { get; }
     DbSet<NewsEvent> NewsEvents { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

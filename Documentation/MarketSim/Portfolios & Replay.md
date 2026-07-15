@@ -1,8 +1,15 @@
 ---
-status: IMPLEMENTED 2026-07-15 (portfolio spine; order placement pending)
+status: IMPLEMENTED 2026-07-15 (portfolio spine; order placement shipped same day — see [[Order Placement & Trading]])
 created: 2026-07-15
 related: "[[Tick Rate & Streaming]]"
 ---
+
+> [!note] Spec correction (2026-07-15, order-placement session)
+> **Replays were dropped from the spec** — snapshots remain a scoring/audit journal, not a
+> replay reel. And the determinism guarantee is scoped: a seeded run is identical **only
+> while no player trades**; players act in the same order book as the bots and legitimately
+> perturb the run ([[Order Placement & Trading]]). Replay-flavoured claims below are
+> historical context.
 
 # Portfolios & Replay
 
@@ -141,13 +148,12 @@ call, covered by unit tests (`SessionPortfolioStateTests`):
 
 ## 9. Still open (the rest of the trading feature)
 
-- **Order placement** — hub method → validate against `TryApplyFill` → submit into the
-  instrument's `OrderBook`; decide *ranked market impact* (real orders move price) vs
-  *price-taker* (fills at book prices without resting) — the determinism question from
-  [[Session Types & Bot Seeding]] applies to ranked runs.
-- **Order log / order tracking** — persisted order rows (the anti-cheat `ActionLog` from
-  [[Scoring Policy & Leaderboards]] wants this too).
-- **Stop-loss / take-profit** — server-side trigger watch per tick, then just fills through
-  the same portfolio math.
-- **Replay player UI** — re-run seed + step snapshots; all data already journaled.
-- Portfolio row updates on fills (cash/realized write-through), per-definition starting cash.
+- ~~**Order placement**~~ — DONE 2026-07-15: real market impact, players share the bots'
+  books (the price-taker option was rejected as spec drift) — [[Order Placement & Trading]].
+- ~~**Order log / order tracking**~~ — DONE: `PlayerOrders` rows, tick-stamped (the
+  anti-cheat `ActionLog` from [[Scoring Policy & Leaderboards]]).
+- ~~**Stop-loss / take-profit**~~ — DONE: armed server-side triggers, fired through the
+  shared book. `TryApplyFill` was superseded by the escrow model (reserve → settle).
+- ~~Replay player UI~~ — dropped from spec (snapshots stay as the scoring/audit journal).
+- ~~Portfolio row updates on fills~~ — DONE (write-through in the order journal batch).
+- Per-definition starting cash; ranked scoring policy for player-perturbed runs.

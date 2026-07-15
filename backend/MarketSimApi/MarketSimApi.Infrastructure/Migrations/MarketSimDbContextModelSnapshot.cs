@@ -1373,6 +1373,84 @@ namespace MarketSimApi.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MarketSimApi.Domain.Entities.PlayerOrder", b =>
+                {
+                    b.Property<Guid>("ID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("AverageFillPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<long?>("CompletedAtTick")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("CompletedSimTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("FilledQuantity")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("LimitPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<long>("PlacedAtTick")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("PlacedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("PlacedSimTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("PortfolioID")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<Guid>("SessionID")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Side")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Symbol")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<decimal?>("TriggerPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("UserID")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("ID");
+
+                    b.HasIndex("PortfolioID", "PlacedAtTick");
+
+                    b.HasIndex("SessionID", "UserID");
+
+                    b.ToTable("PlayerOrders");
+                });
+
             modelBuilder.Entity("MarketSimApi.Domain.Entities.PortfolioSnapshot", b =>
                 {
                     b.Property<long>("ID")
@@ -1742,6 +1820,15 @@ namespace MarketSimApi.Infrastructure.Migrations
                             UserID = new Guid("99999999-9999-9999-9999-999999999999"),
                             RoleID = new Guid("11111111-1111-1111-1111-111111111111")
                         });
+                });
+
+            modelBuilder.Entity("MarketSimApi.Domain.Entities.PlayerOrder", b =>
+                {
+                    b.HasOne("MarketSimApi.Domain.Entities.SessionPortfolio", null)
+                        .WithMany()
+                        .HasForeignKey("PortfolioID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("MarketSimApi.Domain.Entities.PortfolioSnapshot", b =>

@@ -11,7 +11,10 @@ namespace MarketSimApi.Application.Simulation;
 //   it does NOT scale volume or volatility any more.
 // - DriftPressure: the net directional push on this one instrument this tick, in [-1, 1],
 //   from sector correlation, news shocks (with flow-on), and the anchor pull.
+// - TickIndex: where this step sits on the session's tick timeline — stamps player orders
+//   into the order log.
 public readonly record struct TickContext(
     DateTime SimulationTime,
     TimeSpan SimulatedSpan,
-    double DriftPressure);
+    double DriftPressure,
+    long TickIndex);

@@ -40,10 +40,13 @@ public static class DependencyInjection
         services.AddScoped<IPasswordHasher, PasswordHasher>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<ISessionPortfolioRepository, SessionPortfolioRepository>();
+        services.AddScoped<IPlayerOrderRepository, PlayerOrderRepository>();
 
-        // Singleton on purpose: the session hub's background loops journal snapshots long after
-        // the joining request's scope is gone, so the writer opens its own scope per batch.
+        // Singletons on purpose: the session hub's background loops journal snapshots and
+        // order rows long after the joining request's scope is gone, so each writer opens its
+        // own scope per batch.
         services.AddSingleton<IPortfolioSnapshotWriter, PortfolioSnapshotWriter>();
+        services.AddSingleton<IPlayerOrderWriter, PlayerOrderWriter>();
 
         return services;
     }

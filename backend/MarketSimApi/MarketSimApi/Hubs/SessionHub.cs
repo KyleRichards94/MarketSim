@@ -6,6 +6,7 @@ using MarketSimApi.Application.Simulation;
 using MarketSimApi.Application.Simulation.Determinism;
 using MarketSimApi.Application.Simulation.Loading;
 using MarketSimApi.Application.Simulation.Portfolios;
+using MarketSimApi.Application.Simulation.Trading;
 using MarketSimApi.Domain.Entities;
 using MediatR;
 using Microsoft.AspNetCore.SignalR;
@@ -27,13 +28,18 @@ namespace MarketSimApi.Hubs;
 // PORTFOLIOS — every connection can watch, but an AUTHENTICATED joiner also gets their account:
 // one portfolio per (user, session), opened on first join and re-attached on rejoin. After each
 // broadcast frame the account is marked-to-market and streamed to its owner ("PortfolioUpdate"),
-// and changed frames are journaled as tick-stamped PortfolioSnapshot rows — the replay reel.
+// and changed frames are journaled as tick-stamped PortfolioSnapshot rows.
+// ORDERS — authenticated joiners trade IN the market: PlaceOrder queues an order that enters
+// its instrument's shared book inside the next engine tick (players and bots are the same
+// liquidity pool — player orders consume depth, rest, and move price). Lifecycle updates
+// stream back to the owner as "OrderUpdate" and every state lands in the PlayerOrders log.
 public class SessionHub(
     ISender sender,
     INewsEventRepository newsEventRepository,
     IUserRepository userRepository,
     ISessionPortfolioRepository portfolioRepository,
-    IPortfolioSnapshotWriter snapshotWriter) : Hub
+    IPortfolioSnapshotWriter snapshotWriter,
+    IPlayerOrderWriter playerOrderWriter) : Hub
 {
     #region - - - Fields - - -
 
@@ -53,11 +59,16 @@ public class SessionHub(
     // Remembers which session each connection joined, so OnDisconnected can clean up.
     private static readonly ConcurrentDictionary<string, Guid> s_SessionIdByConnectionId = new();
 
+    // Order-size sanity clamp — generous for the current bankroll, tight enough to stop a
+    // typo'd quantity from swallowing a whole book side.
+    private const int MaxOrderQuantity = 100_000;
+
     private readonly ISender Sender = sender;
     private readonly INewsEventRepository NewsEventRepository = newsEventRepository;
     private readonly IUserRepository UserRepository = userRepository;
     private readonly ISessionPortfolioRepository PortfolioRepository = portfolioRepository;
     private readonly IPortfolioSnapshotWriter SnapshotWriter = snapshotWriter;
+    private readonly IPlayerOrderWriter PlayerOrderWriter = playerOrderWriter;
 
     #endregion
 
@@ -102,8 +113,69 @@ public class SessionHub(
             sessionId, _User.ID, PortfolioDefaults.StartingCash, Context.ConnectionAborted);
 
         session.RegisterPortfolio(
+            _UserKey,
             new SessionPortfolioState(_PortfolioRow.ID, _User.ID, _PortfolioRow.StartingCash, _PortfolioRow.Cash, _PortfolioRow.RealizedPnL),
             this.Clients.User(_UserKey));
+    }
+
+    // Place an order into the caller's session. Validation that needs no market state happens
+    // HERE and fails fast as a HubException; the order id returns immediately and the outcome
+    // (accepted/filled/rejected by the engine) arrives on the "OrderUpdate" stream once the
+    // next tick processes it.
+    public Task<Guid> PlaceOrder(PlaceOrderRequest request)
+    {
+        var (_Session, _UserId) = this.ResolveTradingCaller();
+
+        if (string.IsNullOrWhiteSpace(request.Symbol) || !_Session.HasInstrument(request.Symbol))
+            throw new HubException($"Unknown symbol '{request.Symbol}' for this session.");
+        if (!Enum.TryParse<PlayerOrderSide>(request.Side, ignoreCase: true, out var _Side))
+            throw new HubException("Order side must be Buy or Sell.");
+        if (!Enum.TryParse<PlayerOrderType>(request.Type, ignoreCase: true, out var _Type))
+            throw new HubException("Order type must be Market, Limit, StopLoss or TakeProfit.");
+        if (request.Quantity is < 1 or > MaxOrderQuantity)
+            throw new HubException($"Quantity must be between 1 and {MaxOrderQuantity:N0}.");
+        if (_Type == PlayerOrderType.Limit && request.LimitPrice is not > 0m)
+            throw new HubException("Limit orders need a positive limit price.");
+        if (_Type is PlayerOrderType.StopLoss or PlayerOrderType.TakeProfit)
+        {
+            if (request.TriggerPrice is not > 0m)
+                throw new HubException("Stop-loss and take-profit orders need a positive trigger price.");
+            if (_Side != PlayerOrderSide.Sell)
+                throw new HubException("Stop-loss and take-profit orders sell an existing position — side must be Sell.");
+        }
+
+        return Task.FromResult(_Session.PlacePlayerOrder(
+            _UserId,
+            request.Symbol,
+            _Side,
+            _Type,
+            request.Quantity,
+            _Type == PlayerOrderType.Limit ? request.LimitPrice : null,
+            _Type is PlayerOrderType.StopLoss or PlayerOrderType.TakeProfit ? request.TriggerPrice : null));
+    }
+
+    // Cancel one of the caller's live orders. Ownership is enforced engine-side; cancelling
+    // an unknown or already-terminal order is a silent no-op.
+    public Task CancelOrder(Guid orderId)
+    {
+        var (_Session, _UserId) = this.ResolveTradingCaller();
+        _Session.CancelPlayerOrder(orderId, _UserId);
+        return Task.CompletedTask;
+    }
+
+    // Trading calls need what watching doesn't: a joined running session AND an identity with
+    // a registered portfolio behind it. Spectators fail here, with a message saying why.
+    private (RunningSession Session, Guid UserId) ResolveTradingCaller()
+    {
+        if (!s_SessionIdByConnectionId.TryGetValue(Context.ConnectionId, out var _SessionId)
+            || !s_RunningSessions.TryGetValue(_SessionId, out var _Session))
+            throw new HubException("Join a session before trading.");
+
+        var _UserKey = Context.UserIdentifier;
+        if (string.IsNullOrEmpty(_UserKey) || !_Session.TryResolveUser(_UserKey, out var _UserId))
+            throw new HubException("Sign in to trade — spectators can watch but not place orders.");
+
+        return (_Session, _UserId);
     }
 
     // Set the wall-clock pacing for the caller's session — rejected when the run's tick-rate
@@ -185,9 +257,11 @@ public class SessionHub(
         var _Subscribers = this.Clients.Group(GroupName(sessionId));
 
         return new RunningSession(
+            sessionId,
             _Market,
             _Subscribers,
             this.SnapshotWriter,
+            this.PlayerOrderWriter,
             runConfiguration.SimSpanPerTickSeconds,
             Math.Clamp(runConfiguration.TickRateMs, MinTickRateMs, MaxTickRateMs),
             runConfiguration.TickRateLocked,
@@ -205,7 +279,7 @@ public class SessionHub(
     // TickRateMs) and the BROADCAST loop (ships coalesced frames at a bounded rate). Created on
     // the first join and shared by every connection on the session; a subscriber count tracks
     // how many are still connected so the loops can stop once the last one leaves.
-    private sealed class RunningSession(SessionMarket market, IClientProxy subscribers, IPortfolioSnapshotWriter snapshotWriter, double simSpanPerTickSeconds, int initialTickRateMs, bool tickRateLocked, int? tickBudget)
+    private sealed class RunningSession(Guid sessionId, SessionMarket market, IClientProxy subscribers, IPortfolioSnapshotWriter snapshotWriter, IPlayerOrderWriter orderWriter, double simSpanPerTickSeconds, int initialTickRateMs, bool tickRateLocked, int? tickBudget)
     {
         #region - - - Fields - - -
 
@@ -218,17 +292,30 @@ public class SessionHub(
         // Snapshot JSON follows the wire casing so replay payloads parse like live ones.
         private static readonly JsonSerializerOptions s_SnapshotJsonOptions = new(JsonSerializerDefaults.Web);
 
+        private readonly Guid SessionID = sessionId;
         private readonly SessionMarket Market = market;
         private readonly IClientProxy Subscribers = subscribers;
         private readonly IPortfolioSnapshotWriter SnapshotWriter = snapshotWriter;
+        private readonly IPlayerOrderWriter OrderWriter = orderWriter;
         private readonly double SimSpanPerTickSeconds = simSpanPerTickSeconds;
         private readonly bool TickRateLocked = tickRateLocked;
         private readonly int? TickBudget = tickBudget;
         private readonly CancellationTokenSource StoppingSource = new();
 
         // The live accounts playing this session, keyed by user id. Registered on join, kept
-        // across reconnects, valued after every shipped frame.
+        // across reconnects, valued after every shipped frame. The user-key map turns the
+        // hub's connection identity (username) back into the user id trading calls need.
         private readonly ConcurrentDictionary<Guid, RegisteredPortfolio> PortfoliosByUserId = new();
+        private readonly ConcurrentDictionary<string, Guid> UserIdByUserKey = new();
+
+        // Player-order lifecycle events drained from the market by the SIM loop, shipped and
+        // persisted by the BROADCAST loop (same handoff pattern as the pending ticks).
+        private readonly object m_OrderEventsLock = new();
+        private readonly List<PlayerOrderEvent> m_PendingOrderEvents = new();
+
+        // The sim loop's task, so teardown can wait for stepping to truly stop before it
+        // sweeps the books for leftover working orders.
+        private Task? m_SimLoopTask;
 
         // Journaled-but-unwritten snapshot rows, and when the journal last hit the database.
         private readonly object m_SnapshotLock = new();
@@ -288,7 +375,7 @@ public class SessionHub(
             var _OpeningTickIndex = this.Market.TickIndex;
             this.m_LatestTickIndex = _OpeningTickIndex;
 
-            _ = this.RunSimLoopAsync();
+            this.m_SimLoopTask = this.RunSimLoopAsync();
             _ = this.RunBroadcastLoopAsync(_OpeningFrame, _OpeningTickIndex);
         }
 
@@ -299,8 +386,10 @@ public class SessionHub(
         // Attach a user's account to this running session. First join creates the live state;
         // a rejoin keeps the existing state (open positions must survive a reconnect) and only
         // re-points the delivery proxy at the user's current connections.
-        public void RegisterPortfolio(SessionPortfolioState freshState, IClientProxy userProxy)
-            => this.PortfoliosByUserId.AddOrUpdate(
+        public void RegisterPortfolio(string userKey, SessionPortfolioState freshState, IClientProxy userProxy)
+        {
+            this.UserIdByUserKey[userKey] = freshState.UserID;
+            this.PortfoliosByUserId.AddOrUpdate(
                 freshState.UserID,
                 _ => new RegisteredPortfolio(freshState, userProxy),
                 (_, _Existing) =>
@@ -308,6 +397,27 @@ public class SessionHub(
                     _Existing.UserProxy = userProxy;
                     return _Existing;
                 });
+        }
+
+        public bool TryResolveUser(string userKey, out Guid userId)
+            => this.UserIdByUserKey.TryGetValue(userKey, out userId);
+
+        public bool HasInstrument(string symbol) => this.Market.HasInstrument(symbol);
+
+        // Hand a validated order to the market. It enters its instrument's shared book inside
+        // the next Step(); every lifecycle change comes back through the order-event pump.
+        public Guid PlacePlayerOrder(Guid userId, string symbol, PlayerOrderSide side, PlayerOrderType type, int quantity, decimal? limitPrice, decimal? triggerPrice)
+        {
+            if (!this.PortfoliosByUserId.TryGetValue(userId, out var _Registered))
+                throw new HubException("No portfolio is registered for this session — rejoin the session stream.");
+
+            var _Ticket = new PlayerOrderTicket(userId, _Registered.State, symbol, side, type, quantity, limitPrice, triggerPrice);
+            this.Market.SubmitPlayerOrder(_Ticket);
+            return _Ticket.ID;
+        }
+
+        public void CancelPlayerOrder(Guid orderId, Guid userId)
+            => this.Market.CancelPlayerOrder(orderId, userId);
 
         // Apply a pacing change if this run's policy allows it; false = the tick rate is locked.
         public bool TrySetTickRate(int clampedMilliseconds)
@@ -321,24 +431,40 @@ public class SessionHub(
 
         public void Stop()
         {
-            // Best-effort final flush so a walked-away-from session still keeps its replay tail.
-            // Detached from the stopping token on purpose — the write must outlive the cancel.
-            _ = this.FlushRemainingSnapshotsSafelyAsync();
-
             this.StoppingSource.Cancel();
-            this.StoppingSource.Dispose();
+
+            // Detached on purpose — the final journal writes must outlive the cancel.
+            _ = this.FinalizeAsync();
         }
 
-        private async Task FlushRemainingSnapshotsSafelyAsync()
+        // The teardown tail: wait for the sim loop to actually stop stepping (the books are
+        // single-threaded), sweep leftover working orders into Cancelled rows, and write the
+        // last order/snapshot batches down. No sends here — the subscribers are gone.
+        private async Task FinalizeAsync()
         {
             try
             {
+                if (this.m_SimLoopTask is { } _SimLoop)
+                    await _SimLoop;
+
+                var _Leftovers = this.Market.CancelAllPlayerOrders("Session ended.");
+                if (_Leftovers.Count > 0)
+                {
+                    lock (this.m_OrderEventsLock)
+                        this.m_PendingOrderEvents.AddRange(_Leftovers);
+                }
+
+                await this.PublishOrderEventsAsync(sendToOwners: false, CancellationToken.None);
                 await this.FlushSnapshotsAsync(force: true, CancellationToken.None);
             }
             catch
             {
                 // Teardown is fire-and-forget; a failed final write must not become an
                 // unobserved task exception.
+            }
+            finally
+            {
+                this.StoppingSource.Dispose();
             }
         }
 
@@ -357,6 +483,15 @@ public class SessionHub(
                     {
                         this.m_PendingTicks.Add(_Tick);
                         this.m_LatestTickIndex = this.Market.TickIndex;
+                    }
+
+                    // Player orders were processed inside Step, in the same books as the
+                    // bots; hand their lifecycle events to the broadcast loop.
+                    var _PlayerEvents = this.Market.DrainPlayerOrderEvents();
+                    if (_PlayerEvents.Count > 0)
+                    {
+                        lock (this.m_OrderEventsLock)
+                            this.m_PendingOrderEvents.AddRange(_PlayerEvents);
                     }
 
                     _TicksElapsed++;
@@ -409,11 +544,22 @@ public class SessionHub(
                         await this.PublishPortfoliosAsync(_Frame, _FrameTickIndex, _StoppingToken);
                     }
 
+                    await this.PublishOrderEventsAsync(sendToOwners: true, _StoppingToken);
                     await this.FlushSnapshotsAsync(force: false, _StoppingToken);
 
                     // A budgeted run ends once the sim is done and every tick has been shipped.
                     if (this.m_SimFinished && _TicksToShip.Count == 0)
                     {
+                        // The sim loop has stopped stepping, so the books are safe to sweep:
+                        // cancel leftover working orders and ship/journal those cancellations.
+                        var _Leftovers = this.Market.CancelAllPlayerOrders("Session ended.");
+                        if (_Leftovers.Count > 0)
+                        {
+                            lock (this.m_OrderEventsLock)
+                                this.m_PendingOrderEvents.AddRange(_Leftovers);
+                        }
+
+                        await this.PublishOrderEventsAsync(sendToOwners: true, _StoppingToken);
                         await this.FlushSnapshotsAsync(force: true, _StoppingToken);
                         await this.Subscribers.SendAsync("SessionEnded", this.TickBudget ?? 0, _StoppingToken);
                         return;
@@ -436,6 +582,46 @@ public class SessionHub(
                 await _Registered.UserProxy.SendAsync("PortfolioUpdate", _View, ct);
                 this.JournalSnapshot(_Registered, _View);
             }
+        }
+
+        // Ship this cycle's order-lifecycle events to their owners and journal them: one
+        // "OrderUpdate" per event to the owning user, then one upsert batch where the LAST
+        // state per order (and the last balance per portfolio) wins — the write-through that
+        // keeps the persisted spine in step with fills.
+        private async Task PublishOrderEventsAsync(bool sendToOwners, CancellationToken ct)
+        {
+            List<PlayerOrderEvent> _Events;
+            lock (this.m_OrderEventsLock)
+            {
+                if (this.m_PendingOrderEvents.Count == 0)
+                    return;
+
+                _Events = new List<PlayerOrderEvent>(this.m_PendingOrderEvents);
+                this.m_PendingOrderEvents.Clear();
+            }
+
+            if (sendToOwners)
+            {
+                foreach (var _Event in _Events)
+                {
+                    if (this.PortfoliosByUserId.TryGetValue(_Event.Ticket.UserID, out var _Registered))
+                        await _Registered.UserProxy.SendAsync("OrderUpdate", _Event.View, ct);
+                }
+            }
+
+            var _RowsByOrderId = new Dictionary<Guid, PlayerOrder>();
+            var _BalancesByPortfolioId = new Dictionary<Guid, PortfolioBalance>();
+            foreach (var _Event in _Events)
+            {
+                _RowsByOrderId[_Event.Ticket.ID] = _Event.Ticket.ToRow(this.SessionID);
+                if (_Event.Balance is { } _Balance)
+                    _BalancesByPortfolioId[_Balance.PortfolioID] = _Balance;
+            }
+
+            await this.OrderWriter.WriteAsync(
+                _RowsByOrderId.Values.ToList(),
+                _BalancesByPortfolioId.Values.ToList(),
+                ct);
         }
 
         // The replay journal's dedupe gate: a frame is only recorded when the account's numbers
@@ -550,3 +736,14 @@ public class SessionHub(
 
     #endregion
 }
+
+// The PlaceOrder wire shape. Side/Type ride as strings ("Buy"/"Sell", "Market"/"Limit"/
+// "StopLoss"/"TakeProfit") so the client needs no enum mapping; the hub parses and validates
+// before anything reaches the engine.
+public sealed record PlaceOrderRequest(
+    string Symbol,
+    string Side,
+    string Type,
+    int Quantity,
+    decimal? LimitPrice,
+    decimal? TriggerPrice);

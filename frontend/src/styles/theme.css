@@ -334,6 +334,39 @@
 .ml-ticket-btn.sell { background: var(--ml-down); }
 .ml-ticket-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
+.ml-ticket-error {
+    color: var(--ml-down);
+    font-size: 0.76rem;
+}
+
+/* One order at its latest lifecycle state, in the ticket and the portfolio sidebar. */
+.ml-order-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-family: var(--ml-mono);
+    font-size: 0.76rem;
+    padding: 2px 0;
+}
+
+.ml-order-row .side.up { color: var(--ml-up); }
+.ml-order-row .side.down { color: var(--ml-down); }
+.ml-order-row .detail { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ml-order-row .status { color: var(--ml-text-muted); }
+.ml-order-row .status-filled { color: var(--ml-up); }
+.ml-order-row .status-rejected { color: var(--ml-down); }
+
+.ml-order-cancel {
+    border: none;
+    background: none;
+    color: var(--ml-text-muted);
+    line-height: 1;
+    padding: 0 2px;
+    cursor: pointer;
+}
+
+.ml-order-cancel:hover { color: var(--ml-down); }
+
 /* --- Session loading -------------------------------------------------------------------- */
 
 .ml-loading-panel {

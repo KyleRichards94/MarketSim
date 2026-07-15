@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using MarketSimApi.Application.Features.Portfolios.GetPortfolioHistory;
 using MarketSimApi.Application.Features.Portfolios.GetPortfolioSnapshots;
+using MarketSimApi.Application.Features.Portfolios.GetSessionOrders;
 using MarketSimApi.Application.Features.Portfolios.GetSessionPortfolio;
 using MarketSimApi.Extensions;
 using MediatR;
@@ -49,6 +50,16 @@ public class PortfoliosController(ISender sender) : ControllerBase
     public async Task<ActionResult<GetPortfolioSnapshotsResponse>> Snapshots(Guid sessionId, CancellationToken ct)
     {
         var _Result = await this.Sender.Send(new GetPortfolioSnapshotsInputPort(this.CallerUserName(), sessionId), ct);
+
+        return _Result.ToActionResult();
+    }
+
+    // The caller's order log for one session — every order they placed, tick-stamped, with
+    // its lifecycle outcome. This is the trading audit trail (and the anti-cheat ActionLog).
+    [HttpGet("session/{sessionId:guid}/orders")]
+    public async Task<ActionResult<GetSessionOrdersResponse>> Orders(Guid sessionId, CancellationToken ct)
+    {
+        var _Result = await this.Sender.Send(new GetSessionOrdersInputPort(this.CallerUserName(), sessionId), ct);
 
         return _Result.ToActionResult();
     }

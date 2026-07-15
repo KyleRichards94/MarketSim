@@ -24,6 +24,7 @@ public class MarketSimDbContext : DbContext, IMarketSimDbContext
     public DbSet<SessionDefinition> SessionDefinitions => Set<SessionDefinition>();
     public DbSet<SessionPortfolio> SessionPortfolios => Set<SessionPortfolio>();
     public DbSet<PortfolioSnapshot> PortfolioSnapshots => Set<PortfolioSnapshot>();
+    public DbSet<PlayerOrder> PlayerOrders => Set<PlayerOrder>();
     public DbSet<NewsEvent> NewsEvents => Set<NewsEvent>();
 
     #endregion
@@ -136,6 +137,29 @@ public class MarketSimDbContext : DbContext, IMarketSimDbContext
             snapshot.HasOne<SessionPortfolio>()
                 .WithMany()
                 .HasForeignKey(s => s.PortfolioID)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<PlayerOrder>(order =>
+        {
+            order.HasKey(o => o.ID);
+            order.Property(o => o.Symbol).HasMaxLength(16).IsRequired();
+            order.Property(o => o.AverageFillPrice).HasPrecision(18, 4);
+            order.Property(o => o.LimitPrice).HasPrecision(18, 4);
+            order.Property(o => o.TriggerPrice).HasPrecision(18, 4);
+            order.Property(o => o.Reason).HasMaxLength(256);
+
+            // The action-log read: one portfolio's orders in tick order.
+            order.HasIndex(o => new { o.PortfolioID, o.PlacedAtTick });
+
+            // SessionID/UserID stay plain (indexed) columns — a second FK chain onto
+            // TradingSessions/Users would create multiple cascade paths; the portfolio FK
+            // already anchors the row's lifetime.
+            order.HasIndex(o => new { o.SessionID, o.UserID });
+
+            order.HasOne<SessionPortfolio>()
+                .WithMany()
+                .HasForeignKey(o => o.PortfolioID)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 

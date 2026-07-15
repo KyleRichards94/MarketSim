@@ -1,16 +1,18 @@
 namespace MarketSimApi.Application.Simulation.Portfolios;
 
 // One user's LIVE portfolio inside a running session: cash, open positions, and banked P&L.
-// This is the in-memory working copy of a SessionPortfolio row — fills mutate it on the hub's
-// invocation threads, the broadcast loop marks it to market every frame, so every mutation and
-// read happens under one small lock.
+// This is the in-memory working copy of a SessionPortfolio row — the sim loop settles fills
+// into it as player orders trade, the broadcast loop marks it to market every frame, so every
+// mutation and read happens under one small lock.
 //
-// DETERMINISM: the portfolio is a pure OBSERVER of the market. It holds no random stream and
-// never feeds anything back into the engine, so registering (or not registering) a portfolio
-// can never change the tick digest a seeded challenge stands on.
+// RESERVATIONS: player orders live in the SAME book as bot orders, so an order can rest for
+// many ticks before a bot trades into it. To guarantee every book fill can settle, placement
+// escrows the worst case up front — a buy reserves cash at its limit price, a sell reserves
+// the shares — and fills draw down the escrow (buys refund the difference when they fill
+// cheaper than the reserve). Cancelling releases whatever escrow remains. Reserved cash and
+// reserved shares are still the player's property: equity and position views include them.
 //
-// Long-only for now: sells are clamped to the held quantity, buys to available cash. Shorts,
-// margin, and stop-loss/take-profit triggers arrive with the order-placement feature.
+// Long-only for now: sells are capped at unreserved held shares, buys at unreserved cash.
 public sealed class SessionPortfolioState
 {
     #region - - - Fields - - -
@@ -20,7 +22,10 @@ public sealed class SessionPortfolioState
     // Ordinal-sorted so position lists always render (and serialize) in the same order.
     private readonly SortedDictionary<string, OpenPosition> PositionsBySymbol = new(StringComparer.Ordinal);
 
+    // Free cash and escrowed cash. Their SUM is the account's real cash (what the DB row and
+    // the stream report); the split only governs what new buys may spend.
     private decimal m_Cash;
+    private decimal m_ReservedCash;
     private decimal m_RealizedPnL;
 
     #endregion
@@ -46,13 +51,134 @@ public sealed class SessionPortfolioState
 
     public decimal StartingCash { get; }
 
+    // The account's whole cash balance, escrow included — the number the SessionPortfolio row
+    // persists. Locked reads: decimals are not atomic and the sim loop may be mid-fill.
+    public decimal TotalCashBalance
+    {
+        get { lock (this.m_StateLock) return this.m_Cash + this.m_ReservedCash; }
+    }
+
+    public decimal RealizedPnL
+    {
+        get { lock (this.m_StateLock) return this.m_RealizedPnL; }
+    }
+
     #endregion
 
     #region - - - Methods - - -
 
-    // Value the account against the latest frame: cash plus every open position at its
-    // instrument's last traded price. Instruments missing from the frame (never the case today
-    // — every frame carries all 12) fall back to the position's average cost.
+    // Shares of one symbol the account holds (escrowed sells included) / still free to commit
+    // to a new sell order.
+    public int HeldQuantity(string symbol)
+    {
+        lock (this.m_StateLock)
+            return this.PositionsBySymbol.TryGetValue(symbol, out var _Position) ? _Position.Quantity : 0;
+    }
+
+    public int FreeQuantity(string symbol)
+    {
+        lock (this.m_StateLock)
+            return this.PositionsBySymbol.TryGetValue(symbol, out var _Position)
+                ? _Position.Quantity - _Position.ReservedQuantity
+                : 0;
+    }
+
+    // --- Placement escrow ---
+
+    // Escrow the worst-case cost of a buy order (limit price x quantity). False = the free
+    // cash cannot cover it and the order must be rejected before it reaches the book.
+    public bool TryReserveCash(decimal amount)
+    {
+        lock (this.m_StateLock)
+        {
+            if (amount <= 0m || amount > this.m_Cash)
+                return false;
+
+            this.m_Cash -= amount;
+            this.m_ReservedCash += amount;
+            return true;
+        }
+    }
+
+    public void ReleaseReservedCash(decimal amount)
+    {
+        lock (this.m_StateLock)
+        {
+            var _Released = Math.Min(amount, this.m_ReservedCash);
+            this.m_ReservedCash -= _Released;
+            this.m_Cash += _Released;
+        }
+    }
+
+    // Escrow shares behind a sell order. False = the unreserved position cannot cover it.
+    public bool TryReserveShares(string symbol, int quantity)
+    {
+        lock (this.m_StateLock)
+        {
+            if (quantity <= 0
+                || !this.PositionsBySymbol.TryGetValue(symbol, out var _Position)
+                || _Position.Quantity - _Position.ReservedQuantity < quantity)
+                return false;
+
+            _Position.ReservedQuantity += quantity;
+            return true;
+        }
+    }
+
+    public void ReleaseReservedShares(string symbol, int quantity)
+    {
+        lock (this.m_StateLock)
+        {
+            if (this.PositionsBySymbol.TryGetValue(symbol, out var _Position))
+                _Position.ReservedQuantity = Math.Max(0, _Position.ReservedQuantity - quantity);
+        }
+    }
+
+    // --- Fill settlement (the book already traded; escrow guarantees these cannot fail) ---
+
+    // A buy fill: spend from escrow at the actual trade price, refund the escrow surplus
+    // (fills at or below the reserved limit price), and grow the position at a blended
+    // average cost.
+    public void ApplyReservedBuyFill(string symbol, int quantity, decimal fillPrice, decimal reservedPrice)
+    {
+        lock (this.m_StateLock)
+        {
+            var _Cost = fillPrice * quantity;
+            var _Escrowed = reservedPrice * quantity;
+
+            this.m_ReservedCash -= Math.Min(_Escrowed, this.m_ReservedCash);
+            this.m_Cash += _Escrowed - _Cost;
+
+            if (!this.PositionsBySymbol.TryGetValue(symbol, out var _Position))
+                _Position = this.PositionsBySymbol[symbol] = new OpenPosition();
+
+            _Position.AverageCost = (_Position.AverageCost * _Position.Quantity + _Cost) / (_Position.Quantity + quantity);
+            _Position.Quantity += quantity;
+        }
+    }
+
+    // A sell fill: hand over escrowed shares, bank (price - average cost) x quantity as
+    // realized P&L, and take the proceeds as free cash.
+    public void ApplyReservedSellFill(string symbol, int quantity, decimal fillPrice)
+    {
+        lock (this.m_StateLock)
+        {
+            if (!this.PositionsBySymbol.TryGetValue(symbol, out var _Position))
+                return;
+
+            _Position.ReservedQuantity = Math.Max(0, _Position.ReservedQuantity - quantity);
+            _Position.Quantity -= quantity;
+            this.m_RealizedPnL += (fillPrice - _Position.AverageCost) * quantity;
+            this.m_Cash += fillPrice * quantity;
+
+            if (_Position.Quantity <= 0)
+                this.PositionsBySymbol.Remove(symbol);
+        }
+    }
+
+    // Value the account against the latest frame: all cash (escrow included) plus every open
+    // position at its instrument's last traded price. Instruments missing from the frame
+    // (never the case today — every frame carries all 12) fall back to average cost.
     public PortfolioView MarkToMarket(SessionTick latestTick, long tickIndex)
     {
         var _LastPriceBySymbol = new Dictionary<string, decimal>(latestTick.Instruments.Count, StringComparer.Ordinal);
@@ -75,55 +201,18 @@ public sealed class SessionPortfolioState
                 _PositionsValue += _MarkPrice * _Position.Quantity;
             }
 
+            var _TotalCash = this.m_Cash + this.m_ReservedCash;
+
             return new PortfolioView(
                 this.PortfolioID,
                 tickIndex,
                 latestTick.SimTime,
                 this.StartingCash,
-                this.m_Cash,
-                this.m_Cash + _PositionsValue,
+                _TotalCash,
+                _TotalCash + _PositionsValue,
                 this.m_RealizedPnL,
                 _UnrealizedPnL,
                 _Positions);
-        }
-    }
-
-    // Book a fill into the account. Buys grow the position at a blended average cost; sells
-    // shrink it and bank (price - average cost) x quantity as realized P&L. Returns false when
-    // the fill would need more cash than is free or more shares than are held — the caller
-    // (order placement, next feature) rejects the order before it ever reaches the book.
-    public bool TryApplyFill(string symbol, OrderSide side, int quantity, decimal price)
-    {
-        if (quantity <= 0 || price <= 0m)
-            return false;
-
-        lock (this.m_StateLock)
-        {
-            if (side == OrderSide.Buy)
-            {
-                var _Cost = price * quantity;
-                if (_Cost > this.m_Cash)
-                    return false;
-
-                if (!this.PositionsBySymbol.TryGetValue(symbol, out var _Position))
-                    _Position = this.PositionsBySymbol[symbol] = new OpenPosition();
-
-                _Position.AverageCost = (_Position.AverageCost * _Position.Quantity + _Cost) / (_Position.Quantity + quantity);
-                _Position.Quantity += quantity;
-                this.m_Cash -= _Cost;
-                return true;
-            }
-
-            if (!this.PositionsBySymbol.TryGetValue(symbol, out var _HeldPosition) || _HeldPosition.Quantity < quantity)
-                return false;
-
-            this.m_RealizedPnL += (price - _HeldPosition.AverageCost) * quantity;
-            this.m_Cash += price * quantity;
-            _HeldPosition.Quantity -= quantity;
-            if (_HeldPosition.Quantity == 0)
-                this.PositionsBySymbol.Remove(symbol);
-
-            return true;
         }
     }
 
@@ -134,6 +223,8 @@ public sealed class SessionPortfolioState
     private sealed class OpenPosition
     {
         public int Quantity { get; set; }
+
+        public int ReservedQuantity { get; set; }
 
         public decimal AverageCost { get; set; }
     }

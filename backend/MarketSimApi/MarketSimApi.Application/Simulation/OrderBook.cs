@@ -2,8 +2,10 @@ namespace MarketSimApi.Application.Simulation;
 
 // A price-time priority limit order book for a single instrument. An incoming order is
 // matched against the best prices on the opposite side; any unfilled remainder rests as
-// passive liquidity. Deliberately in-memory and single-threaded — one book per session
-// loop, so no locking is needed here.
+// passive liquidity. ONE shared liquidity pool: bots and players submit through the same
+// method and rest in the same levels — a player order consumes depth, sits in the queue, and
+// moves price exactly like any bot order. Deliberately in-memory and single-threaded — one
+// book per session loop, so no locking is needed here.
 public sealed class OrderBook
 {
     #region - - - Fields - - -
@@ -61,6 +63,33 @@ public sealed class OrderBook
             this.Rest(order);
 
         return _Trades;
+    }
+
+    // Pull a resting order out of the book (players can cancel; bots never do). Rebuilds the
+    // order's price level without it — levels are a handful of orders, so the rebuild is
+    // cheaper than complicating the matching loop with tombstones.
+    public bool TryCancel(long orderId)
+        => CancelFromSide(this.Bids, orderId) || CancelFromSide(this.Asks, orderId);
+
+    private static bool CancelFromSide(SortedDictionary<decimal, Queue<Order>> side, long orderId)
+    {
+        foreach (var (_Price, _Level) in side)
+        {
+            if (!_Level.Any(restingOrder => restingOrder.Id == orderId))
+                continue;
+
+            var _Survivors = _Level.Where(restingOrder => restingOrder.Id != orderId).ToList();
+            _Level.Clear();
+            foreach (var _Survivor in _Survivors)
+                _Level.Enqueue(_Survivor);
+
+            if (_Level.Count == 0)
+                side.Remove(_Price);
+
+            return true;
+        }
+
+        return false;
     }
 
     // The aggregated top of each side, deepest priced levels dropped, for a client snapshot.

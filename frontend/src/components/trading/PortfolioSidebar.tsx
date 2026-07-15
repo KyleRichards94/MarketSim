@@ -1,14 +1,18 @@
 import {Sparkline} from "@/components/ui/Sparkline.tsx";
 import type {PortfolioView} from "@/types/Sessions/Portfolio.ts";
+import type {PlayerOrderView} from "@/types/Sessions/Orders.ts";
 
 // The session account, pinned to the right of the trading grid: equity marked against the
-// frame on screen, its recent movement, the cash/P&L breakdown, and every open position.
-// Only rendered for authenticated joiners — spectators have no account. Server-journaled
-// snapshots of this same state power the coming portfolio replays.
-export function PortfolioSidebar({portfolio, equitySeries}: {
+// frame on screen, its recent movement, the cash/P&L breakdown, every open position, and the
+// orders still working in the books (resting limits, armed stop/take-profit triggers).
+// Only rendered for authenticated joiners — spectators have no account.
+export function PortfolioSidebar({portfolio, equitySeries, orders, cancelOrder}: {
     portfolio: PortfolioView;
     equitySeries: number[];
+    orders: PlayerOrderView[];
+    cancelOrder: (orderId: string) => Promise<void>;
 }) {
+    const workingOrders = orders.filter(order => order.status === "Working");
     const sessionPnL = portfolio.equity - portfolio.startingCash;
     const sessionPnLPct = portfolio.startingCash > 0 ? (sessionPnL / portfolio.startingCash) * 100 : 0;
     const isUp = sessionPnL >= 0;
@@ -45,10 +49,33 @@ export function PortfolioSidebar({portfolio, equitySeries}: {
                 </div>
             </div>
 
+            {workingOrders.length > 0 && (
+                <div className="ml-card mt-3">
+                    <h6 className="ml-section-title">Working orders</h6>
+                    {workingOrders.map(order => (
+                        <div className="ml-order-row" key={order.orderID} title={order.type}>
+                            <span className={`side ${order.side === "Buy" ? "up" : "down"}`}>
+                                {order.side === "Buy" ? "B" : "S"}
+                            </span>
+                            <span className="detail">
+                                {order.symbol} {order.filledQuantity}/{order.quantity}
+                                {order.limitPrice !== null && ` lim ${order.limitPrice.toFixed(2)}`}
+                                {order.triggerPrice !== null && ` trg ${order.triggerPrice.toFixed(2)}`}
+                            </span>
+                            <button className="ml-order-cancel" aria-label={`Cancel ${order.symbol} order`}
+                                    title="Cancel order"
+                                    onClick={() => cancelOrder(order.orderID).catch(console.error)}>
+                                ×
+                            </button>
+                        </div>
+                    ))}
+                </div>
+            )}
+
             <div className="ml-card mt-3">
                 <h6 className="ml-section-title">Positions</h6>
                 {portfolio.positions.length === 0
-                    ? <p className="ml-hint mb-0 mt-2">No open positions — order placement lands next.</p>
+                    ? <p className="ml-hint mb-0 mt-2">No open positions — open any instrument to trade.</p>
                     : portfolio.positions.map(position => (
                         <div className="ml-portfolio-position" key={position.symbol}>
                             <div className="d-flex justify-content-between">
