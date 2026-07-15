@@ -23,11 +23,13 @@ same at 50ms as at 500ms, just faster. Two knobs replace the old speed dial, one
 | **`SimSpanPerTickSeconds`** — the *horizon* | The **designer**, fixed per `SessionDefinition` | Labels the sim calendar (1 tick = 1 sim-second for day-trading game-types, 1 trading day for portfolio ones) and paces shock calendars | Change volume or per-tick volatility |
 | **`TickRateMs`** — the *pacing* | The **user** (free play) or locked (competitions), clamped server-side to **25–2000ms** | How many wall-milliseconds between engine ticks — the throttle you drag | Change the market path at all |
 
-**The market path is a pure function of `(seed, span, tick index)`.** The tick rate is not an
-engine input — it lives entirely in the hub — so it cannot affect the baseline digest even in
-principle. This *upgrades* the determinism story: the old speed level was baked into a
-challenge's fingerprint; the tick rate never is. (This finally realises the fixed-timestep
-ideal from [[Session Types & Bot Seeding]] §5 that the span-scaling model had to compromise on.)
+**The BASELINE market path is a pure function of `(seed, span, tick index)`** — "baseline"
+meaning no player has traded; player orders share the bots' books and legitimately perturb
+the path from that tick on ([[Core Simulation]] §6). The tick rate is not an engine input —
+it lives entirely in the hub — so it cannot affect the baseline digest even in principle.
+This *upgrades* the determinism story: the old speed level was baked into a challenge's
+fingerprint; the tick rate never is. (This finally realises the fixed-timestep ideal from
+[[Session Types & Bot Seeding]] §5 that the span-scaling model had to compromise on.)
 
 ### What changed in the engine
 - `TickContext` lost `VolumeScale` / `VolatilityScale` — all the sqrt-time scaling and caps in
@@ -65,8 +67,9 @@ Consequences: cranking the dial speeds the market without multiplying bandwidth;
 get chunkier frames instead of a growing backlog; jitter only affects display smoothness. The
 guardrails: rate clamp 25–2000ms, broadcast floor 100ms, per-instrument row cap.
 
-*(Ping will matter for player trade orders later — that's an input-latency fairness question
-for the trading feature; the tick-budget competition model already bounds it.)*
+*(Player trade orders landed 2026-07-15 and inherit this model cleanly: orders queue on hub
+threads and execute at the next tick boundary, so input latency is bounded by the tick rate
+and every order is tick-stamped — see [[Order Placement & Trading]].)*
 
 ---
 

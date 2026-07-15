@@ -2,6 +2,11 @@
 
 > *"Learn investing by making decisions, not reading charts."*
 
+> [!note] Founding-vision document — read with the current spec in mind. Two of its ideas
+> have since been formally dropped or deferred indefinitely: the **historical replay engine**
+> (replays are out of the spec, 2026-07-15; the shipped market is fully procedural) and
+> replay-screen UI framing. The built engine's canonical description is [[Core Simulation]].
+
 ---
 
 ## Vision

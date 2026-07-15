@@ -67,9 +67,13 @@ public class ChallengeRun
     public decimal Score { get; set; }           // per the definition's ScoringPolicy
 
     public DateTime CompletedAt { get; set; }
-    public string ActionLog { get; set; }        // JSON: [(tickIndex, side, symbol, qty, price)] — the audit trail
 }
 ```
+
+> [!note] Update 2026-07-15: the `ActionLog` JSON field sketched here is **already superseded**
+> — player trading shipped with a first-class **`PlayerOrders` table** (one tick-stamped row
+> per order with its full lifecycle, see [[Order Placement & Trading]] §4). `ChallengeRun`
+> should reference that log, not duplicate it.
 
 Leaderboard = a query, not a table: `TOP n ChallengeRuns WHERE DefinitionID = X ORDER BY Score DESC` (one best row per user). Materialise later only if it gets hot.
 
@@ -80,20 +84,20 @@ Leaderboard = a query, not a table: `TOP n ChallengeRuns WHERE DefinitionID = X 
 Server-authoritative already; the seeding layer adds **auditability**:
 
 1. Score is computed **server-side** from the run's own market — the client only ever sent orders.
-2. The run row already snapshots `Seed` + definition; `ActionLog` records every player order **by tick index**.
-3. A suspicious top score can be **re-derived**: re-run the seeded market headless, inject the action log at the recorded ticks, recompute the score. Mismatch = invalid row. (This is exactly the golden-master machinery pointed at a player run.)
+2. The run row already snapshots `Seed` + definition; the **`PlayerOrders` table** records every player order **by tick index** (implemented 2026-07-15).
+3. A suspicious top score can be **re-derived**: re-run the seeded market headless, inject the logged orders at their recorded ticks, recompute the score. Mismatch = invalid row. (This is exactly the golden-master machinery pointed at a player run. Since players have **real market impact**, the injected orders reproduce the same perturbed path — the engine is deterministic given seed + the tick-stamped order sequence; within-tick ordering follows the log's placement order.)
 4. The definition's `BaselineDigest` proves which market version the board was played on — catalogue edits fork the board rather than silently corrupting it (see [[Session Types & Bot Seeding]] §7).
 
 ---
 
 ## 5. Open decisions (unchanged, now scoring-flavoured)
 
-- **Market impact for ranked** — price-taker keeps every competitor on the identical curve (max comparability); real impact is more honest but scores then include "how the market reacted to *you*". Could differ per definition via a future `MarketImpactPolicy`.
+- ~~**Market impact for ranked**~~ — RESOLVED 2026-07-15: **real impact, always** (players share the bots' book; price-taker rejected, no `MarketImpactPolicy`). Consequence for scoring: competitors share an identical *baseline*, and "how the market reacted to *you*" is part of the score by design ([[Core Simulation]] §6).
 - **One attempt vs. retries** per user per challenge — retries make boards a grind-fest unless only-first-attempt or daily-rotation rules apply. Suggest: daily rotating seeds, one scored attempt each.
 - **Tie-breaks** — earlier `CompletedAt` wins, or fewer trades.
 
 ## 6. Prerequisites before implementing
 
-1. **Player trading** — user orders into the session's book (+ cash/position bookkeeping per connection). Nothing to score until this exists.
-2. Equity curve tracking per run (cheap: one mark-to-market pass per tick).
-3. Then: `ScoringPolicy` on the definition, `ChallengeRun` on completion, leaderboard query + endpoint.
+1. ~~**Player trading**~~ — DONE 2026-07-15 ([[Order Placement & Trading]]): orders into the shared book, escrow bookkeeping, `PlayerOrders` log.
+2. ~~Equity curve tracking per run~~ — DONE: the `PortfolioSnapshots` journal is exactly this ([[Portfolios & Snapshots]] §4).
+3. Remaining: `ScoringPolicy` on the definition, `ChallengeRun` on completion, leaderboard query + endpoint.

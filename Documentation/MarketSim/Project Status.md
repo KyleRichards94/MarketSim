@@ -1,13 +1,31 @@
 # MarketLab — Project Status
 
-> Living status note. Last updated: **2026-06-24**
-> Related: [[Architecture - Skeleton Core.canvas]]
+> Living status note. Last updated: **2026-07-15**
+> Related: [[Core Simulation]] · [[Architecture - Skeleton Core.canvas]]
 
 ## Snapshot
 
-Full-stack financial analytics & replay platform (historical market replay, portfolio
-analytics, paper trading; news/sentiment as a stretch goal). Local-first, built to host
-globally later.
+**A financial decision-making game**: players join live simulated sessions (12 instruments,
+250 bots per book, procedural news shocks) and trade **in** the shared market — real impact,
+seeded challenges with a verifiably identical baseline, scoring/leaderboards next. The
+original "historical replay platform" framing is retired: replays are out of the spec
+(2026-07-15); tick-stamped journals exist for scoring and audit. Local-first, built to host
+globally later. Canonical engine description: [[Core Simulation]].
+
+## Where things stand (2026-07-15)
+
+- **Done:** auth (JWT + refresh, SignalR access-token), news-shock catalogue + CRUD, the
+  full session engine (bots, order books, shocks, warm-up, tick-rate streaming, seeded
+  definitions + golden-master determinism tests), session portfolios with live streaming and
+  snapshot journal, and **player trading** — order placement into the shared book, order
+  log, stop-loss/take-profit ([[Order Placement & Trading]]).
+- **Next:** scoring policy + leaderboards ([[Scoring Policy & Leaderboards]], design only),
+  per-definition starting cash, route guard / 401-refresh interceptor on the frontend.
+
+---
+
+> [!warning] Everything below is the original 2026-06-24 backend-skeleton status — kept as
+> history. Every "in progress" item listed there has since shipped.
 
 | Area      | Decision                                                                                    |
 | --------- | ------------------------------------------------------------------------------------------- |

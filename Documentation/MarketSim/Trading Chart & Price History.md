@@ -161,9 +161,11 @@ first JoinSession
   once, on join), and chains every tick through the same `TickDigest` the golden-master tests
   pin. **Same seed ⇒ same digest** — that's the verifiable-identity mechanism; the UI surfaces
   it as the `scenario b0aae1d4` chip in the dashboard footer (full digest on hover).
-- The market path stays a pure function of (seed, span, tick index): the warm-up is just the
-  first 500 ticks of the one timeline, stepped without pacing. The small stage-pacing delay
-  (150 ms/beat, so the loading bar reads well) is wall-time only and can never touch the engine.
+- The warm-up market path is a pure function of (seed, span, tick index) — it runs pre-open,
+  before any player can trade, so the scoped determinism guarantee ([[Core Simulation]] §6)
+  holds trivially here: the warm-up is just the first 500 ticks of the one timeline, stepped
+  without pacing. The small stage-pacing delay (150 ms/beat, so the loading bar reads well)
+  is wall-time only and can never touch the engine.
 - `RunningSession` (hub) holds a `TaskCompletionSource<SessionWarmupView>`; joins await it, so
   a **late joiner** gets the identical warm-up payload instantly, long after market open.
 - **Client**: `cache.seedWarmup(payload)` folds each warm-up tick through the exact same

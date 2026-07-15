@@ -1,7 +1,7 @@
 ---
 status: IMPLEMENTED 2026-07-15
 created: 2026-07-15
-related: "[[Portfolios & Replay]]"
+related: "[[Core Simulation]]"
 ---
 
 # Order Placement & Trading

@@ -11,6 +11,13 @@ related: "[[Trading bot architecture]]"
 
 > [!important] Superseded (2026-07-11): the speed-preset model above was replaced by the **tick-rate model** — a tick is a fixed activity quantum, the definition fixes `SimSpanPerTickSeconds` (horizon), and the user paces the session with a clamped `TickRateMs` that can never affect the market path. This fully realises §5's "speed = pure pacing" ideal. See [[Tick Rate & Streaming]].
 
+> [!important] Resolved (2026-07-15): **market impact is real, always** — players trade in the
+> same order book as the bots; the price-taker alternative (and with it a per-definition
+> `MarketImpactPolicy`) was rejected. §1's framing was and remains the spec: the seed
+> guarantees an identical *baseline*; a player's trades legitimately diverge their own copy.
+> Consolidated current description: [[Core Simulation]]; implementation:
+> [[Order Placement & Trading]].
+
 # Session Types & Bot Seeding
 
 Design plan for (a) making the **session** extensible to many play styles — starting with **seeded challenge** and free play — and (b) the **bot seeding system** that makes a scenario reproducible so leaderboards are fair.
@@ -52,7 +59,7 @@ This is fairness/parity across independent runs — **not** video-style replay.
 - **`SeedPolicy`** — `Fixed(seed)` (challenge: same for everyone) · `RandomPerRun` (free play).
 - **`SpeedPolicy`** — `Locked(level)` (competition; `SetSpeed` rejected) · `UserControlled(initial, bounds)` (free play).
 - **`DurationPolicy`** — `Unbounded` (free play) · `TickBudget(n)` (competition; auto-ends).
-- *(later)* **`ScoringPolicy`** (P&L / objective → leaderboard), **`MarketImpactPolicy`** (real impact vs price-taker), **`UniverseSpec` / `BotMix`**.
+- *(later)* **`ScoringPolicy`** (P&L / objective → leaderboard), **`UniverseSpec` / `BotMix`**. *(A `MarketImpactPolicy` was floated here — resolved 2026-07-15: impact is real for every session type, no policy needed.)*
 
 New session style = a new bundle (occasionally one new policy impl). Adding *Multiplayer*, *Tutorial*, *Time-attack* later touches data + maybe one policy — **not the engine**.
 
@@ -127,5 +134,5 @@ Steps **1–3 are the seeding system**; **4–6 are the extensible session model
 
 1. **Determinism scope** — same-runtime bit-exact (recommended) vs portable archives.
 2. **Duration unit** — confirm competitions end on a **fixed tick budget** (fair) with "5 min" as display, not literal wall-clock.
-3. **Market impact for ranked** — real impact vs price-taker (carried over from the drama workshop).
+3. ~~**Market impact for ranked**~~ — RESOLVED 2026-07-15: **real impact, always** (one shared book; price-taker rejected). See [[Order Placement & Trading]].
 4. **Where policies live** — `SessionDefinition` + policies in **Domain** (pure rules), engine wiring in **Application**.

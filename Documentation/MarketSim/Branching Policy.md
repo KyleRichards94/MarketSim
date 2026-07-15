@@ -39,4 +39,4 @@ everything after it follows the rules below.
 - The one-trunk rule keeps history linear-ish and makes every feature's scope legible: a
   feature is exactly the diff of its merge commit.
 - Dated names give instant context on a branch's age and purpose without opening it — and pair
-  naturally with the vault's dated design docs (e.g. [[Portfolios & Replay]]).
+  naturally with the vault's dated design docs (e.g. [[Portfolios & Snapshots]]).

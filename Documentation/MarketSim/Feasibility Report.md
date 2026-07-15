@@ -3,6 +3,10 @@
 > Written: **2026-06-26**
 > Based on: [[MarketLab Manifesto]], [[Project Status]]
 
+> [!note] Point-in-time estimate against the founding vision. The **Phase 2 historical-replay
+> expansion it prices was since dropped from the spec** (2026-07-15) — the shipped simulation
+> is procedural, with players trading in the bots' shared books ([[Core Simulation]]).
+
 ---
 
 ## Summary Verdict
