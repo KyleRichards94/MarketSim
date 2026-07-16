@@ -94,32 +94,35 @@ public sealed class MarketSimulation
 
     #region - - - Constructors - - -
 
-    public MarketSimulation(SimulationSeed scenarioSeed, BotMix botMix, string symbol, string sector, decimal openingPrice, DateTime simulationStartTime)
+    public MarketSimulation(SimulationSeed scenarioSeed, BotMix botMix, TradingSymbol identity, decimal openingPrice, DateTime simulationStartTime)
     {
-        this.Symbol = symbol;
-        this.Sector = sector;
+        this.Identity = identity;
         this.LastTradedPrice = openingPrice;
         this.m_AnchorPrice = openingPrice;
         this.m_LastSimTime = simulationStartTime;
-        this.OrchestrationStream = scenarioSeed.CreateStream("instrument-orchestration", symbol);
-        this.AnchorDriftStream = scenarioSeed.CreateStream("anchor-drift", symbol);
+        this.OrchestrationStream = scenarioSeed.CreateStream("instrument-orchestration", identity.Code);
+        this.AnchorDriftStream = scenarioSeed.CreateStream("anchor-drift", identity.Code);
 
         // The population recipe (archetype table, head-counts, id/stream assignment) is the
         // mix's concern — see BotMix. The mix is part of the scenario: a different mix is a
         // different market.
         this.BotMix = botMix;
-        this.TradingBots = botMix.BuildPopulation(scenarioSeed, symbol);
+        this.TradingBots = botMix.BuildPopulation(scenarioSeed, identity.Code);
 
-        this.SeedLiquidity(scenarioSeed.CreateStream("seed-liquidity", symbol), openingPrice, simulationStartTime);
+        this.SeedLiquidity(scenarioSeed.CreateStream("seed-liquidity", identity.Code), openingPrice, simulationStartTime);
     }
 
     #endregion
 
     #region - - - Properties - - -
 
-    public string Symbol { get; }
+    // The instrument's typed identity; Symbol/Sector are its wire-string projections (tape,
+    // frames, order-log rows all carry the raw strings).
+    public TradingSymbol Identity { get; }
 
-    public string Sector { get; }
+    public string Symbol => this.Identity.Code;
+
+    public string Sector => this.Identity.Sector.Name;
 
     public decimal LastTradedPrice { get; private set; }
 

@@ -25,15 +25,9 @@ public sealed class SessionMarket
 {
     #region - - - Fields - - -
 
-    // The instrument universe: 4 sectors x 3 stocks. Defined here so the grid lives in one
-    // place; move to the DB / SessionDefinition later.
-    private static readonly (string Symbol, string Sector)[] s_Universe =
-    [
-        ("NOVA", "Tech"), ("BYTE", "Tech"), ("QBIT", "Tech"),
-        ("GRID", "Infrastructure"), ("FLOW", "Infrastructure"), ("VOLT", "Infrastructure"),
-        ("ORE", "Commodities"), ("CRUD", "Commodities"), ("GRLN", "Commodities"),
-        ("FEED", "Social"), ("PING", "Social"), ("WAVE", "Social"),
-    ];
+    // The instrument universe lives in the TradingSymbol / MarketSector smart enumerations
+    // (one typed grid, no raw string tuples); per-definition universes later mean resolving
+    // that list from the DB / SessionDefinition instead.
 
     // Opening prices land in [MinOpeningPrice, MaxOpeningPrice).
     private const double MinOpeningPrice = 20.0;
@@ -67,7 +61,7 @@ public sealed class SessionMarket
 
     // Ordered lists (universe order / instrument order) so every per-tick draw and every pressure
     // sum happens in the same sequence on every run.
-    private readonly IReadOnlyList<(string Sector, IRandomSource PressureStream)> SectorPressureStreams;
+    private readonly IReadOnlyList<(MarketSector Sector, IRandomSource PressureStream)> SectorPressureStreams;
     private readonly IReadOnlyList<(MarketSimulation Instrument, IRandomSource SpawnStream, IRandomSource SelectStream)> ShockRollsByInstrument;
 
     private readonly IReadOnlyDictionary<string, List<ShockTemplate>> ShockCatalogueBySector;
@@ -104,29 +98,29 @@ public sealed class SessionMarket
         // in here once SessionDefinition carries one.
         var _BotMix = config.BotMix ?? BotMix.Default;
 
-        var _Instruments = new List<MarketSimulation>(s_Universe.Length);
-        var _ShockRolls = new List<(MarketSimulation, IRandomSource, IRandomSource)>(s_Universe.Length);
-        foreach (var (_Symbol, _Sector) in s_Universe)
+        var _Instruments = new List<MarketSimulation>(TradingSymbol.All.Count);
+        var _ShockRolls = new List<(MarketSimulation, IRandomSource, IRandomSource)>(TradingSymbol.All.Count);
+        foreach (var _TradingSymbol in TradingSymbol.All)
         {
-            var _OpeningPriceStream = config.ScenarioSeed.CreateStream("opening-price", _Symbol);
+            var _OpeningPriceStream = config.ScenarioSeed.CreateStream("opening-price", _TradingSymbol.Code);
             var _OpeningPrice = Math.Round(
                 (decimal)(MinOpeningPrice + _OpeningPriceStream.NextDouble() * (MaxOpeningPrice - MinOpeningPrice)), 2);
 
-            var _Instrument = new MarketSimulation(config.ScenarioSeed, _BotMix, _Symbol, _Sector, _OpeningPrice, config.SimulationStartTime);
+            var _Instrument = new MarketSimulation(config.ScenarioSeed, _BotMix, _TradingSymbol, _OpeningPrice, config.SimulationStartTime);
             _Instruments.Add(_Instrument);
             _ShockRolls.Add((
                 _Instrument,
-                config.ScenarioSeed.CreateStream("shock-spawn", _Symbol),
-                config.ScenarioSeed.CreateStream("shock-select", _Symbol)));
+                config.ScenarioSeed.CreateStream("shock-spawn", _TradingSymbol.Code),
+                config.ScenarioSeed.CreateStream("shock-select", _TradingSymbol.Code)));
         }
 
         this.Instruments = _Instruments;
         this.InstrumentsBySymbol = _Instruments.ToDictionary(instrument => instrument.Symbol, StringComparer.Ordinal);
         this.ShockRollsByInstrument = _ShockRolls;
 
-        var _SectorStreams = new List<(string, IRandomSource)>();
-        foreach (var _Sector in s_Universe.Select(entry => entry.Sector).Distinct())
-            _SectorStreams.Add((_Sector, config.ScenarioSeed.CreateStream("sector-pressure", _Sector)));
+        var _SectorStreams = new List<(MarketSector, IRandomSource)>();
+        foreach (var _Sector in MarketSector.All)
+            _SectorStreams.Add((_Sector, config.ScenarioSeed.CreateStream("sector-pressure", _Sector.Name)));
 
         this.SectorPressureStreams = _SectorStreams;
     }
@@ -291,10 +285,10 @@ public sealed class SessionMarket
             MaxShockDurationTicks);
 
     // A fresh common random push per sector for this tick — the baseline correlation. Drawn in
-    // fixed universe-sector order from per-sector streams.
-    private Dictionary<string, double> RollBaselineSectorPressure()
+    // fixed sector-declaration order from per-sector streams.
+    private Dictionary<MarketSector, double> RollBaselineSectorPressure()
     {
-        var _PressureBySector = new Dictionary<string, double>(this.SectorPressureStreams.Count);
+        var _PressureBySector = new Dictionary<MarketSector, double>(this.SectorPressureStreams.Count);
         foreach (var (_Sector, _PressureStream) in this.SectorPressureStreams)
             _PressureBySector[_Sector] = (_PressureStream.NextDouble() * 2 - 1) * BaselineSectorPressure;
 
@@ -305,9 +299,9 @@ public sealed class SessionMarket
     // every active shock's contribution — full force on the shocked ticker, a share to its sector
     // peers, and flow-on to the sectors named in the shock's vectors. Shocks iterate in ticker
     // order (sorted dictionary), so the floating-point sum is identical on every run.
-    private double ResolvePressure(MarketSimulation instrument, IReadOnlyDictionary<string, double> baselineSectorPressure)
+    private double ResolvePressure(MarketSimulation instrument, IReadOnlyDictionary<MarketSector, double> baselineSectorPressure)
     {
-        var _Pressure = baselineSectorPressure.TryGetValue(instrument.Sector, out var _Baseline) ? _Baseline : 0d;
+        var _Pressure = baselineSectorPressure.TryGetValue(instrument.Identity.Sector, out var _Baseline) ? _Baseline : 0d;
 
         foreach (var _ActiveShock in this.ActiveShockByTicker.Values)
         {
