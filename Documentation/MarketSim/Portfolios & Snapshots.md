@@ -128,14 +128,14 @@ loop outlives any request scope — so journaling goes through a **singleton**
   cash / unrealized / realized / session P&L rows, open positions list, and (since order
   placement) the working-orders panel.
 
-## 7. The account arithmetic
+## 7. The account arithmetic (the escrow API)
 
-> Historical: this section originally described `TryApplyFill`, a validate-at-fill-time API.
-> Order placement **replaced it with the escrow API** (`TryReserveCash`/`TryReserveShares` →
-> `ApplyReservedBuyFill`/`ApplyReservedSellFill` → release on cancel), because orders resting
-> in the shared book can fill many ticks after placement — validation must happen (and value
-> must be set aside) up front. The arithmetic itself is unchanged and still pinned by
-> `SessionPortfolioStateTests`:
+`SessionPortfolioState` settles fills through reserve → settle → release
+(`TryReserveCash`/`TryReserveShares` at placement, `ApplyReservedBuyFill`/
+`ApplyReservedSellFill` on fills, release on cancel), because orders resting in the shared
+book can fill many ticks after placement — validation must happen, and value must be set
+aside, up front. Pinned by `SessionPortfolioStateTests`:
+
 - **Buys** blend average cost and spend cash — escrowed at the limit price, surplus refunded
   when fills print better.
 - **Sells** bank `(price − avgCost) × qty` as realized P&L from escrowed shares
@@ -150,14 +150,10 @@ loop outlives any request scope — so journaling goes through a **singleton**
   `SessionPortfolios` row and exactly **one** deduped snapshot (all-cash session); all three
   endpoints return correct payloads; anonymous gets 401.
 
-## 9. Still open (the rest of the trading feature)
+## 9. Still open
 
-- ~~**Order placement**~~ — DONE 2026-07-15: real market impact, players share the bots'
-  books (the price-taker option was rejected as spec drift) — [[Order Placement & Trading]].
-- ~~**Order log / order tracking**~~ — DONE: `PlayerOrders` rows, tick-stamped (the
-  anti-cheat `ActionLog` from [[Scoring Policy & Leaderboards]]).
-- ~~**Stop-loss / take-profit**~~ — DONE: armed server-side triggers, fired through the
-  shared book. `TryApplyFill` was superseded by the escrow model (reserve → settle).
-- ~~Replay player UI~~ — dropped from spec (snapshots stay as the scoring/audit journal).
-- ~~Portfolio row updates on fills~~ — DONE (write-through in the order journal batch).
-- Per-definition starting cash; ranked scoring policy for player-perturbed runs.
+The trading feature itself (order placement, order log, stop-loss/take-profit, portfolio
+write-through) shipped 2026-07-15 — [[Order Placement & Trading]]. What remains:
+
+- **Per-definition starting cash** (`StartingCash` as a `SessionDefinition` knob).
+- **Scoring policy for ranked runs** — [[Scoring Policy & Leaderboards]] (design only).

@@ -23,7 +23,7 @@ public string? ObjectiveSpec { get; set; }           // JSON, only for Objective
 
 - **Free Play** → `ScoringPolicy.None` (no leaderboard, no starting-cash constraint).
 - The three seeded challenges each pick a scoring model that matches their play style (§3).
-- Scoring only makes sense once the player can actually trade — it lands **with the player-trading feature**, not before.
+- Player trading shipped 2026-07-15 ([[Order Placement & Trading]]) — scoring is now the next unimplemented layer, with every input it needs already journaled.
 
 ---
 
@@ -70,10 +70,9 @@ public class ChallengeRun
 }
 ```
 
-> [!note] Update 2026-07-15: the `ActionLog` JSON field sketched here is **already superseded**
-> — player trading shipped with a first-class **`PlayerOrders` table** (one tick-stamped row
-> per order with its full lifecycle, see [[Order Placement & Trading]] §4). `ChallengeRun`
-> should reference that log, not duplicate it.
+The trade log is NOT a field here: the **`PlayerOrders` table** already records every order
+as a tick-stamped lifecycle row ([[Order Placement & Trading]] §4) — `ChallengeRun`
+references that log via the run's portfolio rather than duplicating it.
 
 Leaderboard = a query, not a table: `TOP n ChallengeRuns WHERE DefinitionID = X ORDER BY Score DESC` (one best row per user). Materialise later only if it gets hot.
 
@@ -86,18 +85,22 @@ Server-authoritative already; the seeding layer adds **auditability**:
 1. Score is computed **server-side** from the run's own market — the client only ever sent orders.
 2. The run row already snapshots `Seed` + definition; the **`PlayerOrders` table** records every player order **by tick index** (implemented 2026-07-15).
 3. A suspicious top score can be **re-derived**: re-run the seeded market headless, inject the logged orders at their recorded ticks, recompute the score. Mismatch = invalid row. (This is exactly the golden-master machinery pointed at a player run. Since players have **real market impact**, the injected orders reproduce the same perturbed path — the engine is deterministic given seed + the tick-stamped order sequence; within-tick ordering follows the log's placement order.)
-4. The definition's `BaselineDigest` proves which market version the board was played on — catalogue edits fork the board rather than silently corrupting it (see [[Session Types & Bot Seeding]] §7).
+4. The definition's `BaselineDigest` proves which market version the board was played on — catalogue edits fork the board rather than silently corrupting it (see [[Session Types & Bot Seeding]] §6).
 
 ---
 
-## 5. Open decisions (unchanged, now scoring-flavoured)
+## 5. Open decisions
 
-- ~~**Market impact for ranked**~~ — RESOLVED 2026-07-15: **real impact, always** (players share the bots' book; price-taker rejected, no `MarketImpactPolicy`). Consequence for scoring: competitors share an identical *baseline*, and "how the market reacted to *you*" is part of the score by design ([[Core Simulation]] §6).
+Market impact is settled (real, always — [[Core Simulation]] §6): competitors share an
+identical *baseline*, and "how the market reacted to *you*" is part of the score by design.
+Still open:
+
 - **One attempt vs. retries** per user per challenge — retries make boards a grind-fest unless only-first-attempt or daily-rotation rules apply. Suggest: daily rotating seeds, one scored attempt each.
 - **Tie-breaks** — earlier `CompletedAt` wins, or fewer trades.
 
-## 6. Prerequisites before implementing
+## 6. What's left to implement
 
-1. ~~**Player trading**~~ — DONE 2026-07-15 ([[Order Placement & Trading]]): orders into the shared book, escrow bookkeeping, `PlayerOrders` log.
-2. ~~Equity curve tracking per run~~ — DONE: the `PortfolioSnapshots` journal is exactly this ([[Portfolios & Snapshots]] §4).
-3. Remaining: `ScoringPolicy` on the definition, `ChallengeRun` on completion, leaderboard query + endpoint.
+Every prerequisite is in place — player trading with the `PlayerOrders` log
+([[Order Placement & Trading]]) and the equity curve via the `PortfolioSnapshots` journal
+([[Portfolios & Snapshots]] §4). Remaining: `ScoringPolicy` on the definition, `ChallengeRun`
+on completion, leaderboard query + endpoint.

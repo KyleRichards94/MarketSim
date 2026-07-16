@@ -28,8 +28,8 @@ meaning no player has traded; player orders share the bots' books and legitimate
 the path from that tick on ([[Core Simulation]] §6). The tick rate is not an engine input —
 it lives entirely in the hub — so it cannot affect the baseline digest even in principle.
 This *upgrades* the determinism story: the old speed level was baked into a challenge's
-fingerprint; the tick rate never is. (This finally realises the fixed-timestep ideal from
-[[Session Types & Bot Seeding]] §5 that the span-scaling model had to compromise on.)
+fingerprint; the tick rate never is. (This finally realises the "speed = pure pacing" ideal
+the original [[Session Types & Bot Seeding]] design had to compromise on.)
 
 ### What changed in the engine
 - `TickContext` lost `VolumeScale` / `VolatilityScale` — all the sqrt-time scaling and caps in
