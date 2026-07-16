@@ -30,16 +30,6 @@ public sealed class MarketSimulation
 
     private const int BookDepth = 8;
 
-    // One knob for stress testing: multiplies every archetype's head-count AND the number of
-    // bots that act each tick, so overall trade volume scales with it. 10 => 250 bots per
-    // instrument (3,000 per 12-instrument session).
-    private const int PopulationScale = 10;
-
-    // How many of the population act on one tick, expressed at base scale (before
-    // PopulationScale): between 3 and 12 of every 25 bots.
-    private const int BaseActingBotsMin = 3;
-    private const int BaseActingBotsMax = 12;
-
     // The tape tag player orders carry instead of a bot id — anonymous on the shared feed.
     private const string PlayerParticipantTag = "player";
 
@@ -50,22 +40,6 @@ public sealed class MarketSimulation
     private const string ReasonPositionClosed = "The position was closed before the trigger fired.";
     private const string ReasonPositionShrank = "The position was smaller than the order when the trigger fired.";
     private const string ReasonCancelledByUser = "Cancelled by user.";
-
-    // --- Population mix (the game-design lever): tag, base head-count, and factory per
-    // archetype. Actual head-count = base x PopulationScale. ---
-    private static readonly (string Tag, int BaseCount, Func<IRandomSource, ITradingStrategy> CreateStrategy)[] s_DefaultBotMix =
-    [
-        ("mm", 5, stream => new MarketMakerStrategy(stream)),
-        ("mom", 4, stream => new MomentumStrategy(stream)),
-        ("rev", 3, stream => new MeanReversionStrategy(stream)),
-        ("val", 3, stream => new ValueAnchorStrategy(stream)),
-        ("herd", 2, stream => new HerdStrategy(stream)),
-        ("lev", 2, stream => new LeveragedLongStrategy(stream)),
-        ("short", 2, stream => new ShortSellerStrategy(stream)),
-        ("news", 2, stream => new NewsOverreactorStrategy(stream)),
-        ("whale", 1, stream => new WhaleStrategy(stream)),
-        ("noise", 1, stream => new RandomStrategy(stream)),
-    ];
 
     // --- Guardrails ---
 
@@ -87,6 +61,7 @@ public sealed class MarketSimulation
     private const int ImbalanceWindowTicks = 8;
 
     private readonly OrderBook OrderBook = new();
+    private readonly BotMix BotMix;
     private readonly List<TradingBot> TradingBots;
     private readonly IRandomSource OrchestrationStream;
     private readonly IRandomSource AnchorDriftStream;
@@ -119,7 +94,7 @@ public sealed class MarketSimulation
 
     #region - - - Constructors - - -
 
-    public MarketSimulation(SimulationSeed scenarioSeed, string symbol, string sector, decimal openingPrice, DateTime simulationStartTime)
+    public MarketSimulation(SimulationSeed scenarioSeed, BotMix botMix, string symbol, string sector, decimal openingPrice, DateTime simulationStartTime)
     {
         this.Symbol = symbol;
         this.Sector = sector;
@@ -129,20 +104,11 @@ public sealed class MarketSimulation
         this.OrchestrationStream = scenarioSeed.CreateStream("instrument-orchestration", symbol);
         this.AnchorDriftStream = scenarioSeed.CreateStream("anchor-drift", symbol);
 
-        // Build the population from the mix table, scaled by PopulationScale. The stream index
-        // runs across the whole population in mix order, so bot streams stay stable per
-        // (symbol, index).
-        this.TradingBots = new List<TradingBot>();
-        var _BotStreamIndex = 0;
-        foreach (var (_ArchetypeTag, _BaseCount, _CreateStrategy) in s_DefaultBotMix)
-        {
-            var _HeadCount = _BaseCount * PopulationScale;
-            for (var _MemberIndex = 0; _MemberIndex < _HeadCount; _MemberIndex++)
-            {
-                var _BotStream = scenarioSeed.CreateStream("bot", symbol, _BotStreamIndex++);
-                this.TradingBots.Add(new TradingBot($"{symbol}-{_ArchetypeTag}-{_MemberIndex:D3}", _CreateStrategy(_BotStream)));
-            }
-        }
+        // The population recipe (archetype table, head-counts, id/stream assignment) is the
+        // mix's concern — see BotMix. The mix is part of the scenario: a different mix is a
+        // different market.
+        this.BotMix = botMix;
+        this.TradingBots = botMix.BuildPopulation(scenarioSeed, symbol);
 
         this.SeedLiquidity(scenarioSeed.CreateStream("seed-liquidity", symbol), openingPrice, simulationStartTime);
     }
@@ -222,7 +188,7 @@ public sealed class MarketSimulation
         var _VisibleBidDepth = SumDepth(this.OrderBook.TopBids(BookDepth));
         var _VisibleAskDepth = SumDepth(this.OrderBook.TopAsks(BookDepth));
 
-        var _ActingBotCount = this.OrchestrationStream.NextInt(BaseActingBotsMin * PopulationScale, BaseActingBotsMax * PopulationScale);
+        var _ActingBotCount = this.OrchestrationStream.NextInt(this.BotMix.ActingBotsMin, this.BotMix.ActingBotsMax);
         for (var _ActingBotIndex = 0; _ActingBotIndex < _ActingBotCount; _ActingBotIndex++)
         {
             var _ActingBot = this.TradingBots[this.OrchestrationStream.NextInt(0, this.TradingBots.Count)];

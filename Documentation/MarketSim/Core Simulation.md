@@ -85,8 +85,11 @@ the same market slice; sessions end on the budget, never wall-clock.
 ## 5. Participants
 
 **Bots** — 250 per instrument from 10 archetypes (market-makers, momentum, mean-reversion,
-value-anchor, herd, leveraged-long, short-seller, news-overreactor, whale, noise — mix table
-in `MarketSimulation`, behaviour in the [[Trading bot architecture.canvas|bot canvas]]).
+value-anchor, herd, leveraged-long, short-seller, news-overreactor, whale, noise — behaviour
+in the [[Trading bot architecture.canvas|bot canvas]]). The population recipe is the
+confined `BotMix` class (`BotMix.Default` today; a custom mix can be handed to the market
+via `SessionMarketConfig`, the seam for per-definition populations). The mix is part of the
+scenario — a different mix is a verifiably different market, pinned by a determinism test.
 Each bot owns a seeded random stream keyed by (symbol, index) — adding a consumer never
 perturbs another stream.
 

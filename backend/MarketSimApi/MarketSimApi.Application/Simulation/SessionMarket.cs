@@ -100,6 +100,10 @@ public sealed class SessionMarket
         // and a SELECT stream (rolled only when a spawn succeeds, to pick which catalogue
         // template plays). They are separate, per-symbol streams so one ticker's shock timing
         // never disturbs another's draws.
+        // The population recipe for every book in this session — per-definition mixes plug
+        // in here once SessionDefinition carries one.
+        var _BotMix = config.BotMix ?? BotMix.Default;
+
         var _Instruments = new List<MarketSimulation>(s_Universe.Length);
         var _ShockRolls = new List<(MarketSimulation, IRandomSource, IRandomSource)>(s_Universe.Length);
         foreach (var (_Symbol, _Sector) in s_Universe)
@@ -108,7 +112,7 @@ public sealed class SessionMarket
             var _OpeningPrice = Math.Round(
                 (decimal)(MinOpeningPrice + _OpeningPriceStream.NextDouble() * (MaxOpeningPrice - MinOpeningPrice)), 2);
 
-            var _Instrument = new MarketSimulation(config.ScenarioSeed, _Symbol, _Sector, _OpeningPrice, config.SimulationStartTime);
+            var _Instrument = new MarketSimulation(config.ScenarioSeed, _BotMix, _Symbol, _Sector, _OpeningPrice, config.SimulationStartTime);
             _Instruments.Add(_Instrument);
             _ShockRolls.Add((
                 _Instrument,

@@ -1,5 +1,6 @@
 using MarketSimApi.Application.Simulation;
 using MarketSimApi.Application.Simulation.Determinism;
+using MarketSimApi.Application.Simulation.Strategies;
 using MarketSimApi.Infrastructure.Persistence;
 using Xunit;
 
@@ -61,14 +62,36 @@ public class DeterminismTests
             RunBaseline(SeedData.PortfolioMasterSeed, simSpanSeconds: 23400.0, tickCount: 600));
     }
 
+    // The bot mix is part of the scenario: the same seed under a different population recipe
+    // is a verifiably different market (and reproducibly so) — the property that lets
+    // SessionDefinition grow a per-game-type mix without silently corrupting pinned digests.
+    [Fact]
+    public void ADifferentBotMix_IsADifferentScenario_AndStillDeterministic()
+    {
+        var _ThinMix = new BotMix(
+            populationScale: 2,
+            archetypes:
+            [
+                new BotArchetype("mm", 5, stream => new MarketMakerStrategy(stream)),
+                new BotArchetype("noise", 5, stream => new RandomStrategy(stream)),
+            ]);
+
+        var _DefaultRun = RunBaseline(seed: 12345, simSpanSeconds: 1.0, tickCount: 300);
+        var _ThinFirstRun = RunBaseline(seed: 12345, simSpanSeconds: 1.0, tickCount: 300, _ThinMix);
+        var _ThinSecondRun = RunBaseline(seed: 12345, simSpanSeconds: 1.0, tickCount: 300, _ThinMix);
+
+        Assert.NotEqual(_DefaultRun, _ThinFirstRun);
+        Assert.Equal(_ThinFirstRun, _ThinSecondRun);
+    }
+
     // Runs a headless baseline (opening snapshot + tickCount steps, no user interference) exactly
     // the way the hub runs a seeded challenge, and returns its digest.
-    private static string RunBaseline(long seed, double simSpanSeconds, int tickCount)
+    private static string RunBaseline(long seed, double simSpanSeconds, int tickCount, BotMix? botMix = null)
     {
         var _Catalogue = LoadOrderedCatalogue();
         var _ScenarioSeed = new SimulationSeed(unchecked((ulong)seed), ShockCatalogueHasher.Hash(_Catalogue));
         var _Market = new SessionMarket(
-            new SessionMarketConfig(_ScenarioSeed, SeedData.ChallengeSimStartTime, TimeSpan.FromSeconds(simSpanSeconds)),
+            new SessionMarketConfig(_ScenarioSeed, SeedData.ChallengeSimStartTime, TimeSpan.FromSeconds(simSpanSeconds), botMix),
             _Catalogue);
 
         var _Digest = new TickDigest();
