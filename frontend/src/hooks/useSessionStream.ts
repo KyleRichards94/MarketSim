@@ -3,10 +3,14 @@ import * as signalR from "@microsoft/signalr";
 import type {SessionLoadProgress, SessionTick, SessionWarmup} from "@/types/Sessions/MarketTick.ts";
 import type {PortfolioView} from "@/types/Sessions/Portfolio.ts";
 import type {PlaceOrderRequest, PlayerOrderView} from "@/types/Sessions/Orders.ts";
+import type {NewsFeedItem} from "@/types/Sessions/NewsFeed.ts";
 import {SessionHistoryCache} from "@/lib/market/PriceHistoryCache.ts";
 
 // How many recent equity marks the client keeps for the sidebar's equity sparkline.
 const EQUITY_SERIES_LENGTH = 240;
+
+// How many articles the news wire retains (oldest fall off the back).
+const NEWS_WIRE_LENGTH = 60;
 
 // Connects to the session hub and exposes the session's lifecycle: load progress while the
 // server fast-tracks the pre-game warm-up, the warm-up payload that pre-seeds the history
@@ -36,6 +40,10 @@ export interface SessionStreamState {
     // The caller's orders in this session, newest placement first — every "OrderUpdate"
     // replaces that order's entry, so each order appears once at its latest state.
     orders: PlayerOrderView[];
+    // The session's news wire, newest article first: each shock is captured ONCE as it breaks
+    // on the stream. Late joiners only see stories still in force when they arrived — the
+    // server does not replay expired news.
+    news: NewsFeedItem[];
     // Set the session's wall-clock pacing in ms between ticks (server clamps; locked game-types reject).
     setTickRate: (milliseconds: number) => void;
     // Place an order into the session's live market (same book as the bots). Resolves to the
@@ -52,8 +60,12 @@ export function useSessionStream(sessionId: string | null): SessionStreamState {
     const [warmup, setWarmup] = useState<SessionWarmup | null>(null);
     const [portfolio, setPortfolio] = useState<PortfolioView | null>(null);
     const [orders, setOrders] = useState<PlayerOrderView[]>([]);
+    const [news, setNews] = useState<NewsFeedItem[]>([]);
     const equitySeriesRef = useRef<number[]>([]);
     const ordersByIdRef = useRef<Map<string, PlayerOrderView>>(new Map());
+    // The headline currently in force per symbol — the edge detector that turns the frame's
+    // activeShock snapshots into one wire entry per story.
+    const runningHeadlinesRef = useRef<Map<string, string>>(new Map());
     const connectionRef = useRef<signalR.HubConnection | null>(null);
 
     useEffect(() => {
@@ -67,8 +79,10 @@ export function useSessionStream(sessionId: string | null): SessionStreamState {
         setWarmup(null);
         setPortfolio(null);
         setOrders([]);
+        setNews([]);
         equitySeriesRef.current = [];
         ordersByIdRef.current = new Map();
+        runningHeadlinesRef.current = new Map();
 
         // The ordering gate: flips when the warm-up seeds the cache; frames before it are dropped.
         let _WarmupSeeded = false;
@@ -95,6 +109,34 @@ export function useSessionStream(sessionId: string | null): SessionStreamState {
         _Connection.on("SessionTick", (frame: SessionTick) => {
             if (!_WarmupSeeded) return;
             _Cache.appendFrame(frame);
+
+            // Break fresh stories onto the wire: an instrument whose shock headline differs
+            // from the one we recorded is a new article; a cleared shock re-arms the detector
+            // so the same template can break again later in the session.
+            const _FreshStories: NewsFeedItem[] = [];
+            for (const _Instrument of frame.instruments) {
+                if (!_Instrument.activeShock) {
+                    runningHeadlinesRef.current.delete(_Instrument.symbol);
+                    continue;
+                }
+                if (runningHeadlinesRef.current.get(_Instrument.symbol) === _Instrument.activeShock.headline)
+                    continue;
+
+                runningHeadlinesRef.current.set(_Instrument.symbol, _Instrument.activeShock.headline);
+                _FreshStories.push({
+                    id: `${_Instrument.symbol}:${frame.simTime}`,
+                    symbol: _Instrument.symbol,
+                    sector: _Instrument.sector,
+                    brokeAtSimTime: frame.simTime,
+                    headline: _Instrument.activeShock.headline,
+                    details: _Instrument.activeShock.details,
+                    forecasts: _Instrument.activeShock.forecasts,
+                    expertOpinions: _Instrument.activeShock.expertOpinions,
+                });
+            }
+            if (_FreshStories.length > 0)
+                setNews(wire => [..._FreshStories, ...wire].slice(0, NEWS_WIRE_LENGTH));
+
             setTick(frame);
         });
 
@@ -139,7 +181,7 @@ export function useSessionStream(sessionId: string | null): SessionStreamState {
 
     return {
         tick, history, loadProgress, warmup, portfolio,
-        equitySeries: equitySeriesRef.current, orders,
+        equitySeries: equitySeriesRef.current, orders, news,
         setTickRate, placeOrder, cancelOrder,
     };
 }

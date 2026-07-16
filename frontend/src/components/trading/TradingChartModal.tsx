@@ -4,7 +4,6 @@ import type {PlaceOrderRequest, PlayerOrderView} from "@/types/Sessions/Orders.t
 import type {ChartSeries, SessionHistoryCache} from "@/lib/market/PriceHistoryCache.ts";
 import {TIMEFRAMES, type TimeframeId} from "@/lib/market/Timeframes.ts";
 import {PillGroup} from "@/components/ui/PillGroup.tsx";
-import {ShockBadge} from "@/components/ui/ShockBadge.tsx";
 import {CandlestickChart} from "@/components/ui/CandlestickChart.tsx";
 import {Sparkline} from "@/components/ui/Sparkline.tsx";
 import {CHART_MODE_OPTIONS, type ChartMode} from "@/components/trading/ChartMode.ts";
@@ -109,9 +108,6 @@ function ModalHeader({instrument, series, onClose}: {
                 <span className={`ml-change fs-6 ${isUp ? "up" : "down"}`}>
                     {isUp ? "▲" : "▼"} {Math.abs(changePct).toFixed(2)}%
                 </span>
-            )}
-            {instrument.activeShock && (
-                <div className="ml-modal-shock"><ShockBadge shock={instrument.activeShock}/></div>
             )}
             <button className="ml-modal-close ms-auto" aria-label="Close" onClick={onClose}>×</button>
         </div>

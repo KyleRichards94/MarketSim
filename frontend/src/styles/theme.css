@@ -205,19 +205,98 @@
 .ml-quote-row .bid { color: var(--ml-up); }
 .ml-quote-row .ask { color: var(--ml-down); }
 
-/* --- Shock badges ------------------------------------------------------------------ */
+/* --- Game clock (year count + rotary season dial) ----------------------------------- */
 
-.ml-shock-badge {
-    border: 1.5px dashed;
-    border-radius: 10px;
-    padding: 5px 10px;
-    font-size: 0.8rem;
-    margin-top: 8px;
+.ml-game-clock {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--ml-surface);
+    border: 1px solid var(--ml-border);
+    border-radius: var(--ml-radius);
+    box-shadow: var(--ml-shadow);
+    padding: 4px 14px 4px 6px;
 }
 
-.ml-shock-badge.up { border-color: var(--ml-pearl-aqua); color: var(--ml-dark-cyan); }
-.ml-shock-badge.down { border-color: var(--ml-raspberry); color: var(--ml-raspberry); }
-.ml-shock-badge .shock-meta { color: var(--ml-text-muted); font-size: 0.68rem; }
+.ml-season-dial { width: 52px; height: 52px; }
+
+.ml-game-clock-readout { display: inline-flex; flex-direction: column; line-height: 1.15; }
+
+.ml-game-year {
+    font-family: var(--ml-brand-font);
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: var(--ml-text);
+}
+
+.ml-game-day {
+    font-size: 0.72rem;
+    color: var(--ml-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* --- Market Wire (the aggregated news feed under the grid) -------------------------- */
+
+.ml-news-panel {
+    background: var(--ml-surface);
+    border: 1px solid var(--ml-border);
+    border-radius: var(--ml-radius);
+    box-shadow: var(--ml-shadow);
+    padding: 14px 16px;
+    margin-top: 4px;
+}
+
+.ml-news-scroll { max-height: 340px; overflow-y: auto; }
+
+.ml-news-article {
+    padding: 10px 0;
+    border-bottom: 1px dashed var(--ml-border);
+}
+
+.ml-news-article:last-child { border-bottom: none; padding-bottom: 2px; }
+
+.ml-news-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 0.72rem;
+    color: var(--ml-text-muted);
+}
+
+.ml-news-stamp { font-family: var(--ml-mono); font-variant-numeric: tabular-nums; }
+
+.ml-news-ticker {
+    font-weight: 700;
+    color: var(--ml-text);
+    background: var(--ml-accent-soft);
+    border-radius: var(--ml-radius-pill);
+    padding: 0 8px;
+}
+
+.ml-news-sector { text-transform: uppercase; letter-spacing: 0.06em; }
+
+.ml-news-headline {
+    font-family: var(--ml-brand-font);
+    font-weight: 700;
+    font-size: 0.98rem;
+    color: var(--ml-text);
+    margin-top: 2px;
+}
+
+.ml-news-body {
+    font-size: 0.84rem;
+    color: var(--ml-text);
+    margin: 2px 0 0;
+    max-width: 78ch;
+}
+
+.ml-news-aside {
+    font-size: 0.78rem;
+    font-style: italic;
+    color: var(--ml-text-muted);
+    margin: 2px 0 0;
+    max-width: 78ch;
+}
 
 /* --- Trading modal ------------------------------------------------------------------ */
 
@@ -256,9 +335,6 @@
 }
 
 .ml-modal-close:hover { color: var(--ml-text); }
-
-.ml-modal-shock { max-width: 340px; }
-.ml-modal-shock .ml-shock-badge { margin-top: 0; }
 
 /* --- Order book ---------------------------------------------------------------------- */
 

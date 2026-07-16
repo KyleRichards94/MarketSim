@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using MarketSimApi.Application.Abstractions;
 using MarketSimApi.Application.Common;
+using MarketSimApi.Application.Simulation;
 using MarketSimApi.Domain.Entities;
 using MediatR;
 
@@ -54,8 +55,9 @@ public sealed class StartSessionInteractor(
 
             // The time model: the horizon (sim span per tick) is the definition's design choice;
             // the pacing (tick rate) is either locked or just the opening value the user may move.
-            SimSpanPerTickSeconds = _Definition?.SimSpanPerTickSeconds is > 0 ? _Definition.SimSpanPerTickSeconds : 1.0,
-            TickRateMs = _Definition?.TickRateMs is > 0 ? _Definition.TickRateMs : 500,
+            // Ad-hoc free play takes the GamePace recipe (a day per tick, a year per real minute).
+            SimSpanPerTickSeconds = _Definition?.SimSpanPerTickSeconds is > 0 ? _Definition.SimSpanPerTickSeconds : GamePace.SimSpanPerTickSeconds,
+            TickRateMs = _Definition?.TickRateMs is > 0 ? _Definition.TickRateMs : GamePace.DefaultTickRateMs,
             TickRateLocked = _Definition?.TickRatePolicy == TickRatePolicy.Locked,
             TickBudget = _Definition?.DurationPolicy == DurationPolicy.TickBudget ? _Definition.TickBudget : null,
 

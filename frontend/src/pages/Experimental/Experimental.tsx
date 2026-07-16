@@ -5,11 +5,12 @@ import {JoinSession} from "@/lib/api/Sessions/JoinSession.ts";
 import {Sparkline} from "@/components/ui/Sparkline.tsx";
 import {CandlestickChart} from "@/components/ui/CandlestickChart.tsx";
 import {PillGroup} from "@/components/ui/PillGroup.tsx";
-import {ShockBadge} from "@/components/ui/ShockBadge.tsx";
+import {GameClock} from "@/components/ui/GameClock.tsx";
 import {SessionLoadingPanel} from "@/components/ui/SessionLoadingPanel.tsx";
 import {CHART_MODE_OPTIONS, type ChartMode} from "@/components/trading/ChartMode.ts";
 import {TradingChartModal} from "@/components/trading/TradingChartModal.tsx";
 import {PortfolioSidebar} from "@/components/trading/PortfolioSidebar.tsx";
+import {NewsFeedPanel} from "@/components/trading/NewsFeedPanel.tsx";
 import type {SessionHistoryCache} from "@/lib/market/PriceHistoryCache.ts";
 import type {MarketTick, SessionTick} from "@/types/Sessions/MarketTick.ts";
 
@@ -33,7 +34,7 @@ export function Experimental() {
     const [, setErrors] = useState<string[]>([]);
     const [chartMode, setChartMode] = useState<ChartMode>("line");
     const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
-    const {tick, history, loadProgress, warmup, portfolio, equitySeries, orders, setTickRate, placeOrder, cancelOrder} = useSessionStream(activeSessionId);
+    const {tick, history, loadProgress, warmup, portfolio, equitySeries, orders, news, setTickRate, placeOrder, cancelOrder} = useSessionStream(activeSessionId);
 
     async function HandleStartSession() {
         const _Result = await StartSession();
@@ -84,10 +85,8 @@ export function Experimental() {
                         <TickRateControl tick={tick} setTickRate={setTickRate}/>
                         <PillGroup options={CHART_MODE_OPTIONS} value={chartMode}
                                    onChange={setChartMode} ariaLabel="Chart style"/>
-                        <span className="ml-chip font-monospace">
-                            <span className="ml-live-dot"/>
-                            {new Date(tick.simTime).toLocaleString()}
-                        </span>
+                        {/* The game clock: years and seasons wheeling past, not a timestamp. */}
+                        {warmup && <GameClock simOpenTime={warmup.simOpenTime} simTime={tick.simTime}/>}
                     </div>
                     <div className="d-flex gap-3 align-items-start">
                         <div className="flex-grow-1" style={{minWidth: 0}}>
@@ -106,6 +105,8 @@ export function Experimental() {
                         {portfolio && <PortfolioSidebar portfolio={portfolio} equitySeries={equitySeries}
                                                         orders={orders} cancelOrder={cancelOrder}/>}
                     </div>
+                    {/* All news lives on the wire below the grid — the cards stay indicator-free. */}
+                    {warmup && <NewsFeedPanel news={news} simOpenTime={warmup.simOpenTime}/>}
                 </>)
                 : activeSessionId && (loadProgress
                     ? <SessionLoadingPanel progress={loadProgress}/>
@@ -171,8 +172,8 @@ function SectorGrid({instruments, history, chartMode, onSelect}: {
 }
 
 // One instrument, per the mockup card: symbol + % change up top, the movement chart, the big
-// price, a muted quote/volume row, and the shock badge when news is in force. Clicking opens
-// the full trading view.
+// price, and a muted quote/volume row. News never appears here — it breaks on the Market Wire
+// below the grid, unattributed to price direction. Clicking opens the full trading view.
 function InstrumentCard({inst, history, chartMode, onSelect}: {
     inst: MarketTick;
     history: SessionHistoryCache;
@@ -214,7 +215,6 @@ function InstrumentCard({inst, history, chartMode, onSelect}: {
                 <span className="ask">{bestAsk?.toFixed(2) ?? "—"}</span>
             </div>
             <div className="ml-quote-row"><span>vol/tick: {tickVolume.toLocaleString()}</span></div>
-            {inst.activeShock && <ShockBadge shock={inst.activeShock}/>}
         </div>
     );
 }
