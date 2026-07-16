@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Style Guide.md",
+                "file": "Portfolios & Snapshots.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Style Guide"
+              "title": "Portfolios & Snapshots"
             }
           },
           {
@@ -202,34 +202,40 @@
   },
   "active": "f0731c1fc831ee51",
   "lastOpenFiles": [
-    "Tickets - User CRUD.canvas",
-    "Trading Chart & Price History.md.tmp.44192.22e7a24960e8",
-    "Trading Chart & Price History.md.tmp.44192.18c38e470907",
-    "Trading Chart & Price History.md.tmp.44192.1ead1563091a",
+    "Core Simulation.md",
+    "Extend user functionality.md",
     "Trading Chart & Price History.md",
+    "Feasibility Report.md.tmp.47720.2bb4f1830c8c",
+    "MarketLab Manifesto.md.tmp.47720.1181c97e976f",
+    "Project Status.md.tmp.47720.1d59954e260f",
+    "Trading Chart & Price History.md.tmp.47720.d795939c3f4c",
+    "Scoring Policy & Leaderboards.md.tmp.47720.9488ae20be5f",
+    "Scoring Policy & Leaderboards.md.tmp.47720.67eb6d04b5b3",
+    "Scoring Policy & Leaderboards.md.tmp.47720.8f7e163a0b7a",
+    "Tick Rate & Streaming.md.tmp.47720.e0d02ec6f68b",
+    "Session Types & Bot Seeding.md.tmp.47720.a81b12343300",
+    "Session Types & Bot Seeding.md.tmp.47720.ccc0f4f49e83",
+    "Portfolios & Replay.md",
+    "Portfolios & Snapshots.md",
+    "Order Placement & Trading.md",
+    "Style Guide.md",
+    "Tickets - User CRUD.canvas",
     "Tick Rate & Streaming.md",
     "Session Types & Bot Seeding.md",
     "Scoring Policy & Leaderboards.md",
     "Project Status.md",
-    "Style Guide.md",
     "Mockups.canvas",
     "Migration Script.md",
     "Pasted image 20260707221423.png",
     "MarketLab Manifesto.md",
     "Architecture - Skeleton Core.canvas",
-    "Extend user functionality.md",
     "Feasibility Report.md",
-    "Style Guide.md.tmp.43612.07b678e108d8",
     "Trading bot architecture.canvas",
     "Untitled.canvas",
     "Pasted image 20260707221457.png",
     "Pasted image 20260707221444.png",
     "Pasted image 20260707221434.png",
     "Pasted image 20260702182656.png",
-    "Trading bot architecture.canvas.tmp.42080.4823f20e06a2",
-    "Welcome.md",
-    "MarketLab Manifesto.md.tmp.29736.4da59c69e04e",
-    "Tickets - User CRUD.canvas.tmp.20208.f93214fbcfb0",
-    "Architecture - Skeleton Core.canvas.tmp.34096.805fe3180c39"
+    "Welcome.md"
   ]
 }
