@@ -1,12 +1,9 @@
 import type {ReactNode} from "react";
 
-export function InvalidFeedback(props: {children: ReactNode}) {
-
+export function InvalidFeedback({children}: {children: ReactNode}) {
     return (
-        <>
-            <li className="small invalid-feedback">
-                {props.children}
-            </li>
-        </>
-    )
+        <div className="invalid-feedback">
+            {children}
+        </div>
+    );
 }

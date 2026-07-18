@@ -1,4 +1,4 @@
-import {useEffect, useState} from "react";
+import {useEffect, useRef, useState} from "react";
 import type {MarketTick} from "@/types/Sessions/MarketTick.ts";
 import type {PlaceOrderRequest, PlayerOrderView} from "@/types/Sessions/Orders.ts";
 import type {ChartSeries, SessionHistoryCache} from "@/lib/market/PriceHistoryCache.ts";
@@ -32,15 +32,46 @@ interface TradingChartModalProps {
 export function TradingChartModal({instrument, history, canTrade, orders, placeOrder, cancelOrder, onClose}: TradingChartModalProps) {
     const [timeframeId, setTimeframeId] = useState<TimeframeId>("15m");
     const [chartMode, setChartMode] = useState<ChartMode>("candles");
+    const modalRef = useRef<HTMLDivElement>(null);
+    const closeButtonRef = useRef<HTMLButtonElement>(null);
 
-    // Escape closes, like any well-behaved modal.
     useEffect(() => {
-        function HandleKeyDown(event: KeyboardEvent) {
-            if (event.key === "Escape") onClose();
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        closeButtonRef.current?.focus();
+
+        function handleKeyDown(event: KeyboardEvent) {
+            if (event.key === "Escape") {
+                onClose();
+                return;
+            }
+
+            if (event.key !== "Tab" || !modalRef.current) return;
+
+            const focusables = [...modalRef.current.querySelectorAll<HTMLElement>(
+                'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+            )].filter((element) => !element.hasAttribute("disabled"));
+
+            if (focusables.length === 0) return;
+
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            const active = document.activeElement as HTMLElement | null;
+
+            if (event.shiftKey && active === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && active === last) {
+                event.preventDefault();
+                first.focus();
+            }
         }
 
-        window.addEventListener("keydown", HandleKeyDown);
-        return () => window.removeEventListener("keydown", HandleKeyDown);
+        window.addEventListener("keydown", handleKeyDown);
+        return () => {
+            document.body.style.overflow = previousOverflow;
+            window.removeEventListener("keydown", handleKeyDown);
+        };
     }, [onClose]);
 
     const timeframe = TIMEFRAMES.find(option => option.id === timeframeId) ?? TIMEFRAMES[0];
@@ -51,10 +82,10 @@ export function TradingChartModal({instrument, history, canTrade, orders, placeO
 
     return (
         <div className="ml-modal-backdrop" onClick={onClose}>
-            <div className="ml-modal" role="dialog" aria-modal="true"
-                 aria-label={`${instrument.symbol} trading view`}
+            <div ref={modalRef} className="ml-modal" role="dialog" aria-modal="true"
+                 aria-labelledby="trading-modal-title"
                  onClick={(e) => e.stopPropagation()}>
-                <ModalHeader instrument={instrument} series={series} onClose={onClose}/>
+                <ModalHeader instrument={instrument} series={series} onClose={onClose} closeButtonRef={closeButtonRef}/>
 
                 <div className="row g-3 mt-1">
                     <div className="col-lg-8">
@@ -86,10 +117,11 @@ export function TradingChartModal({instrument, history, canTrade, orders, placeO
 
 // Symbol, sector, live price and the move over the visible window — the same story the chart
 // below tells — plus the shock badge when news is in force.
-function ModalHeader({instrument, series, onClose}: {
+function ModalHeader({instrument, series, onClose, closeButtonRef}: {
     instrument: MarketTick;
     series: ChartSeries;
     onClose: () => void;
+    closeButtonRef: React.RefObject<HTMLButtonElement | null>;
 }) {
     const windowOpen = series.buckets[0]?.open;
     const changePct = windowOpen ? ((instrument.lastPrice - windowOpen) / windowOpen) * 100 : null;
@@ -98,7 +130,7 @@ function ModalHeader({instrument, series, onClose}: {
     return (
         <div className="d-flex align-items-start gap-3 flex-wrap">
             <div>
-                <span className="ml-symbol fs-4">{instrument.symbol}</span>
+                <span id="trading-modal-title" className="ml-symbol fs-4">{instrument.symbol}</span>
                 <span className="ml-hint ms-2">{instrument.sector}</span>
             </div>
             <div className="ml-price fs-4">
@@ -109,7 +141,7 @@ function ModalHeader({instrument, series, onClose}: {
                     {isUp ? "▲" : "▼"} {Math.abs(changePct).toFixed(2)}%
                 </span>
             )}
-            <button className="ml-modal-close ms-auto" aria-label="Close" onClick={onClose}>×</button>
+            <button ref={closeButtonRef} type="button" className="ml-modal-close ms-auto" aria-label="Close" onClick={onClose}>×</button>
         </div>
     );
 }

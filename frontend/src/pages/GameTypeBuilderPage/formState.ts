@@ -1,0 +1,60 @@
+import type {
+    DurationPolicy,
+    NewsMode,
+    SeedPolicy,
+    SessionDefinitionDetail,
+    TickRatePolicy,
+} from "@/types/GameTypes/SessionDefinition.ts";
+
+export type FormState = {
+    name: string;
+    description: string;
+    seedPolicy: SeedPolicy;
+    fixedSeed: string;
+    simSpanPerTickSeconds: number;
+    tickRatePolicy: TickRatePolicy;
+    tickRateMs: number;
+    durationPolicy: DurationPolicy;
+    tickBudget: string;
+    simStartTime: string;
+    universeSymbols: string[];
+    newsMode: NewsMode;
+    newsSpawnIntervalTicks: string;
+};
+
+// The empty draft a fresh builder opens on. Defaults mirror the "Free Play" shape — a random,
+// unbounded, user-paced sandbox — which the admin then shapes into a challenge.
+export const BLANK_FORM: FormState = {
+    name: "",
+    description: "",
+    seedPolicy: "RandomPerRun",
+    fixedSeed: "",
+    simSpanPerTickSeconds: 1,
+    tickRatePolicy: "UserControlled",
+    tickRateMs: 500,
+    durationPolicy: "Unbounded",
+    tickBudget: "",
+    simStartTime: "",
+    universeSymbols: [],
+    newsMode: "OpenRandom",
+    newsSpawnIntervalTicks: "",
+};
+
+export function detailToFormState(definition: SessionDefinitionDetail): FormState {
+    return {
+        name: definition.name,
+        description: definition.description,
+        seedPolicy: definition.seedPolicy,
+        fixedSeed: definition.fixedSeed?.toString() ?? "",
+        simSpanPerTickSeconds: definition.simSpanPerTickSeconds,
+        tickRatePolicy: definition.tickRatePolicy,
+        tickRateMs: definition.tickRateMs,
+        durationPolicy: definition.durationPolicy,
+        tickBudget: definition.tickBudget?.toString() ?? "",
+        // <input type="datetime-local"> wants exactly "YYYY-MM-DDTHH:mm".
+        simStartTime: definition.simStartTime?.slice(0, 16) ?? "",
+        universeSymbols: definition.universeSymbols,
+        newsMode: definition.newsMode,
+        newsSpawnIntervalTicks: definition.newsSpawnIntervalTicks?.toString() ?? "",
+    };
+}

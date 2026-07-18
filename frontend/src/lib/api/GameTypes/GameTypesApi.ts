@@ -1,8 +1,8 @@
-import {type ApiResult, MarketSimApiFetch} from "@/lib/api/MarketSimApiAccess.ts";
-import {MarketSimBaseUri} from "@/lib/utils/UriBuilder.ts";
-import type {GetDefinitionsResponse, SessionDefinitionDetail} from "@/types/GameTypes/SessionDefinition.ts";
-import type {UpsertSessionDefinitionRequest} from "@/types/GameTypes/UpsertSessionDefinitionRequest.ts";
-import type {ScenarioFingerprint} from "@/types/GameTypes/ScenarioFingerprint.ts";
+import { type ApiResult, MarketSimApiFetch } from "@/lib/api/MarketSimApiAccess.ts";
+import { MarketSimBaseUri } from "@/lib/utils/UriBuilder.ts";
+import type { GetDefinitionsResponse, SessionDefinitionDetail } from "@/types/GameTypes/SessionDefinition.ts";
+import type { UpsertSessionDefinitionRequest } from "@/types/GameTypes/UpsertSessionDefinitionRequest.ts";
+import type { ScenarioFingerprint } from "@/types/GameTypes/ScenarioFingerprint.ts";
 
 // The game-type catalogue is read from the public sessions endpoint (players list game-types to
 // play); the write/publish surface is the admin-gated sessiondefinitions controller.
@@ -53,7 +53,7 @@ export async function UploadBackplate(id: string, file: File): Promise<ApiResult
     if (!response.ok) {
         return { ok: false, error: await response.json() };
     }
-    return { ok: true, data: await response.json() as string };
+    return { ok: true, data: await response.text() };
 }
 
 export function ClearBackplate(id: string): Promise<ApiResult<void>> {

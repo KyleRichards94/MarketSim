@@ -1,42 +1,48 @@
 
-// title bar component
 import './TitleBar.css'
 import {Button} from "react-bootstrap";
+import {Link, useNavigate} from "react-router-dom";
 import {useServerConnection} from "@/hooks/useServerConnection.ts";
 import { useAuth } from "@/components/layout/Auth/AuthProvider.tsx";
 import { Authorized } from "@/components/layout/Auth/Authorized.tsx";
 
 export function TitleBar(){
-    const _ServerConnection = useServerConnection();
+    const serverConnection = useServerConnection();
+    const {status, logout} = useAuth();
+    const navigate = useNavigate();
+
+    function handleLogout() {
+        logout();
+        navigate("/");
+    }
 
     return (
-        <>
-            <div className="title-bar ml-topbar">
-                <span className="title-bar-left d-flex align-items-center gap-2">
+        <div className="title-bar ml-topbar">
+            <span className="title-bar-left d-flex align-items-center gap-2">
+                <Link to="/" className="text-decoration-none d-flex align-items-center gap-2">
                     <span className="ml-logo-mark">M</span>
                     <span className="ml-brand">MarketLab</span>
-                </span>
-                <span className="title-bar-center" />
-                <span className="title-bar-right d-flex align-items-center justify-content-end gap-3">
-                    <AccessTokenDebugBadge />
-                    <ServerConnectionPill status={_ServerConnection} />
-                    {/* Plain anchor, not a router Link: TitleBar renders outside the RouterProvider. */}
-                    <Authorized roles={["Admin"]}>
-                        <a href={"/admin/game-types"}>
-                            <Button className="ml-btn-outline" variant="light"> Game-types </Button>
-                        </a>
-                    </Authorized>
-                    <a href={"/login"}>
+                </Link>
+            </span>
+            <span className="title-bar-center" />
+            <span className="title-bar-right d-flex align-items-center justify-content-end gap-3">
+                {import.meta.env.DEV && <AccessTokenDebugBadge />}
+                <ServerConnectionPill status={serverConnection} />
+                <Authorized roles={["Admin"]}>
+                    <Link to="/admin/game-types">
+                        <Button className="ml-btn-outline" variant="light"> Game-types </Button>
+                    </Link>
+                </Authorized>
+                {status === "authed"
+                    ? <Button className="ml-btn-outline" variant="light" onClick={handleLogout}>Logout</Button>
+                    : <Link to="/login">
                         <Button className="ml-btn-outline" variant="light"> Login </Button>
-                    </a>
-                </span>
-            </div>
-        </>
+                      </Link>}
+            </span>
+        </div>
     )
 }
 
-//TODO remove server connection pill
-// The mockup's "Session live" style status pill: connection dot + label in a mint chip.
 export function ServerConnectionPill({ status }: { status: ReturnType<typeof useServerConnection> }){
     return (
         <span className="ml-chip" title={_ServerConnectionLabels[status]}>
@@ -45,15 +51,15 @@ export function ServerConnectionPill({ status }: { status: ReturnType<typeof use
         </span>
     )
 }
-//TODO hookup refresh token functionality
-export function AccessTokenDebugBadge(){
+
+function AccessTokenDebugBadge(){
     const {status, accessToken} = useAuth();
 
-    const _TokenPreview = accessToken ? `${accessToken.slice(0, 10)}...` : "none";
+    const tokenPreview = accessToken ? `${accessToken.slice(0, 10)}...` : "none";
 
     return (
         <span className="access-token-debug-badge" title={accessToken ?? "no access token"}>
-            [{status}] {_TokenPreview}
+            [{status}] {tokenPreview}
         </span>
     )
 }

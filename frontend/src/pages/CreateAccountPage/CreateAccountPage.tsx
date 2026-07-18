@@ -19,29 +19,27 @@ export function CreateAccountPage(){
 
     const [error, setError] = useState<ErrorResponse>();
 
-    async function HandleSubmit(e: React.FormEvent<HTMLFormElement>){
-        e.preventDefault();
+    async function HandleSubmit(e: React.FormEvent<HTMLFormElement>) {
+        if (!e.currentTarget.checkValidity()) return;
 
-        if(password != confirmPassword){
+        if (password !== confirmPassword) {
             setpasswordDoesNotMatch(true);
             return;
-        } else {
-            setpasswordDoesNotMatch(false);
         }
+        setpasswordDoesNotMatch(false);
 
-        const data:CreateUserRequest = {
+        const data: CreateUserRequest = {
             UserName: username,
             Email: email,
             Password: password,
-        }
+        };
 
-        const response:ApiResult<CreateUsersResponse> = await CreateUser(data);
+        const response: ApiResult<CreateUsersResponse> = await CreateUser(data);
 
-        if(!response.ok)
-        {
+        if (!response.ok) {
             setError(response.error);
         } else {
-            navigate("/"); // probably not the best UX..
+            navigate("/");
         }
     }
 
