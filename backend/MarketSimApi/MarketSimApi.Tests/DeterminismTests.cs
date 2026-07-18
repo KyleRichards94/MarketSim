@@ -84,14 +84,68 @@ public class DeterminismTests
         Assert.Equal(_ThinFirstRun, _ThinSecondRun);
     }
 
+    // The asset pool is a scenario input: the same seed over a different (or reordered) universe is
+    // a verifiably different market, and reproducibly so — the property the per-definition universe
+    // (Admin Gametype Builder) stands on. A null universe must reproduce the full-grid digests the
+    // pinned golden masters above already assert, so back-compat is covered by those.
+    [Fact]
+    public void ADifferentUniverse_IsADifferentScenario_AndStillDeterministic()
+    {
+        IReadOnlyList<TradingSymbol> _TechOnly = [TradingSymbol.Nova, TradingSymbol.Byte, TradingSymbol.Qbit];
+
+        var _FullGrid = RunBaseline(seed: 12345, simSpanSeconds: 1.0, tickCount: 300);
+        var _SubsetFirstRun = RunBaseline(seed: 12345, simSpanSeconds: 1.0, tickCount: 300, universe: _TechOnly);
+        var _SubsetSecondRun = RunBaseline(seed: 12345, simSpanSeconds: 1.0, tickCount: 300, universe: _TechOnly);
+
+        Assert.NotEqual(_FullGrid, _SubsetFirstRun);
+        Assert.Equal(_SubsetFirstRun, _SubsetSecondRun);
+    }
+
+    // Order is determinism-critical: the per-symbol streams are derived in universe order, so the
+    // same set in a different order is a different fingerprint (why the drag-drop board's order is
+    // locked into the digest at publish).
+    [Fact]
+    public void ReorderingTheUniverse_ChangesTheDigest()
+    {
+        IReadOnlyList<TradingSymbol> _Order1 = [TradingSymbol.Nova, TradingSymbol.Byte, TradingSymbol.Qbit];
+        IReadOnlyList<TradingSymbol> _Order2 = [TradingSymbol.Qbit, TradingSymbol.Byte, TradingSymbol.Nova];
+
+        var _FirstOrder = RunBaseline(seed: 12345, simSpanSeconds: 1.0, tickCount: 300, universe: _Order1);
+        var _SecondOrder = RunBaseline(seed: 12345, simSpanSeconds: 1.0, tickCount: 300, universe: _Order2);
+
+        Assert.NotEqual(_FirstOrder, _SecondOrder);
+    }
+
+    // The publish pipeline (Admin Gametype Builder) fingerprints a definition through the SAME
+    // warm-up as the hub/golden master. Proving it reproduces a pinned digest is proof that
+    // "publish" pins the real market players face — not a parallel, drifting computation.
+    [Fact]
+    public void PublishFingerprinter_ReproducesThePinnedDigest_ForASeededChallenge()
+    {
+        var _Catalogue = LoadOrderedCatalogue();
+
+        var _Fingerprint = ScenarioFingerprinter.Compute(
+            SeedData.DayTraderSprintSeed,
+            simSpanSeconds: 1.0,
+            SeedData.ChallengeSimStartTime,
+            tickBudget: 1200,
+            universe: null,
+            catalogue: _Catalogue,
+            computeDigest: true);
+
+        Assert.Equal(SeedData.DayTraderSprintDigest, _Fingerprint.BaselineDigest);
+        Assert.Equal(SeedData.ExpectedCatalogueHash, _Fingerprint.CatalogueHash);
+        Assert.Equal(TradingSymbol.All.Count, _Fingerprint.OpeningTape.Count);
+    }
+
     // Runs a headless baseline (opening snapshot + tickCount steps, no user interference) exactly
     // the way the hub runs a seeded challenge, and returns its digest.
-    private static string RunBaseline(long seed, double simSpanSeconds, int tickCount, BotMix? botMix = null)
+    private static string RunBaseline(long seed, double simSpanSeconds, int tickCount, BotMix? botMix = null, IReadOnlyList<TradingSymbol>? universe = null)
     {
         var _Catalogue = LoadOrderedCatalogue();
         var _ScenarioSeed = new SimulationSeed(unchecked((ulong)seed), ShockCatalogueHasher.Hash(_Catalogue));
         var _Market = new SessionMarket(
-            new SessionMarketConfig(_ScenarioSeed, SeedData.ChallengeSimStartTime, TimeSpan.FromSeconds(simSpanSeconds), botMix),
+            new SessionMarketConfig(_ScenarioSeed, SeedData.ChallengeSimStartTime, TimeSpan.FromSeconds(simSpanSeconds), botMix, universe),
             _Catalogue);
 
         var _Digest = new TickDigest();

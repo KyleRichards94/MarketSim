@@ -3,12 +3,15 @@ import {Login} from "@/lib/api/Auth/MarketLabAuthentication.ts";
 import type {ApiResult} from "@/lib/api/MarketSimApiAccess.ts";
 import type {LoginRequest} from "@/types/Login/LoginRequest.ts";
 import type {LoginResponse} from "@/types/Login/LoginResponse.ts";
+import {isAdminToken} from "@/lib/auth/jwt.ts";
 
 type AuthStatus = 'loading' | 'authed' | 'anon';
 
 type AuthContextValue = {
     status: AuthStatus;
     accessToken: string | null;
+    // Derived from the token's role claim — gates admin-only UI (the server re-checks on write).
+    isAdmin: boolean;
     login: (credentials: LoginRequest) => Promise<ApiResult<LoginResponse>>;
     logout: () => void;
 };
@@ -48,7 +51,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     return (
-        <AuthContext.Provider value={{ status, accessToken, login, logout }}>
+        <AuthContext.Provider value={{ status, accessToken, isAdmin: isAdminToken(accessToken), login, logout }}>
             {children}
         </AuthContext.Provider>
     );

@@ -28,5 +28,9 @@ public class TradingSession
     // The simulation-clock epoch this run's market starts at.
     public DateTime SimStartTime { get; set; }
 
+    // Snapshot of the definition's asset pool (ordered JSON array of ticker codes) so the run's
+    // universe is fixed even if the definition is edited later. Null/empty => the full static grid.
+    public string? UniverseSymbolsJson { get; set; }
+
     #endregion
 }

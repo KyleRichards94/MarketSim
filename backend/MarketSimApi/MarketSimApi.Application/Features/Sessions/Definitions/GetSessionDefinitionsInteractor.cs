@@ -1,3 +1,4 @@
+using System.Text.Json;
 using MarketSimApi.Application.Abstractions;
 using MarketSimApi.Application.Common;
 using MediatR;
@@ -29,11 +30,18 @@ public sealed class GetSessionDefinitionsInteractor(ISessionDefinitionRepository
                 definition.SimSpanPerTickSeconds,
                 definition.DurationPolicy.ToString(),
                 definition.TickBudget,
-                definition.BaselineDigest))
+                definition.BaselineDigest,
+                ParseUniverse(definition.UniverseSymbolsJson)))
             .ToList();
 
         return new GetSessionDefinitionsResponse(_Bodies);
     }
+
+    // An empty list is the wire signal for "full static grid" (the stored column is null).
+    private static IReadOnlyList<string> ParseUniverse(string? universeSymbolsJson)
+        => string.IsNullOrWhiteSpace(universeSymbolsJson)
+            ? []
+            : JsonSerializer.Deserialize<List<string>>(universeSymbolsJson) ?? [];
 
     #endregion
 }

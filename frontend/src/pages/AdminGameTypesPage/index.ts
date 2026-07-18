@@ -1,0 +1,1 @@
+export { AdminGameTypesPage } from "./AdminGameTypesPage";

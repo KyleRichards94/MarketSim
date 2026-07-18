@@ -7,6 +7,8 @@ import { useAuth } from "@/components/layout/Auth/AuthProvider.tsx";
 
 export function TitleBar(){
     const _ServerConnection = useServerConnection();
+    // Admin-only chrome; the route itself is also guarded and the server re-checks on write.
+    const { isAdmin } = useAuth();
 
     return (
         <>
@@ -19,6 +21,12 @@ export function TitleBar(){
                 <span className="title-bar-right d-flex align-items-center justify-content-end gap-3">
                     <AccessTokenDebugBadge />
                     <ServerConnectionPill status={_ServerConnection} />
+                    {/* Plain anchor, not a router Link: TitleBar renders outside the RouterProvider. */}
+                    {isAdmin && (
+                        <a href={"/admin/game-types"}>
+                            <Button className="ml-btn-outline" variant="light"> Game-types </Button>
+                        </a>
+                    )}
                     <a href={"/login"}>
                         <Button className="ml-btn-outline" variant="light"> Login </Button>
                     </a>

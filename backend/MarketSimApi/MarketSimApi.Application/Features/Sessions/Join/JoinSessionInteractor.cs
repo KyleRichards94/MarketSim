@@ -34,7 +34,8 @@ public sealed class JoinSessionInteractor(ISessionRepository sessionRepository) 
             _Session.SimSpanPerTickSeconds > 0 ? _Session.SimSpanPerTickSeconds : 1.0,
             _Session.TickRateMs > 0 ? _Session.TickRateMs : 500,
             _Session.TickRateLocked,
-            _Session.TickBudget);
+            _Session.TickBudget,
+            _Session.UniverseSymbolsJson);
     }
 
     #endregion

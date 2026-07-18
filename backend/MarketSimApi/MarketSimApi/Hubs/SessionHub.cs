@@ -251,7 +251,10 @@ public class SessionHub(
         var _MarketConfig = new SessionMarketConfig(
             _ScenarioSeed,
             runConfiguration.SimStartTime,
-            TimeSpan.FromSeconds(runConfiguration.SimSpanPerTickSeconds));
+            TimeSpan.FromSeconds(runConfiguration.SimSpanPerTickSeconds),
+            BotMix: null,
+            // The run's snapshotted asset pool (null => full static grid).
+            Universe: UniverseResolver.Resolve(runConfiguration.UniverseSymbolsJson));
 
         var _Market = new SessionMarket(_MarketConfig, _ShockCatalogue);
         var _Subscribers = this.Clients.Group(GroupName(sessionId));
