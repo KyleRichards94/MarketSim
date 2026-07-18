@@ -17,4 +17,6 @@ public sealed record CreateSessionDefinitionInputPort(
     int TickRateMs,
     DurationPolicy DurationPolicy,
     int? TickBudget,
-    DateTime? SimStartTime) : IRequest<Result<Guid>>;
+    DateTime? SimStartTime,
+    // Ordered asset pool (ticker codes); null => the full static grid.
+    IReadOnlyList<string>? UniverseSymbols) : IRequest<Result<Guid>>;

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using MarketSimApi.Application.Abstractions;
 using MarketSimApi.Application.Common;
 using MarketSimApi.Domain.Entities;
@@ -41,6 +42,9 @@ public sealed class UpdateSessionDefinitionInteractor(ISessionDefinitionReposito
         _Definition.DurationPolicy = request.DurationPolicy;
         _Definition.TickBudget = request.DurationPolicy == DurationPolicy.TickBudget ? request.TickBudget : null;
         _Definition.SimStartTime = request.SimStartTime;
+        _Definition.UniverseSymbolsJson = request.UniverseSymbols is { Count: > 0 }
+            ? JsonSerializer.Serialize(request.UniverseSymbols)
+            : null;
 
         await this.SessionDefinitions.UpdateAsync(_Definition, cancellationToken);
 

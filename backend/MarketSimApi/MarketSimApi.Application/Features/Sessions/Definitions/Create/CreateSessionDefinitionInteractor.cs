@@ -1,3 +1,4 @@
+using System.Text.Json;
 using MarketSimApi.Application.Abstractions;
 using MarketSimApi.Application.Common;
 using MarketSimApi.Domain.Entities;
@@ -36,6 +37,11 @@ public sealed class CreateSessionDefinitionInteractor(ISessionDefinitionReposito
             DurationPolicy = request.DurationPolicy,
             TickBudget = request.DurationPolicy == DurationPolicy.TickBudget ? request.TickBudget : null,
             SimStartTime = request.SimStartTime,
+
+            // Persist the asset pool as JSON; null/empty => full static grid.
+            UniverseSymbolsJson = request.UniverseSymbols is { Count: > 0 }
+                ? JsonSerializer.Serialize(request.UniverseSymbols)
+                : null,
         };
 
         await this.SessionDefinitions.CreateAsync(_Definition, cancellationToken);

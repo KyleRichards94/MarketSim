@@ -1,3 +1,5 @@
+using MarketSimApi.Application.Simulation;
+
 namespace MarketSimApi.Application.Features.Sessions.Definitions;
 
 // Shared validation bounds for authoring a game-type. The tick-rate bounds mirror the hub's
@@ -7,4 +9,31 @@ public static class SessionDefinitionRules
 {
     public const int MinTickRateMs = 25;
     public const int MaxTickRateMs = 2000;
+
+    // v1 asset-pool bounds: select from the existing static grid only (admin-defined custom
+    // tickers are a later ticket). A market needs at least two instruments to be interesting.
+    public const int MinUniverseSymbols = 2;
+    public const int MaxUniverseSymbols = 12;
+
+    // A universe is valid when it is null (=> full static grid) OR a distinct, in-bounds list of
+    // codes that all resolve to known symbols. Order is preserved as-authored (determinism input).
+    public static bool IsValidUniverse(IReadOnlyList<string>? codes)
+    {
+        if (codes is null)
+            return true;
+
+        if (codes.Count < MinUniverseSymbols || codes.Count > MaxUniverseSymbols)
+            return false;
+
+        var _Seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var _Code in codes)
+        {
+            if (!_Seen.Add(_Code))
+                return false;
+            if (!TradingSymbol.TryFromCode(_Code, out _))
+                return false;
+        }
+
+        return true;
+    }
 }

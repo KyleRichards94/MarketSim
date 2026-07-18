@@ -33,7 +33,7 @@ public class SessionDefinitionsController(ISender sender) : ControllerBase
         var _Result = await this.Sender.Send(new CreateSessionDefinitionInputPort(
             request.Name, request.Description, request.SeedPolicy, request.FixedSeed,
             request.SimSpanPerTickSeconds, request.TickRatePolicy, request.TickRateMs,
-            request.DurationPolicy, request.TickBudget, request.SimStartTime), ct);
+            request.DurationPolicy, request.TickBudget, request.SimStartTime, request.UniverseSymbols), ct);
 
         return _Result.ToActionResult();
     }
@@ -44,7 +44,7 @@ public class SessionDefinitionsController(ISender sender) : ControllerBase
         var _Result = await this.Sender.Send(new UpdateSessionDefinitionInputPort(
             id, request.Name, request.Description, request.SeedPolicy, request.FixedSeed,
             request.SimSpanPerTickSeconds, request.TickRatePolicy, request.TickRateMs,
-            request.DurationPolicy, request.TickBudget, request.SimStartTime), ct);
+            request.DurationPolicy, request.TickBudget, request.SimStartTime, request.UniverseSymbols), ct);
 
         return _Result.ToActionResult();
     }
@@ -66,7 +66,8 @@ public class SessionDefinitionsController(ISender sender) : ControllerBase
         int TickRateMs,
         DurationPolicy DurationPolicy,
         int? TickBudget,
-        DateTime? SimStartTime);
+        DateTime? SimStartTime,
+        IReadOnlyList<string>? UniverseSymbols);
 
     #endregion
 }

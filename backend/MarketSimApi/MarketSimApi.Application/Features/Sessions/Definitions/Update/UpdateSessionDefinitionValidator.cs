@@ -21,6 +21,10 @@ public sealed class UpdateSessionDefinitionValidator : AbstractValidator<UpdateS
 
         RuleFor(x => x.FixedSeed).NotNull().When(x => x.SeedPolicy == SeedPolicy.Fixed);
         RuleFor(x => x.TickBudget).NotNull().GreaterThan(0).When(x => x.DurationPolicy == DurationPolicy.TickBudget);
+
+        RuleFor(x => x.UniverseSymbols)
+            .Must(SessionDefinitionRules.IsValidUniverse)
+            .WithMessage($"Universe must be omitted (full grid) or {SessionDefinitionRules.MinUniverseSymbols}-{SessionDefinitionRules.MaxUniverseSymbols} distinct, known ticker codes.");
     }
 
     #endregion

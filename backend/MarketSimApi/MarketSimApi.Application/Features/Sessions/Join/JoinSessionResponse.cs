@@ -11,5 +11,7 @@ namespace MarketSimApi.Application.Features.Sessions.Join
         double SimSpanPerTickSeconds,
         int TickRateMs,
         bool TickRateLocked,
-        int? TickBudget);
+        int? TickBudget,
+        // The run's asset pool (ordered JSON array of ticker codes); null => the full static grid.
+        string? UniverseSymbolsJson);
 }

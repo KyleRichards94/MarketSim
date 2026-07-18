@@ -98,9 +98,14 @@ public sealed class SessionMarket
         // in here once SessionDefinition carries one.
         var _BotMix = config.BotMix ?? BotMix.Default;
 
-        var _Instruments = new List<MarketSimulation>(TradingSymbol.All.Count);
-        var _ShockRolls = new List<(MarketSimulation, IRandomSource, IRandomSource)>(TradingSymbol.All.Count);
-        foreach (var _TradingSymbol in TradingSymbol.All)
+        // The tradable universe: the definition's ordered asset pool, or the full static grid when
+        // none is set (legacy definitions / free play). Iteration order is determinism-critical —
+        // the per-symbol opening-price and shock streams are derived in this order.
+        var _Universe = config.Universe ?? TradingSymbol.All;
+
+        var _Instruments = new List<MarketSimulation>(_Universe.Count);
+        var _ShockRolls = new List<(MarketSimulation, IRandomSource, IRandomSource)>(_Universe.Count);
+        foreach (var _TradingSymbol in _Universe)
         {
             var _OpeningPriceStream = config.ScenarioSeed.CreateStream("opening-price", _TradingSymbol.Code);
             var _OpeningPrice = Math.Round(

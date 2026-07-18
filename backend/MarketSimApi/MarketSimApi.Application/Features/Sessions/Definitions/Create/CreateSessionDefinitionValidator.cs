@@ -23,6 +23,11 @@ public sealed class CreateSessionDefinitionValidator : AbstractValidator<CreateS
         // A fixed-seed game must carry the seed it pins; a tick-budgeted game must carry a budget.
         RuleFor(x => x.FixedSeed).NotNull().When(x => x.SeedPolicy == SeedPolicy.Fixed);
         RuleFor(x => x.TickBudget).NotNull().GreaterThan(0).When(x => x.DurationPolicy == DurationPolicy.TickBudget);
+
+        // Asset pool: null (full grid) or a distinct, in-bounds list of known ticker codes.
+        RuleFor(x => x.UniverseSymbols)
+            .Must(SessionDefinitionRules.IsValidUniverse)
+            .WithMessage($"Universe must be omitted (full grid) or {SessionDefinitionRules.MinUniverseSymbols}-{SessionDefinitionRules.MaxUniverseSymbols} distinct, known ticker codes.");
     }
 
     #endregion

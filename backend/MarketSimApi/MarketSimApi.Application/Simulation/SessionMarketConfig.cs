@@ -13,8 +13,12 @@ namespace MarketSimApi.Application.Simulation;
 // - BotMix is the population recipe; null means BotMix.Default. Like the news catalogue,
 //   the mix is part of the scenario — a per-definition mix becomes possible by resolving it
 //   here when SessionDefinition grows that knob.
+// - Universe is the definition's ordered asset pool; null means the full static 4x3 grid. The
+//   selected set and its order are engine inputs (they seed per-symbol streams), so they shape
+//   the market path and the baseline digest.
 public sealed record SessionMarketConfig(
     SimulationSeed ScenarioSeed,
     DateTime SimulationStartTime,
     TimeSpan SimSpanPerTick,
-    BotMix? BotMix = null);
+    BotMix? BotMix = null,
+    IReadOnlyList<TradingSymbol>? Universe = null);

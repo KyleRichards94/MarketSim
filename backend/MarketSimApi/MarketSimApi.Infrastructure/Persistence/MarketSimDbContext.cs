@@ -84,6 +84,7 @@ public class MarketSimDbContext : DbContext, IMarketSimDbContext
         modelBuilder.Entity<TradingSession>(session =>
         {
             session.HasKey(s => s.ID);
+            session.Property(s => s.UniverseSymbolsJson).HasMaxLength(1024);
 
             // A run keeps its snapshot even if its definition is edited/deleted later.
             session.HasOne<SessionDefinition>()
@@ -98,6 +99,7 @@ public class MarketSimDbContext : DbContext, IMarketSimDbContext
             definition.Property(d => d.Name).HasMaxLength(128).IsRequired();
             definition.Property(d => d.Description).HasMaxLength(1024).IsRequired();
             definition.Property(d => d.BaselineDigest).HasMaxLength(64);
+            definition.Property(d => d.UniverseSymbolsJson).HasMaxLength(1024);
             definition.HasIndex(d => d.Name).IsUnique();
         });
 

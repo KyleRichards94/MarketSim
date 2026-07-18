@@ -15,4 +15,5 @@ public sealed record UpdateSessionDefinitionInputPort(
     int TickRateMs,
     DurationPolicy DurationPolicy,
     int? TickBudget,
-    DateTime? SimStartTime) : IRequest<Result>;
+    DateTime? SimStartTime,
+    IReadOnlyList<string>? UniverseSymbols) : IRequest<Result>;

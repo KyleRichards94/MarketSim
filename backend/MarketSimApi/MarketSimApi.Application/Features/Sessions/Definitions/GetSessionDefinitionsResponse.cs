@@ -12,5 +12,7 @@ namespace MarketSimApi.Application.Features.Sessions.Definitions
         double simSpanPerTickSeconds,
         string durationPolicy,
         int? tickBudget,
-        string? baselineDigest);
+        string? baselineDigest,
+        // The asset pool as ordered ticker codes; empty => the full static grid.
+        IReadOnlyList<string> universeSymbols);
 }

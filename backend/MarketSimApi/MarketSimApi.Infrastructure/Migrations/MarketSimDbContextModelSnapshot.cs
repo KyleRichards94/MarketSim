@@ -1609,6 +1609,10 @@ namespace MarketSimApi.Infrastructure.Migrations
                     b.Property<int>("TickRatePolicy")
                         .HasColumnType("int");
 
+                    b.Property<string>("UniverseSymbolsJson")
+                        .HasMaxLength(1024)
+                        .HasColumnType("nvarchar(1024)");
+
                     b.HasKey("ID");
 
                     b.HasIndex("Name")
@@ -1744,6 +1748,10 @@ namespace MarketSimApi.Infrastructure.Migrations
 
                     b.Property<int>("TickRateMs")
                         .HasColumnType("int");
+
+                    b.Property<string>("UniverseSymbolsJson")
+                        .HasMaxLength(1024)
+                        .HasColumnType("nvarchar(1024)");
 
                     b.HasKey("ID");
 

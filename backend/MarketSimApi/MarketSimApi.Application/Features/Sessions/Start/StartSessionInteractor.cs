@@ -64,6 +64,10 @@ public sealed class StartSessionInteractor(
             // Seeded runs start the sim clock at the definition's fixed epoch so timestamps (and
             // therefore the tick digest) reproduce; free play just starts "now".
             SimStartTime = _Definition?.SimStartTime ?? _StartedAt,
+
+            // Snapshot the definition's asset pool so the run's universe is fixed even if the
+            // definition is edited later. Null => the engine runs the full static grid.
+            UniverseSymbolsJson = _Definition?.UniverseSymbolsJson,
         };
 
         await this.Sessions.CreateAsync(_Session, cancellationToken);

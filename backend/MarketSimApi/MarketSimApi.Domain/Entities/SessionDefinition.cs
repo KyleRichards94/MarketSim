@@ -10,6 +10,14 @@ public class SessionDefinition
     public required string Name { get; set; }
     public required string Description { get; set; }
 
+    // --- Asset pool (per-definition universe) ---
+    // The tradable instruments this game-type runs, as an ORDERED JSON array of ticker codes
+    // (e.g. ["NOVA","BYTE","GRID"]). Null/empty => the full static 4x3 grid (back-compat: legacy
+    // definitions and free play). Selection AND order are determinism inputs — they seed the
+    // per-symbol streams — so changing them re-fingerprints the scenario (folded into the digest
+    // at publish). Stored as JSON, mirroring how NewsEvent.FlowOn persists its map.
+    public string? UniverseSymbolsJson { get; set; }
+
     // --- Seed policy: what market the run faces ---
     public SeedPolicy SeedPolicy { get; set; }
 
