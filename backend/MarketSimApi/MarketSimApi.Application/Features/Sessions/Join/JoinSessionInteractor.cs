@@ -35,7 +35,9 @@ public sealed class JoinSessionInteractor(ISessionRepository sessionRepository) 
             _Session.TickRateMs > 0 ? _Session.TickRateMs : 500,
             _Session.TickRateLocked,
             _Session.TickBudget,
-            _Session.UniverseSymbolsJson);
+            _Session.UniverseSymbolsJson,
+            _Session.NewsMode,
+            _Session.NewsSpawnIntervalTicks);
     }
 
     #endregion

@@ -162,6 +162,7 @@ public class DeterminismTests
             SeedData.ChallengeSimStartTime,
             tickBudget: 1200,
             universe: null,
+            newsPolicy: null,
             catalogue: _Catalogue,
             computeDigest: true);
 

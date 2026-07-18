@@ -42,6 +42,10 @@ public sealed class CreateSessionDefinitionInteractor(ISessionDefinitionReposito
             UniverseSymbolsJson = request.UniverseSymbols is { Count: > 0 }
                 ? JsonSerializer.Serialize(request.UniverseSymbols)
                 : null,
+
+            // News arrival: the cadence only means anything on the continuous tape.
+            NewsMode = request.NewsMode,
+            NewsSpawnIntervalTicks = request.NewsMode == NewsMode.OpenRandom ? request.NewsSpawnIntervalTicks : null,
         };
 
         await this.SessionDefinitions.CreateAsync(_Definition, cancellationToken);

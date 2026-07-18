@@ -254,7 +254,9 @@ public class SessionHub(
             TimeSpan.FromSeconds(runConfiguration.SimSpanPerTickSeconds),
             BotMix: null,
             // The run's snapshotted asset pool (null => full static grid).
-            Universe: UniverseResolver.Resolve(runConfiguration.UniverseSymbolsJson));
+            Universe: UniverseResolver.Resolve(runConfiguration.UniverseSymbolsJson),
+            // The run's snapshotted news arrival policy (mode + cadence).
+            NewsPolicy: NewsArrivalPolicy.Resolve(runConfiguration.NewsMode, runConfiguration.NewsSpawnIntervalTicks));
 
         var _Market = new SessionMarket(_MarketConfig, _ShockCatalogue);
         var _Subscribers = this.Clients.Group(GroupName(sessionId));

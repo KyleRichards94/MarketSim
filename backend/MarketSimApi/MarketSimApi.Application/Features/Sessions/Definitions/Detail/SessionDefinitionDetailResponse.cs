@@ -17,6 +17,8 @@ public sealed record SessionDefinitionDetailResponse(
     int? tickBudget,
     DateTime? simStartTime,
     IReadOnlyList<string> universeSymbols,
+    string newsMode,
+    int? newsSpawnIntervalTicks,
     string? backplateImageRef,
     long? catalogueHash,
     string? baselineDigest,

@@ -38,6 +38,8 @@ public sealed class GetSessionDefinitionDetailInteractor(ISessionDefinitionRepos
             _Definition.TickBudget,
             _Definition.SimStartTime,
             ParseUniverse(_Definition.UniverseSymbolsJson),
+            _Definition.NewsMode.ToString(),
+            _Definition.NewsSpawnIntervalTicks,
             _Definition.BackplateImageRef,
             _Definition.CatalogueHash,
             _Definition.BaselineDigest,

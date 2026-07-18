@@ -32,5 +32,10 @@ public class TradingSession
     // universe is fixed even if the definition is edited later. Null/empty => the full static grid.
     public string? UniverseSymbolsJson { get; set; }
 
+    // Snapshot of the definition's news policy (mode + OpenRandom cadence; null interval => the
+    // classic 120). Pre-policy rows default to OpenRandom — the behaviour they always had.
+    public NewsMode NewsMode { get; set; }
+    public int? NewsSpawnIntervalTicks { get; set; }
+
     #endregion
 }

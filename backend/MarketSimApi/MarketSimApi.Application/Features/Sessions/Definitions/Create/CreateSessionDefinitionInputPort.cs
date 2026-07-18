@@ -19,4 +19,7 @@ public sealed record CreateSessionDefinitionInputPort(
     int? TickBudget,
     DateTime? SimStartTime,
     // Ordered asset pool (ticker codes); null => the full static grid.
-    IReadOnlyList<string>? UniverseSymbols) : IRequest<Result<Guid>>;
+    IReadOnlyList<string>? UniverseSymbols,
+    // News arrival: mode + OpenRandom cadence (null => the classic 120 ticks/shock).
+    NewsMode NewsMode,
+    int? NewsSpawnIntervalTicks) : IRequest<Result<Guid>>;

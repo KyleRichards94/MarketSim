@@ -37,7 +37,8 @@ public class SessionDefinitionsController(ISender sender) : ControllerBase
         var _Result = await this.Sender.Send(new CreateSessionDefinitionInputPort(
             request.Name, request.Description, request.SeedPolicy, request.FixedSeed,
             request.SimSpanPerTickSeconds, request.TickRatePolicy, request.TickRateMs,
-            request.DurationPolicy, request.TickBudget, request.SimStartTime, request.UniverseSymbols), ct);
+            request.DurationPolicy, request.TickBudget, request.SimStartTime, request.UniverseSymbols,
+            request.NewsMode, request.NewsSpawnIntervalTicks), ct);
 
         return _Result.ToActionResult();
     }
@@ -58,7 +59,8 @@ public class SessionDefinitionsController(ISender sender) : ControllerBase
         var _Result = await this.Sender.Send(new UpdateSessionDefinitionInputPort(
             id, request.Name, request.Description, request.SeedPolicy, request.FixedSeed,
             request.SimSpanPerTickSeconds, request.TickRatePolicy, request.TickRateMs,
-            request.DurationPolicy, request.TickBudget, request.SimStartTime, request.UniverseSymbols), ct);
+            request.DurationPolicy, request.TickBudget, request.SimStartTime, request.UniverseSymbols,
+            request.NewsMode, request.NewsSpawnIntervalTicks), ct);
 
         return _Result.ToActionResult();
     }
@@ -139,7 +141,11 @@ public class SessionDefinitionsController(ISender sender) : ControllerBase
         DurationPolicy DurationPolicy,
         int? TickBudget,
         DateTime? SimStartTime,
-        IReadOnlyList<string>? UniverseSymbols);
+        IReadOnlyList<string>? UniverseSymbols,
+        // News arrival ("OpenRandom" | "None"); interval only meaningful for OpenRandom,
+        // null => the classic 120-tick cadence.
+        NewsMode NewsMode,
+        int? NewsSpawnIntervalTicks);
 
     #endregion
 }

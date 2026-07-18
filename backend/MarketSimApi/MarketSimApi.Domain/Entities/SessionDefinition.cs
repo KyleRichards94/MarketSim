@@ -24,6 +24,15 @@ public class SessionDefinition
     // at publish). Stored as JSON, mirroring how NewsEvent.FlowOn persists its map.
     public string? UniverseSymbolsJson { get; set; }
 
+    // --- News policy: how news arrives ---
+    // The delivery mode. Arrival shapes the market path, so mode + cadence are engine inputs and
+    // fold into the baseline digest (unlike pacing knobs). Defaults to the classic tape.
+    public NewsMode NewsMode { get; set; }
+
+    // OpenRandom's spawn cadence: on average one shock per ticker every N ticks. Null => the
+    // classic 120; meaningless (and stored null) for None.
+    public int? NewsSpawnIntervalTicks { get; set; }
+
     // --- Seed policy: what market the run faces ---
     public SeedPolicy SeedPolicy { get; set; }
 

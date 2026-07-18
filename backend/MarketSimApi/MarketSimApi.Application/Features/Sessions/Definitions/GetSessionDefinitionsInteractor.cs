@@ -32,7 +32,9 @@ public sealed class GetSessionDefinitionsInteractor(ISessionDefinitionRepository
                 definition.TickBudget,
                 definition.BaselineDigest,
                 ParseUniverse(definition.UniverseSymbolsJson),
-                definition.BackplateImageRef))
+                definition.BackplateImageRef,
+                definition.NewsMode.ToString(),
+                definition.NewsSpawnIntervalTicks))
             .ToList();
 
         return new GetSessionDefinitionsResponse(_Bodies);

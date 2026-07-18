@@ -22,6 +22,11 @@ public sealed class UpdateSessionDefinitionValidator : AbstractValidator<UpdateS
         RuleFor(inputPort => inputPort.FixedSeed).NotNull().When(inputPort => inputPort.SeedPolicy == SeedPolicy.Fixed);
         RuleFor(inputPort => inputPort.TickBudget).NotNull().GreaterThan(0).When(inputPort => inputPort.DurationPolicy == DurationPolicy.TickBudget);
 
+        RuleFor(inputPort => inputPort.NewsMode).IsInEnum();
+        RuleFor(inputPort => inputPort.NewsSpawnIntervalTicks)
+            .InclusiveBetween(SessionDefinitionRules.MinNewsSpawnIntervalTicks, SessionDefinitionRules.MaxNewsSpawnIntervalTicks)
+            .When(inputPort => inputPort.NewsSpawnIntervalTicks is not null);
+
         RuleFor(inputPort => inputPort.UniverseSymbols)
             .Must(SessionDefinitionRules.IsValidUniverse)
             .WithMessage($"Universe must be omitted (full grid) or {SessionDefinitionRules.MinUniverseSymbols}-{SessionDefinitionRules.MaxUniverseSymbols} distinct, known ticker codes.");

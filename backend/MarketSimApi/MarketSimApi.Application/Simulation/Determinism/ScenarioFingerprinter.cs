@@ -26,13 +26,14 @@ public static class ScenarioFingerprinter
         DateTime simStartTime,
         int? tickBudget,
         IReadOnlyList<TradingSymbol>? universe,
+        NewsArrivalPolicy? newsPolicy,
         IReadOnlyList<ShockTemplate> catalogue,
         bool computeDigest)
     {
         var _CatalogueHash = ShockCatalogueHasher.Hash(catalogue);
         var _ScenarioSeed = new SimulationSeed(unchecked((ulong)seed), _CatalogueHash);
         var _Market = new SessionMarket(
-            new SessionMarketConfig(_ScenarioSeed, simStartTime, TimeSpan.FromSeconds(simSpanSeconds), null, universe),
+            new SessionMarketConfig(_ScenarioSeed, simStartTime, TimeSpan.FromSeconds(simSpanSeconds), null, universe, newsPolicy),
             catalogue);
 
         var _Snapshot = _Market.Snapshot();

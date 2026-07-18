@@ -24,6 +24,12 @@ public sealed class CreateSessionDefinitionValidator : AbstractValidator<CreateS
         RuleFor(inputPort => inputPort.FixedSeed).NotNull().When(inputPort => inputPort.SeedPolicy == SeedPolicy.Fixed);
         RuleFor(inputPort => inputPort.TickBudget).NotNull().GreaterThan(0).When(inputPort => inputPort.DurationPolicy == DurationPolicy.TickBudget);
 
+        // News arrival: cadence is optional (null => classic 120) but must be sane when given.
+        RuleFor(inputPort => inputPort.NewsMode).IsInEnum();
+        RuleFor(inputPort => inputPort.NewsSpawnIntervalTicks)
+            .InclusiveBetween(SessionDefinitionRules.MinNewsSpawnIntervalTicks, SessionDefinitionRules.MaxNewsSpawnIntervalTicks)
+            .When(inputPort => inputPort.NewsSpawnIntervalTicks is not null);
+
         // Asset pool: null (full grid) or a distinct, in-bounds list of known ticker codes.
         RuleFor(inputPort => inputPort.UniverseSymbols)
             .Must(SessionDefinitionRules.IsValidUniverse)

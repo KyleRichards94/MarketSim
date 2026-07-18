@@ -10,10 +10,22 @@ public sealed record NewsArrivalPolicy(NewsMode Mode, double SpawnIntervalTicks)
 {
     #region - - - Fields - - -
 
-    // Today's behaviour: the continuous tape at ~1 shock per ticker per 120 ticks. Runs that
-    // carry no explicit policy (legacy definitions, free play) resolve to this, so every pinned
-    // digest predating the policy reproduces unchanged.
-    public static readonly NewsArrivalPolicy Default = new(NewsMode.OpenRandom, 120.0);
+    // The classic cadence: ~1 shock per ticker per 120 ticks.
+    public const double DefaultSpawnIntervalTicks = 120.0;
+
+    // Today's behaviour: the continuous tape at the classic cadence. Runs that carry no explicit
+    // policy (legacy definitions, free play) resolve to this, so every pinned digest predating
+    // the policy reproduces unchanged.
+    public static readonly NewsArrivalPolicy Default = new(NewsMode.OpenRandom, DefaultSpawnIntervalTicks);
+
+    #endregion
+
+    #region - - - Methods - - -
+
+    // The one place a definition/run's stored knobs (mode + nullable interval) become the
+    // engine's resolved policy — a null interval means the classic cadence.
+    public static NewsArrivalPolicy Resolve(NewsMode mode, int? spawnIntervalTicks)
+        => new(mode, spawnIntervalTicks ?? DefaultSpawnIntervalTicks);
 
     #endregion
 }

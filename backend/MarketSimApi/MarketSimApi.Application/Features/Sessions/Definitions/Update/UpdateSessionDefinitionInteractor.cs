@@ -61,6 +61,8 @@ public sealed class UpdateSessionDefinitionInteractor(ISessionDefinitionReposito
         _Definition.TickBudget = request.DurationPolicy == DurationPolicy.TickBudget ? request.TickBudget : null;
         _Definition.SimStartTime = request.SimStartTime;
         _Definition.UniverseSymbolsJson = _RequestedUniverseJson;
+        _Definition.NewsMode = request.NewsMode;
+        _Definition.NewsSpawnIntervalTicks = request.NewsMode == NewsMode.OpenRandom ? request.NewsSpawnIntervalTicks : null;
 
         await this.SessionDefinitions.UpdateAsync(_Definition, cancellationToken);
 
@@ -76,7 +78,10 @@ public sealed class UpdateSessionDefinitionInteractor(ISessionDefinitionReposito
         || current.DurationPolicy != request.DurationPolicy
         || current.TickBudget != (request.DurationPolicy == DurationPolicy.TickBudget ? request.TickBudget : null)
         || current.SimStartTime != request.SimStartTime
-        || current.UniverseSymbolsJson != requestedUniverseJson;
+        || current.UniverseSymbolsJson != requestedUniverseJson
+        // News ARRIVAL shapes the path — mode + cadence are market inputs.
+        || current.NewsMode != request.NewsMode
+        || current.NewsSpawnIntervalTicks != (request.NewsMode == NewsMode.OpenRandom ? request.NewsSpawnIntervalTicks : null);
 
     #endregion
 }

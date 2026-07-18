@@ -13,5 +13,8 @@ namespace MarketSimApi.Application.Features.Sessions.Join
         bool TickRateLocked,
         int? TickBudget,
         // The run's asset pool (ordered JSON array of ticker codes); null => the full static grid.
-        string? UniverseSymbolsJson);
+        string? UniverseSymbolsJson,
+        // The run's news arrival policy (serialises by name; null interval => classic 120).
+        Domain.Entities.NewsMode NewsMode,
+        int? NewsSpawnIntervalTicks);
 }

@@ -16,4 +16,6 @@ public sealed record UpdateSessionDefinitionInputPort(
     DurationPolicy DurationPolicy,
     int? TickBudget,
     DateTime? SimStartTime,
-    IReadOnlyList<string>? UniverseSymbols) : IRequest<Result>;
+    IReadOnlyList<string>? UniverseSymbols,
+    NewsMode NewsMode,
+    int? NewsSpawnIntervalTicks) : IRequest<Result>;

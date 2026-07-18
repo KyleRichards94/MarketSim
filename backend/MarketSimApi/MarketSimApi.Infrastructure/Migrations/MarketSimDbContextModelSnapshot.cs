@@ -1595,6 +1595,12 @@ namespace MarketSimApi.Infrastructure.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
 
+                    b.Property<int>("NewsMode")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("NewsSpawnIntervalTicks")
+                        .HasColumnType("int");
+
                     b.Property<int>("SeedPolicy")
                         .HasColumnType("int");
 
@@ -1631,6 +1637,7 @@ namespace MarketSimApi.Infrastructure.Migrations
                             Description = "An open sandbox: fresh random market every run, play with the tick rate freely, no time limit.",
                             DurationPolicy = 0,
                             Name = "Free Play",
+                            NewsMode = 0,
                             SeedPolicy = 0,
                             SimSpanPerTickSeconds = 1.0,
                             TickRateMs = 500,
@@ -1645,6 +1652,7 @@ namespace MarketSimApi.Infrastructure.Migrations
                             DurationPolicy = 1,
                             FixedSeed = 6840138419956416513L,
                             Name = "Day Trader Sprint",
+                            NewsMode = 0,
                             SeedPolicy = 1,
                             SimSpanPerTickSeconds = 1.0,
                             SimStartTime = new DateTime(2026, 1, 5, 9, 30, 0, 0, DateTimeKind.Utc),
@@ -1661,6 +1669,7 @@ namespace MarketSimApi.Infrastructure.Migrations
                             DurationPolicy = 1,
                             FixedSeed = 6840138419956482049L,
                             Name = "Intraday Rush",
+                            NewsMode = 0,
                             SeedPolicy = 1,
                             SimSpanPerTickSeconds = 60.0,
                             SimStartTime = new DateTime(2026, 1, 5, 9, 30, 0, 0, DateTimeKind.Utc),
@@ -1677,6 +1686,7 @@ namespace MarketSimApi.Infrastructure.Migrations
                             DurationPolicy = 1,
                             FixedSeed = 6840138419956547585L,
                             Name = "Portfolio Master",
+                            NewsMode = 0,
                             SeedPolicy = 1,
                             SimSpanPerTickSeconds = 23400.0,
                             SimStartTime = new DateTime(2026, 1, 5, 9, 30, 0, 0, DateTimeKind.Utc),
@@ -1731,6 +1741,12 @@ namespace MarketSimApi.Infrastructure.Migrations
 
                     b.Property<Guid?>("DefinitionID")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("NewsMode")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("NewsSpawnIntervalTicks")
+                        .HasColumnType("int");
 
                     b.Property<long?>("Seed")
                         .HasColumnType("bigint");

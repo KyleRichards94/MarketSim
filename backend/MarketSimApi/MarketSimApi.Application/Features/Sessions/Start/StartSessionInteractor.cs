@@ -68,6 +68,10 @@ public sealed class StartSessionInteractor(
             // Snapshot the definition's asset pool so the run's universe is fixed even if the
             // definition is edited later. Null => the engine runs the full static grid.
             UniverseSymbolsJson = _Definition?.UniverseSymbolsJson,
+
+            // Snapshot the news policy the same way (no definition => the classic tape).
+            NewsMode = _Definition?.NewsMode ?? NewsMode.OpenRandom,
+            NewsSpawnIntervalTicks = _Definition?.NewsSpawnIntervalTicks,
         };
 
         await this.Sessions.CreateAsync(_Session, cancellationToken);

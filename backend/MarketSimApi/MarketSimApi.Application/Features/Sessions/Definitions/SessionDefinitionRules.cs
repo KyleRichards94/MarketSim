@@ -15,6 +15,11 @@ public static class SessionDefinitionRules
     public const int MinUniverseSymbols = 2;
     public const int MaxUniverseSymbols = 12;
 
+    // OpenRandom spawn cadence (average ticks between shocks per ticker). 1 = a roll every tick
+    // (frenetic but valid); the ceiling just keeps typos out of the catalogue.
+    public const int MinNewsSpawnIntervalTicks = 1;
+    public const int MaxNewsSpawnIntervalTicks = 100_000;
+
     // A universe is valid when it is null (=> full static grid) OR a distinct, in-bounds list of
     // codes that all resolve to known symbols. Order is preserved as-authored (determinism input).
     public static bool IsValidUniverse(IReadOnlyList<string>? codes)
