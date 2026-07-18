@@ -2,11 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { AssetPoolBoard } from "@/components/admin/AssetPoolBoard.tsx";
 import {
+    BackplateUrl,
+    ClearBackplate,
     CreateDefinition,
     GetDefinition,
     PreviewDefinition,
     PublishDefinition,
     UpdateDefinition,
+    UploadBackplate,
 } from "@/lib/api/GameTypes/GameTypesApi.ts";
 import type { UpsertSessionDefinitionRequest } from "@/types/GameTypes/UpsertSessionDefinitionRequest.ts";
 import type { DurationPolicy, SeedPolicy, TickRatePolicy } from "@/types/GameTypes/SessionDefinition.ts";
@@ -61,6 +64,9 @@ export function GameTypeBuilderPage() {
     const [error, setError] = useState<ErrorResponse | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const [fingerprint, setFingerprint] = useState<ScenarioFingerprint | null>(null);
+    // The stored art ref — outside FormState on purpose: it saves through its own endpoints the
+    // moment a file is picked, not with the form (and so never touches the immutability guard).
+    const [backplateRef, setBackplateRef] = useState<string | null>(null);
 
     // Edit mode: hydrate from the ADMIN detail read. It must not come from the public catalogue —
     // that withholds fixedSeed/simStartTime, so a save would post them back as null and the
@@ -88,6 +94,7 @@ export function GameTypeBuilderPage() {
                     universeSymbols: _Definition.universeSymbols,
                 });
                 setPublished(_Definition.isPublished);
+                setBackplateRef(_Definition.backplateImageRef);
             } else {
                 setNotice(result.error.detail ?? "Failed to load the game-type.");
             }
@@ -162,6 +169,28 @@ export function GameTypeBuilderPage() {
         const _Result = await PreviewDefinition(savedId);
         if (_Result.ok) setFingerprint(_Result.data);
         else Fail("Preview failed", _Result.error);
+        setBusy(null);
+    }
+
+    // Art uploads/clears immediately against the saved row (a picked file IS the intent); the
+    // fresh ref renders straight back as the preview.
+    async function HandleBackplatePicked(file: File | undefined) {
+        if (!file || !savedId) return;
+        setBusy("backplate");
+        ClearErrors();
+        const _Result = await UploadBackplate(savedId, file);
+        if (_Result.ok) setBackplateRef(_Result.data);
+        else Fail("Image upload failed", _Result.error);
+        setBusy(null);
+    }
+
+    async function HandleBackplateCleared() {
+        if (!savedId) return;
+        setBusy("backplate");
+        ClearErrors();
+        const _Result = await ClearBackplate(savedId);
+        if (_Result.ok) setBackplateRef(null);
+        else Fail("Image removal failed", _Result.error);
         setBusy(null);
     }
 
@@ -315,6 +344,36 @@ export function GameTypeBuilderPage() {
                 {/* The board can't express an invalid pool (it only offers known symbols), so the
                     universe rules are enforced server-side and surfaced here. */}
                 {fieldErrors("Universe")}
+            </section>
+
+            {/* --- Backplate (cover art) --- */}
+            <section className="agb-section">
+                <h6 className="ml-section-title">Backplate</h6>
+                <div className="d-flex gap-3 align-items-start flex-wrap">
+                    {backplateRef
+                        ? <img className="agb-backplate-preview" src={BackplateUrl(backplateRef)} alt="Backplate preview" />
+                        : <div className="agb-backplate-preview ml-placeholder">no art</div>}
+                    <div className="d-flex flex-column gap-2">
+                        <label className="ml-btn-outline agb-backplate-pick">
+                            {busy === "backplate" ? "Uploading…" : backplateRef ? "Replace image" : "Choose image"}
+                            <input type="file" accept="image/png,image/jpeg,image/webp" hidden
+                                disabled={busy !== null || !savedId}
+                                onChange={(e) => {
+                                    void HandleBackplatePicked(e.target.files?.[0]);
+                                    e.target.value = ""; // re-picking the same file must re-fire
+                                }} />
+                        </label>
+                        {backplateRef && (
+                            <button type="button" className="ml-btn-outline" disabled={busy !== null}
+                                onClick={HandleBackplateCleared}>Remove</button>
+                        )}
+                        <span className="ml-hint">
+                            {savedId
+                                ? "PNG, JPEG or WebP, up to 2 MB. Cosmetic only — never part of the scenario fingerprint."
+                                : "Save a draft first, then add cover art."}
+                        </span>
+                    </div>
+                </div>
             </section>
 
             {/* --- Actions + preview --- */}

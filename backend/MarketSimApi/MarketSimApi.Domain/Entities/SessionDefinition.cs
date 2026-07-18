@@ -10,6 +10,12 @@ public class SessionDefinition
     public required string Name { get; set; }
     public required string Description { get; set; }
 
+    // --- Backplate (cover art) ---
+    // Stable ref into the image store (a server-generated file name) for the game-type's card /
+    // session backdrop art. PRESENTATION ONLY: like name/description it must never touch the
+    // CatalogueHash/BaselineDigest — the fingerprint is engine-only. Null => no art (hatch card).
+    public string? BackplateImageRef { get; set; }
+
     // --- Asset pool (per-definition universe) ---
     // The tradable instruments this game-type runs, as an ORDERED JSON array of ticker codes
     // (e.g. ["NOVA","BYTE","GRID"]). Null/empty => the full static 4x3 grid (back-compat: legacy

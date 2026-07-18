@@ -135,7 +135,7 @@ Confirmation view (and the empty leaderboard once AGB-12 exists). **Depends on:*
 
 ## Epic D — Add-ons & stubs
 
-### AGB-11 · Backplate image storage + uploader ⛔ *(cosmetic, non-fingerprinted)*
+### AGB-11 · Backplate image storage + uploader ✅ IMPLEMENTED *(cosmetic, non-fingerprinted)*
 - Backend: an upload endpoint validating type/size/dimensions, storing to disk/blob (Azure Blob
   is already an indirect dep via `Azure.Identity`), returning a stable ref; `BackplateImageRef`
   column on the definition. Data-URI-in-DB acceptable for a first cut but flagged as row-bloat.

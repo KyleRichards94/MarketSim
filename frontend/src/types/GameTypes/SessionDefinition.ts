@@ -12,6 +12,8 @@ export type SessionDefinition = {
     tickBudget: number | null;
     baselineDigest: string | null;
     universeSymbols: string[];
+    // Cover-art ref (resolve with BackplateUrl); null => no art, render the hatch card.
+    backplateImageRef: string | null;
 };
 
 export type GetDefinitionsResponse = {
@@ -33,6 +35,7 @@ export type SessionDefinitionDetail = {
     tickBudget: number | null;
     simStartTime: string | null;
     universeSymbols: string[];
+    backplateImageRef: string | null;
     catalogueHash: number | null;
     baselineDigest: string | null;
     isPublished: boolean;

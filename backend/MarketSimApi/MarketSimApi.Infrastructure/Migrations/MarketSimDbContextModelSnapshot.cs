@@ -1568,6 +1568,10 @@ namespace MarketSimApi.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("BackplateImageRef")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
                     b.Property<string>("BaselineDigest")
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
