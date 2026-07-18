@@ -1,17 +1,24 @@
-import {createContext, useContext, useEffect, useState} from 'react';
+import {createContext, useCallback, useContext, useEffect, useMemo, useState} from 'react';
 import {Login} from "@/lib/api/Auth/MarketLabAuthentication.ts";
 import type {ApiResult} from "@/lib/api/MarketSimApiAccess.ts";
 import type {LoginRequest} from "@/types/Login/LoginRequest.ts";
 import type {LoginResponse} from "@/types/Login/LoginResponse.ts";
-import {isAdminToken} from "@/lib/auth/jwt.ts";
+import {rolesFromToken} from "@/lib/auth/jwt.ts";
 
 type AuthStatus = 'loading' | 'authed' | 'anon';
+
+// How a required-roles list is satisfied: "any" (at least one) or "all" (every one).
+export type RoleMatch = 'any' | 'all';
 
 type AuthContextValue = {
     status: AuthStatus;
     accessToken: string | null;
-    // Derived from the token's role claim — gates admin-only UI (the server re-checks on write).
-    isAdmin: boolean;
+    // The role claims carried by the current token.
+    roles: string[];
+    // The single place role checks are decided. Components declare what they need
+    // (<Authorized roles={[...]}/>, <RequireRoles roles={[...]}/>) instead of reading
+    // individual flags — no per-role booleans on the context. An empty list = no requirement.
+    hasRoles: (required: string[], match?: RoleMatch) => boolean;
     login: (credentials: LoginRequest) => Promise<ApiResult<LoginResponse>>;
     logout: () => void;
 };
@@ -29,6 +36,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setAccessToken(storedAccessToken);
         setStatus(storedAccessToken ? 'authed' : 'anon');
     }, []);
+
+    const roles = useMemo(() => rolesFromToken(accessToken), [accessToken]);
+
+    const hasRoles = useCallback(
+        (required: string[], match: RoleMatch = 'any') => {
+            if (required.length === 0) return true;
+
+            return match === 'all'
+                ? required.every((role) => roles.includes(role))
+                : required.some((role) => roles.includes(role));
+        },
+        [roles],
+    );
 
     async function login(credentials: LoginRequest): Promise<ApiResult<LoginResponse>> {
         const response = await Login(credentials);
@@ -51,7 +71,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     return (
-        <AuthContext.Provider value={{ status, accessToken, isAdmin: isAdminToken(accessToken), login, logout }}>
+        <AuthContext.Provider value={{ status, accessToken, roles, hasRoles, login, logout }}>
             {children}
         </AuthContext.Provider>
     );

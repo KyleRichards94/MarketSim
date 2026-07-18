@@ -27,6 +27,8 @@ function decodeJwt(token: string): JwtPayload | null {
     }
 }
 
+// The role claims on the token. Callers don't test roles directly — they go through
+// AuthProvider's hasRoles (and the <Authorized> / <RequireRoles> wrappers over it).
 export function rolesFromToken(token: string | null): string[] {
     if (!token) return [];
 
@@ -40,8 +42,4 @@ export function rolesFromToken(token: string | null): string[] {
     }
 
     return [];
-}
-
-export function isAdminToken(token: string | null): boolean {
-    return rolesFromToken(token).includes("Admin");
 }

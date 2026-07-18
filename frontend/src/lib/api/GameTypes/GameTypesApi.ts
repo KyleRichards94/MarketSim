@@ -1,6 +1,6 @@
 import {type ApiResult, MarketSimApiFetch} from "@/lib/api/MarketSimApiAccess.ts";
 import {MarketSimBaseUri} from "@/lib/utils/UriBuilder.ts";
-import type {GetDefinitionsResponse} from "@/types/GameTypes/SessionDefinition.ts";
+import type {GetDefinitionsResponse, SessionDefinitionDetail} from "@/types/GameTypes/SessionDefinition.ts";
 import type {UpsertSessionDefinitionRequest} from "@/types/GameTypes/UpsertSessionDefinitionRequest.ts";
 import type {ScenarioFingerprint} from "@/types/GameTypes/ScenarioFingerprint.ts";
 
@@ -9,6 +9,12 @@ import type {ScenarioFingerprint} from "@/types/GameTypes/ScenarioFingerprint.ts
 
 export function GetDefinitions(): Promise<ApiResult<GetDefinitionsResponse>> {
     return MarketSimApiFetch<null, GetDefinitionsResponse>(MarketSimBaseUri("sessions/definitions"), "GET", null);
+}
+
+// Admin read of a single definition (includes fixedSeed / simStartTime) — the builder hydrates
+// from this rather than the public catalogue so an edit round-trips faithfully.
+export function GetDefinition(id: string): Promise<ApiResult<SessionDefinitionDetail>> {
+    return MarketSimApiFetch<null, SessionDefinitionDetail>(MarketSimBaseUri(`sessiondefinitions/${id}`), "GET", null);
 }
 
 export function CreateDefinition(body: UpsertSessionDefinitionRequest): Promise<ApiResult<string>> {

@@ -1,6 +1,7 @@
 import {ValidationForm} from "@/components/layout/Form/ValidationForm.tsx";
 import {useState} from "react";
 import {InvalidFeedback} from "@/components/layout/Form/InvalidFeedback.tsx";
+import {ListErrors} from "@/components/layout/Form/ListErrors.tsx";
 import {Button} from "react-bootstrap";
 import type {CreateUserRequest} from "@/types/Users/CreateUserRequest.ts";
 import type {ApiResult, ErrorResponse} from "@/lib/api/MarketSimApiAccess.ts";
@@ -127,14 +128,4 @@ export function CreateAccountPage(){
             </ValidationForm>
         </>
     )
-}
-
-export function ListErrors(props : {errors: string[], filter:(item:string) => boolean})
-{
-    return (
-        props.errors.filter(props.filter).map(e => (
-            <li className={"small form-label text-danger"}>
-                {e}
-            </li>))
-    );
 }

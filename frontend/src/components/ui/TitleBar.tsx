@@ -4,11 +4,10 @@ import './TitleBar.css'
 import {Button} from "react-bootstrap";
 import {useServerConnection} from "@/hooks/useServerConnection.ts";
 import { useAuth } from "@/components/layout/Auth/AuthProvider.tsx";
+import { Authorized } from "@/components/layout/Auth/Authorized.tsx";
 
 export function TitleBar(){
     const _ServerConnection = useServerConnection();
-    // Admin-only chrome; the route itself is also guarded and the server re-checks on write.
-    const { isAdmin } = useAuth();
 
     return (
         <>
@@ -22,11 +21,11 @@ export function TitleBar(){
                     <AccessTokenDebugBadge />
                     <ServerConnectionPill status={_ServerConnection} />
                     {/* Plain anchor, not a router Link: TitleBar renders outside the RouterProvider. */}
-                    {isAdmin && (
+                    <Authorized roles={["Admin"]}>
                         <a href={"/admin/game-types"}>
                             <Button className="ml-btn-outline" variant="light"> Game-types </Button>
                         </a>
-                    )}
+                    </Authorized>
                     <a href={"/login"}>
                         <Button className="ml-btn-outline" variant="light"> Login </Button>
                     </a>
