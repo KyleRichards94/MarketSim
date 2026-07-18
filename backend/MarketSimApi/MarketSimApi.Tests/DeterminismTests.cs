@@ -1,5 +1,6 @@
 using MarketSimApi.Application.Simulation;
 using MarketSimApi.Application.Simulation.Determinism;
+using MarketSimApi.Domain.Entities;
 using MarketSimApi.Application.Simulation.Strategies;
 using MarketSimApi.Infrastructure.Persistence;
 using Xunit;
@@ -116,6 +117,37 @@ public class DeterminismTests
         Assert.NotEqual(_FirstOrder, _SecondOrder);
     }
 
+    // News arrival is a scenario input (News Delivery Modes): the same seed with news OFF is a
+    // verifiably different, reproducible market — and thanks to per-purpose stream independence
+    // it's a clean baseline, not a perturbed one. The pinned golden masters above already prove
+    // the default (no explicit policy) reproduces the classic continuous tape byte-for-byte.
+    [Fact]
+    public void NewsOff_IsADifferentScenario_AndStillDeterministic()
+    {
+        var _NewsOff = new NewsArrivalPolicy(NewsMode.None, 120.0);
+
+        var _ContinuousTape = RunBaseline(seed: 12345, simSpanSeconds: 1.0, tickCount: 300);
+        var _SilentFirstRun = RunBaseline(seed: 12345, simSpanSeconds: 1.0, tickCount: 300, newsPolicy: _NewsOff);
+        var _SilentSecondRun = RunBaseline(seed: 12345, simSpanSeconds: 1.0, tickCount: 300, newsPolicy: _NewsOff);
+
+        Assert.NotEqual(_ContinuousTape, _SilentFirstRun);
+        Assert.Equal(_SilentFirstRun, _SilentSecondRun);
+    }
+
+    // The spawn cadence is part of the schedule, so a faster tape re-fingerprints the scenario.
+    [Fact]
+    public void ADifferentSpawnInterval_IsADifferentScenario_AndStillDeterministic()
+    {
+        var _FastTape = new NewsArrivalPolicy(NewsMode.OpenRandom, 30.0);
+
+        var _DefaultCadence = RunBaseline(seed: 12345, simSpanSeconds: 1.0, tickCount: 300);
+        var _FastFirstRun = RunBaseline(seed: 12345, simSpanSeconds: 1.0, tickCount: 300, newsPolicy: _FastTape);
+        var _FastSecondRun = RunBaseline(seed: 12345, simSpanSeconds: 1.0, tickCount: 300, newsPolicy: _FastTape);
+
+        Assert.NotEqual(_DefaultCadence, _FastFirstRun);
+        Assert.Equal(_FastFirstRun, _FastSecondRun);
+    }
+
     // The publish pipeline (Admin Gametype Builder) fingerprints a definition through the SAME
     // warm-up as the hub/golden master. Proving it reproduces a pinned digest is proof that
     // "publish" pins the real market players face — not a parallel, drifting computation.
@@ -140,12 +172,12 @@ public class DeterminismTests
 
     // Runs a headless baseline (opening snapshot + tickCount steps, no user interference) exactly
     // the way the hub runs a seeded challenge, and returns its digest.
-    private static string RunBaseline(long seed, double simSpanSeconds, int tickCount, BotMix? botMix = null, IReadOnlyList<TradingSymbol>? universe = null)
+    private static string RunBaseline(long seed, double simSpanSeconds, int tickCount, BotMix? botMix = null, IReadOnlyList<TradingSymbol>? universe = null, NewsArrivalPolicy? newsPolicy = null)
     {
         var _Catalogue = LoadOrderedCatalogue();
         var _ScenarioSeed = new SimulationSeed(unchecked((ulong)seed), ShockCatalogueHasher.Hash(_Catalogue));
         var _Market = new SessionMarket(
-            new SessionMarketConfig(_ScenarioSeed, SeedData.ChallengeSimStartTime, TimeSpan.FromSeconds(simSpanSeconds), botMix, universe),
+            new SessionMarketConfig(_ScenarioSeed, SeedData.ChallengeSimStartTime, TimeSpan.FromSeconds(simSpanSeconds), botMix, universe, newsPolicy),
             _Catalogue);
 
         var _Digest = new TickDigest();

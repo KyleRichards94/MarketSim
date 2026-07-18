@@ -41,10 +41,9 @@ public sealed class SessionMarket
     // push — the shock's own-sector correlation, on top of the cross-sector flow-on vectors.
     private const double SameSectorPropagation = 0.5;
 
-    // Shock pacing is defined in TICKS, so news action feels the same at every time horizon:
-    // on average one shock roll succeeds per ticker every AverageShockIntervalTicks, and a
-    // template's simulated duration converts to ticks clamped into [Min, Max]DurationTicks.
-    private const double AverageShockIntervalTicks = 120.0;
+    // Shock lifetimes are defined in TICKS, so news action feels the same at every time horizon:
+    // a template's simulated duration converts to ticks clamped into [Min, Max]DurationTicks.
+    // (Spawn cadence lives on the session's NewsArrivalPolicy — a definition knob, not a const.)
     private const int MinShockDurationTicks = 8;
     private const int MaxShockDurationTicks = 240;
 
@@ -71,6 +70,10 @@ public sealed class SessionMarket
 
     private readonly TimeSpan SimSpanPerTick;
 
+    // How news arrives in this session (mode + spawn cadence) — an engine input, part of the
+    // scenario. Resolved once at construction; Default = today's continuous tape.
+    private readonly NewsArrivalPolicy NewsPolicy;
+
     private DateTime m_SimulationClock;
     private long m_TickIndex;
 
@@ -82,6 +85,7 @@ public sealed class SessionMarket
     {
         this.m_SimulationClock = config.SimulationStartTime;
         this.SimSpanPerTick = config.SimSpanPerTick;
+        this.NewsPolicy = config.NewsPolicy ?? NewsArrivalPolicy.Default;
 
         // Group the catalogue for per-sector draws. Input order (by event id) is preserved inside
         // each sector list, so template selection indexes are stable across runs.
@@ -258,7 +262,14 @@ public sealed class SessionMarket
     // across runs regardless of shock timing.
     private void SpawnDueShocks()
     {
-        var _SpawnProbability = 1.0 / AverageShockIntervalTicks;
+        // News off => the engine never spawns and the spawn/select streams go deliberately
+        // UNCONSUMED. Per-purpose stream independence makes that safe: no other draw sequence
+        // (prices, bots, sectors) shifts, so None is a clean baseline, not "OpenRandom minus
+        // the shocks it would have rolled".
+        if (this.NewsPolicy.Mode == Domain.Entities.NewsMode.None)
+            return;
+
+        var _SpawnProbability = 1.0 / this.NewsPolicy.SpawnIntervalTicks;
 
         foreach (var (_Instrument, _SpawnStream, _SelectStream) in this.ShockRollsByInstrument)
         {

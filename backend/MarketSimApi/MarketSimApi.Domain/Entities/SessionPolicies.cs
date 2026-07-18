@@ -24,6 +24,22 @@ public enum TickRatePolicy
     Locked = 1,
 }
 
+// How news ARRIVES in a run of this definition — the delivery mode from the News Delivery Modes
+// design. Arrival shapes the market path, so the mode (and its schedule knobs) are engine inputs
+// and fold into the baseline digest; the same seed under a different mode is a different scenario.
+public enum NewsMode
+{
+    // The continuous tape (today's behaviour, formalised): a seeded per-tick trickle of shocks.
+    OpenRandom = 0,
+
+    // No news at all — the pure, number-driven deterministic tape (bot benchmarks). Thanks to
+    // per-purpose RNG stream independence, switching news off leaves every other draw untouched.
+    None = 1,
+
+    // TurnBased (news in waves + hub-paced action windows) is designed but not yet built —
+    // it lands as value 2 when the wave batching + pause pacing exist.
+}
+
 // How a run ends.
 public enum DurationPolicy
 {

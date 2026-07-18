@@ -16,9 +16,13 @@ namespace MarketSimApi.Application.Simulation;
 // - Universe is the definition's ordered asset pool; null means the full static 4x3 grid. The
 //   selected set and its order are engine inputs (they seed per-symbol streams), so they shape
 //   the market path and the baseline digest.
+// - NewsPolicy is how news ARRIVES (mode + spawn cadence); null means the classic continuous
+//   tape (NewsArrivalPolicy.Default). Arrival shapes the path, so it too is a digest input —
+//   delivery pacing (pauses/slow-mo) stays in the hub and never appears here.
 public sealed record SessionMarketConfig(
     SimulationSeed ScenarioSeed,
     DateTime SimulationStartTime,
     TimeSpan SimSpanPerTick,
     BotMix? BotMix = null,
-    IReadOnlyList<TradingSymbol>? Universe = null);
+    IReadOnlyList<TradingSymbol>? Universe = null,
+    NewsArrivalPolicy? NewsPolicy = null);
