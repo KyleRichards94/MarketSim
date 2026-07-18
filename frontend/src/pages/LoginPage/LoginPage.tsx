@@ -5,7 +5,7 @@ import {InvalidFeedback} from "@/components/layout/Form/InvalidFeedback.tsx";
 import {useAuth} from "@/components/layout/Auth/AuthProvider.tsx";
 import type {LoginRequest} from "@/types/Login/LoginRequest.ts";
 import type {ErrorResponse} from "@/lib/api/MarketSimApiAccess.ts";
-import {useNavigate} from "react-router-dom";
+import {Link, useNavigate} from "react-router-dom";
 
 // Login page (route: "/login"). Intentionally empty — form comes later.
 export function LoginPage() {
@@ -16,20 +16,20 @@ export function LoginPage() {
 
     const [error, setError] = useState<ErrorResponse>();
 
-    async function HandleSubmit(e: React.FormEvent<HTMLFormElement>){
-        e.preventDefault();
-        const credentials : LoginRequest = {
-           userNameOrEmail: email,
+    async function HandleSubmit(e: React.FormEvent<HTMLFormElement>) {
+        if (!e.currentTarget.checkValidity()) return;
+
+        const credentials: LoginRequest = {
+            userNameOrEmail: email,
             password: password,
         };
 
         const response = await login(credentials);
 
-        if(!response.ok){
-            console.log(response.error);
+        if (!response.ok) {
             setError(response.error);
-        }else{
-            navigate("/Main");
+        } else {
+            navigate("/main");
         }
     }
 
@@ -65,7 +65,7 @@ export function LoginPage() {
                     <Button type="submit" className="w-100">Login</Button>
 
                     <div className="flex-row-reverse justify-content-center align-items-center gap-2">
-                        <a href="/create-account">Create Account </a>
+                        <Link to="/create-account">Create Account </Link>
                     </div>
                 </div>
         </ValidationForm>

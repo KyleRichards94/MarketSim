@@ -30,34 +30,40 @@ const CARD_CANDLE_COUNT = 30;
 export function Experimental() {
     const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
     const [joinInput, setJoinInput] = useState<string>("");
-    // Session-start failures land here; the ListErrors readout below is parked for now.
     const [, setErrors] = useState<string[]>([]);
+    const [sessionBusy, setSessionBusy] = useState<"start" | "join" | null>(null);
     const [chartMode, setChartMode] = useState<ChartMode>("line");
     const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
     const {tick, history, loadProgress, warmup, portfolio, equitySeries, orders, news, setTickRate, placeOrder, cancelOrder} = useSessionStream(activeSessionId);
 
     async function HandleStartSession() {
-        const _Result = await StartSession();
+        if (sessionBusy !== null) return;
+        setSessionBusy("start");
+        const result = await StartSession();
 
-        if (_Result.ok) {
+        if (result.ok) {
             setErrors([]);
-            setActiveSessionId(_Result.data.sessionID);
+            setActiveSessionId(result.data.sessionID);
         } else {
-            console.error(_Result.error);
-            setErrors(_Result.error.errors);
+            console.error(result.error);
+            setErrors(result.error.errors);
         }
+        setSessionBusy(null);
     }
 
     async function HandleJoinSession() {
-        const _Result = await JoinSession(joinInput);
+        if (sessionBusy !== null || joinInput.trim() === "") return;
+        setSessionBusy("join");
+        const result = await JoinSession(joinInput);
 
-        if (_Result.ok) {
+        if (result.ok) {
             setErrors([]);
-            setActiveSessionId(_Result.data.sessionID);
+            setActiveSessionId(result.data.sessionID);
         } else {
-            console.error(_Result.error);
-            setErrors(_Result.error.errors);
+            console.error(result.error);
+            setErrors(result.error.errors);
         }
+        setSessionBusy(null);
     }
 
     // The modal reads the selected instrument off the live frame so it updates every tick.
@@ -68,10 +74,16 @@ export function Experimental() {
     return (
         <main className="experimental-page p-3">
             <div className="d-flex gap-2 align-items-center flex-wrap">
-                <button className="ml-btn-cta" onClick={HandleStartSession}>+ Start Session</button>
+                <button className="ml-btn-cta" onClick={HandleStartSession} disabled={sessionBusy !== null}>
+                    {sessionBusy === "start" ? "Starting…" : "+ Start Session"}
+                </button>
                 <input className="ml-input-dashed" type="text" placeholder="Session id..."
-                       value={joinInput} onInput={(e) => setJoinInput(e.currentTarget.value)}/>
-                <button className="ml-btn-outline" onClick={HandleJoinSession}>Join</button>
+                       value={joinInput} disabled={sessionBusy !== null}
+                       onChange={(e) => setJoinInput(e.currentTarget.value)}/>
+                <button className="ml-btn-outline" onClick={HandleJoinSession}
+                        disabled={sessionBusy !== null || joinInput.trim() === ""}>
+                    {sessionBusy === "join" ? "Joining…" : "Join"}
+                </button>
                 {activeSessionId
                     ? <span className="ml-hint">Session: {activeSessionId}</span>
                     : <span className="ml-hint">click any card → trading view</span>}

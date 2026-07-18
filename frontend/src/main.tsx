@@ -7,18 +7,12 @@ import './index.css'
 import "./forms.css"
 import "./styles/theme.css"
 import "./pages/GameTypeBuilderPage/builder.css"
-import {TitleBar} from "@/components/ui/TitleBar.tsx";
 import {AuthProvider} from "@/components/layout/Auth/AuthProvider.tsx";
 
 createRoot(document.getElementById('root')!).render(
-
   <StrictMode>
-
-      <div className="ml-app">
-          <AuthProvider>
-              <TitleBar />
-              <RouterProvider router={router} />
-          </AuthProvider>
-      </div>
+      <AuthProvider>
+          <RouterProvider router={router} />
+      </AuthProvider>
   </StrictMode>,
 )
