@@ -12,7 +12,7 @@ import {
     UploadBackplate,
 } from "@/lib/api/GameTypes/GameTypesApi.ts";
 import type { UpsertSessionDefinitionRequest } from "@/types/GameTypes/UpsertSessionDefinitionRequest.ts";
-import type { DurationPolicy, SeedPolicy, TickRatePolicy } from "@/types/GameTypes/SessionDefinition.ts";
+import type { DurationPolicy, NewsMode, SeedPolicy, TickRatePolicy } from "@/types/GameTypes/SessionDefinition.ts";
 import type { ScenarioFingerprint } from "@/types/GameTypes/ScenarioFingerprint.ts";
 import type { ErrorResponse } from "@/lib/api/MarketSimApiAccess.ts";
 import { ValidationForm } from "@/components/layout/Form/ValidationForm.tsx";
@@ -34,6 +34,8 @@ const BLANK: FormState = {
     tickBudget: "",
     simStartTime: "",
     universeSymbols: [],
+    newsMode: "OpenRandom",
+    newsSpawnIntervalTicks: "",
 };
 
 type FormState = {
@@ -48,6 +50,8 @@ type FormState = {
     tickBudget: string;
     simStartTime: string;
     universeSymbols: string[];
+    newsMode: NewsMode;
+    newsSpawnIntervalTicks: string;
 };
 
 export function GameTypeBuilderPage() {
@@ -92,6 +96,8 @@ export function GameTypeBuilderPage() {
                     // <input type="datetime-local"> wants exactly "YYYY-MM-DDTHH:mm".
                     simStartTime: _Definition.simStartTime?.slice(0, 16) ?? "",
                     universeSymbols: _Definition.universeSymbols,
+                    newsMode: _Definition.newsMode as NewsMode,
+                    newsSpawnIntervalTicks: _Definition.newsSpawnIntervalTicks?.toString() ?? "",
                 });
                 setPublished(_Definition.isPublished);
                 setBackplateRef(_Definition.backplateImageRef);
@@ -122,6 +128,10 @@ export function GameTypeBuilderPage() {
         tickBudget: form.durationPolicy === "TickBudget" && form.tickBudget !== "" ? Number(form.tickBudget) : null,
         simStartTime: form.simStartTime !== "" ? form.simStartTime : null,
         universeSymbols: form.universeSymbols.length > 0 ? form.universeSymbols : null,
+        newsMode: form.newsMode,
+        newsSpawnIntervalTicks: form.newsMode === "OpenRandom" && form.newsSpawnIntervalTicks !== ""
+            ? Number(form.newsSpawnIntervalTicks)
+            : null,
     }), [form]);
 
     function Fail(prefix: string, apiError: ErrorResponse) {
@@ -335,6 +345,38 @@ export function GameTypeBuilderPage() {
                 {form.seedPolicy === "Fixed" && (
                     <p className="ml-hint mt-1">A fixed-seed game needs a sim start and a tick budget before it can be published.</p>
                 )}
+            </section>
+
+            {/* --- News delivery --- */}
+            <section className="agb-section">
+                <h6 className="ml-section-title">News delivery</h6>
+                <div className="agb-policy-grid">
+                    <label className="agb-field">
+                        <span>Mode</span>
+                        <select className="form-select" name="NewsMode" value={form.newsMode} disabled={published}
+                            onChange={(e) => Patch({ newsMode: e.target.value as NewsMode })}>
+                            <option value="OpenRandom">Open Random — the continuous tape</option>
+                            <option value="None">None — pure numbers, no news</option>
+                        </select>
+                        {fieldErrors("NewsMode")}
+                    </label>
+                    {form.newsMode === "OpenRandom" && (
+                        <label className="agb-field">
+                            <span>Spawn cadence — ticks per shock</span>
+                            <input className="form-control" type="number" name="NewsSpawnIntervalTicks"
+                                min={1} max={100000} step={1} value={form.newsSpawnIntervalTicks} disabled={published}
+                                onChange={(e) => Patch({ newsSpawnIntervalTicks: e.target.value })}
+                                placeholder="120 (classic)" />
+                            <InvalidFeedback>Cadence must be between 1 and 100,000 ticks.</InvalidFeedback>
+                            {fieldErrors("NewsSpawnInterval")}
+                        </label>
+                    )}
+                </div>
+                <p className="ml-hint mt-1">
+                    {form.newsMode === "None"
+                        ? "A clean deterministic tape — the shock engine never fires; the Market Wire stays silent. The benchmark mode for bot runs."
+                        : "Seeded shocks trickle in continuously — on average one per ticker per N ticks. Arrival shapes the market, so mode and cadence re-fingerprint the scenario."}
+                </p>
             </section>
 
             {/* --- Asset pool --- */}

@@ -42,7 +42,7 @@ export function AdminGameTypesPage() {
                             </div>
                             <p className="ml-news-body mt-1 mb-2">{definition.description}</p>
                             <div className="ml-quote-row">
-                                <span>{definition.seedPolicy} · {definition.durationPolicy}</span>
+                                <span>{definition.seedPolicy} · {definition.durationPolicy}{definition.newsMode === "None" && " · no news"}</span>
                                 <span>{definition.universeSymbols.length > 0 ? `${definition.universeSymbols.length} stocks` : "full grid"}</span>
                             </div>
                         </Link>

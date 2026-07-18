@@ -14,6 +14,9 @@ export type SessionDefinition = {
     universeSymbols: string[];
     // Cover-art ref (resolve with BackplateUrl); null => no art, render the hatch card.
     backplateImageRef: string | null;
+    // News arrival ("OpenRandom" | "None"); null interval => the classic 120-tick cadence.
+    newsMode: string;
+    newsSpawnIntervalTicks: number | null;
 };
 
 export type GetDefinitionsResponse = {
@@ -35,6 +38,8 @@ export type SessionDefinitionDetail = {
     tickBudget: number | null;
     simStartTime: string | null;
     universeSymbols: string[];
+    newsMode: string;
+    newsSpawnIntervalTicks: number | null;
     backplateImageRef: string | null;
     catalogueHash: number | null;
     baselineDigest: string | null;
@@ -45,3 +50,5 @@ export type SessionDefinitionDetail = {
 export type SeedPolicy = "RandomPerRun" | "Fixed";
 export type TickRatePolicy = "UserControlled" | "Locked";
 export type DurationPolicy = "Unbounded" | "TickBudget";
+// TurnBased joins once the wave batching + pause pacing exist backend-side.
+export type NewsMode = "OpenRandom" | "None";
