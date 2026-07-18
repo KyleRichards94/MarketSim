@@ -1,0 +1,20 @@
+using MarketSimApi.Application.Common;
+using MarketSimApi.Domain.Entities;
+using MediatR;
+
+namespace MarketSimApi.Application.Features.Sessions.Definitions.Create;
+
+// Authors a new game-type from the basics + policy form. Fingerprints (CatalogueHash /
+// BaselineDigest) are NOT set here — they are computed when the definition is published
+// (see the Publish feature); a freshly created definition is a draft.
+public sealed record CreateSessionDefinitionInputPort(
+    string Name,
+    string Description,
+    SeedPolicy SeedPolicy,
+    long? FixedSeed,
+    double SimSpanPerTickSeconds,
+    TickRatePolicy TickRatePolicy,
+    int TickRateMs,
+    DurationPolicy DurationPolicy,
+    int? TickBudget,
+    DateTime? SimStartTime) : IRequest<Result<Guid>>;
