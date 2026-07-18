@@ -26,9 +26,7 @@ public class RefreshTokenService(IMarketSimDbContext dbContext, IDateTime dateTi
         };
 
         this.DbContext.RefreshTokens.Add(IssueToken);
-        this.DbContext.SaveChangesAsync();
-
-        return Task.FromResult(new IssuedRefreshToken(IssueToken.Base64HashCode, IssueToken.ExpireyTimeUTC));
+        return SaveAndReturnAsync(IssueToken, cancellationToken);
     }
 
     public Task<IssuedRefreshToken> RefreshAsync(RefreshToken token, CancellationToken cancellationToken)
@@ -36,9 +34,13 @@ public class RefreshTokenService(IMarketSimDbContext dbContext, IDateTime dateTi
         token.ExpireyTimeUTC = DateTime.UtcNow.AddDays(RefreshTokenService.c_RefreshTokenValidPeriod);
 
         this.DbContext.RefreshTokens.Update(token);
-        this.DbContext.SaveChangesAsync();
+        return SaveAndReturnAsync(token, cancellationToken);
+    }
 
-        return Task.FromResult(new IssuedRefreshToken(token.Base64HashCode, token.ExpireyTimeUTC));
+    private async Task<IssuedRefreshToken> SaveAndReturnAsync(RefreshToken token, CancellationToken cancellationToken)
+    {
+        await this.DbContext.SaveChangesAsync(cancellationToken);
+        return new IssuedRefreshToken(token.Base64HashCode, token.ExpireyTimeUTC);
     }
 
     #endregion

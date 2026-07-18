@@ -27,7 +27,10 @@ public sealed class RefreshRefreshTokenInteractor(
 
         if (_RefreshToken is not null)
         {
-            var _User = await this.UserRepository.FindByUserNameOrEmailAsync(_RefreshToken.UserID.ToString(), cancellationToken);
+            var _User = (await this.UserRepository.FindByIDsAsync([_RefreshToken.UserID], cancellationToken)).FirstOrDefault();
+            if (_User is null)
+                return Result<RefreshRefreshTokenResponse>.Failure(Error.Unauthorized("marketsim_auth", "refresh token has expired"));
+
             var _RefreshedRefreshToken = await this.RefreshTokenService.IssueAsync(_User.ID, cancellationToken);
 
             await this.RefreshTokenRepository.RemoveRefreshToken(_RefreshToken, cancellationToken);

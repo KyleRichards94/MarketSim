@@ -13,13 +13,16 @@ public sealed class RefreshTokenRepository(IMarketSimDbContext marketSimDbContex
         var _RefreshToken = await marketSimDbContext.RefreshTokens.FirstOrDefaultAsync(rt => rt.Base64HashCode == refreshToken, cancellationToken);
 
         if (_RefreshToken is not null)
+        {
             if (_RefreshToken.ExpireyTimeUTC <= dateTime.UtcNow())
-                return _RefreshToken;
-            else
             {
                 marketSimDbContext.RefreshTokens.Remove(_RefreshToken);
                 await marketSimDbContext.SaveChangesAsync(cancellationToken);
+                return null;
             }
+
+            return _RefreshToken;
+        }
 
         return null;
     }

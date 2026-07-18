@@ -57,7 +57,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         if (response.ok) {
             localStorage.setItem("accessToken", response.data.accessToken);
-            localStorage.setItem("RefreshToken", response.data.refreshToken);
+            localStorage.setItem("refreshToken", response.data.refreshToken);
             setAccessToken(response.data.accessToken);
             setStatus('authed');
         }
@@ -67,7 +67,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const logout = useCallback(() => {
         localStorage.removeItem("accessToken");
-        localStorage.removeItem("RefreshToken");
+        localStorage.removeItem("refreshToken");
         setAccessToken(null);
         setStatus('anon');
     }, []);
