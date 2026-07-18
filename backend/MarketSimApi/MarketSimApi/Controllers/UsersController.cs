@@ -9,7 +9,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace MarketSimApi.Controllers;
 
-// TODO(USR-AUTH): add [Authorize(Roles = "Admin")] once JWT validation is wired in Program.cs.
+// TODO(USR-AUTH): apply the "self-or-Admin" authorization policy (Admin-only for create/list/
+// delete; self-or-Admin for get/update/password). The JWT now emits per-role ClaimTypes.Role
+// claims, so the role checks this needs are ready — only the policy itself remains.
 [ApiController]
 [Route("api/[controller]")]
 public class UsersController(ISender sender) : ControllerBase

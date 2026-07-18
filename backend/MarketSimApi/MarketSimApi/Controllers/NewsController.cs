@@ -5,14 +5,16 @@ using MarketSimApi.Application.Features.News.Update;
 using MarketSimApi.Domain.Entities;
 using MarketSimApi.Extensions;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MarketSimApi.Controllers;
 
 // CRUD over the hand-authored news-shock catalogue. Later this becomes the shock portal /
 // AI-generation surface, but the endpoints and row shape stay the same.
-// TODO(NEWS-AUTH): add [Authorize(Roles = "Admin")] once JWT validation is wired in Program.cs.
+// Admin-only: the catalogue is a determinism input — an edit re-fingerprints every scenario.
 [ApiController]
+[Authorize(Roles = "Admin")]
 [Route("api/[controller]")]
 public class NewsController(ISender sender) : ControllerBase
 {

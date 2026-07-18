@@ -21,6 +21,9 @@ builder.Services.Configure<ApiBehaviorOptions>(o =>
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+// Enables the authorization pipeline UseAuthorization() drives and role checks like
+// [Authorize(Roles = "Admin")]. Idempotent — safe alongside the framework's own registration.
+builder.Services.AddAuthorization();
 // Bind JWT settings. Non-secret values come from appsettings; SigningKey is layered in
 // from user-secrets (dev) or env var / secret store (prod) — same code, different source.
 builder.Services.AddOptions<JwtOptions>()

@@ -28,8 +28,13 @@ public class JwtTokenIssuer(IDateTime dateTime, IOptions<JwtOptions> options) : 
             new Claim(JwtRegisteredClaimNames.Sub, user.UserName),
             new Claim(JwtRegisteredClaimNames.Email, user.Email),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
-            new Claim("roles", String.Join(", ", user.Roles.Select(u => u.Name)))
         };
+
+        // One ClaimTypes.Role claim PER role — not a single comma-joined string. This is the
+        // shape [Authorize(Roles = "Admin")] / IsInRole read (RoleClaimType defaults to
+        // ClaimTypes.Role); a joined "roles" claim would make role checks silently fail.
+        foreach (var _Role in user.Roles)
+            _Claims.Add(new Claim(ClaimTypes.Role, _Role.Name));
 
         var _Expiry = DateTime.UtcNow().AddMinutes(Jwt.ExpiryMinutes);
 
