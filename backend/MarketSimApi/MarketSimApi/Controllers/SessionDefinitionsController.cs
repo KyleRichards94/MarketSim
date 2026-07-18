@@ -1,5 +1,6 @@
 using MarketSimApi.Application.Features.Sessions.Definitions;
 using MarketSimApi.Application.Features.Sessions.Definitions.Create;
+using MarketSimApi.Application.Features.Sessions.Definitions.Detail;
 using MarketSimApi.Application.Features.Sessions.Definitions.Publish;
 using MarketSimApi.Application.Features.Sessions.Definitions.Update;
 using MarketSimApi.Domain.Entities;
@@ -35,6 +36,16 @@ public class SessionDefinitionsController(ISender sender) : ControllerBase
             request.Name, request.Description, request.SeedPolicy, request.FixedSeed,
             request.SimSpanPerTickSeconds, request.TickRatePolicy, request.TickRateMs,
             request.DurationPolicy, request.TickBudget, request.SimStartTime, request.UniverseSymbols), ct);
+
+        return _Result.ToActionResult();
+    }
+
+    // The admin read of one game-type — includes the authoring inputs (fixed seed, sim start) the
+    // public catalogue withholds, so the builder can round-trip an edit without dropping them.
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<SessionDefinitionDetailResponse>> Get(Guid id, CancellationToken ct)
+    {
+        var _Result = await this.Sender.Send(new GetSessionDefinitionDetailInputPort(id), ct);
 
         return _Result.ToActionResult();
     }

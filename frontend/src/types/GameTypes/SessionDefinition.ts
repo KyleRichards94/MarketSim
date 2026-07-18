@@ -18,6 +18,26 @@ export type GetDefinitionsResponse = {
     definitions: SessionDefinition[];
 };
 
+// The ADMIN read of one definition. Carries the authoring inputs the public catalogue withholds
+// (fixedSeed, simStartTime) so the builder can round-trip an edit without dropping them.
+export type SessionDefinitionDetail = {
+    id: string;
+    name: string;
+    description: string;
+    seedPolicy: string;
+    fixedSeed: number | null;
+    simSpanPerTickSeconds: number;
+    tickRatePolicy: string;
+    tickRateMs: number;
+    durationPolicy: string;
+    tickBudget: number | null;
+    simStartTime: string | null;
+    universeSymbols: string[];
+    catalogueHash: number | null;
+    baselineDigest: string | null;
+    isPublished: boolean;
+};
+
 // The policy vocabulary, matching the backend enums (bound by name).
 export type SeedPolicy = "RandomPerRun" | "Fixed";
 export type TickRatePolicy = "UserControlled" | "Locked";
