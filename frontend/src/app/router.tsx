@@ -6,7 +6,7 @@ import {CreateAccountPage} from "@/pages/CreateAccountPage";
 import {Experimental} from "@/pages/Experimental";
 import {AdminGameTypesPage} from "@/pages/AdminGameTypesPage";
 import {GameTypeBuilderPage} from "@/pages/GameTypeBuilderPage";
-import {RequireAdmin} from "@/components/layout/Auth/RequireAdmin.tsx";
+import {RequireRoles} from "@/components/layout/Auth/RequireRoles.tsx";
 
 // The single source of truth for routes. Add a new page = add an entry here.
 export const router = createBrowserRouter([
@@ -18,9 +18,9 @@ export const router = createBrowserRouter([
       { path: '/create-account', element: <CreateAccountPage /> },
       { path: '/main', element: <Experimental /> },
       // Admin-only game-type builder (server re-checks the Admin role on every write).
-      { path: '/admin/game-types', element: <RequireAdmin><AdminGameTypesPage /></RequireAdmin> },
-      { path: '/admin/game-types/new', element: <RequireAdmin><GameTypeBuilderPage /></RequireAdmin> },
-      { path: '/admin/game-types/:id', element: <RequireAdmin><GameTypeBuilderPage /></RequireAdmin> },
+      { path: '/admin/game-types', element: <RequireRoles roles={["Admin"]}><AdminGameTypesPage /></RequireRoles> },
+      { path: '/admin/game-types/new', element: <RequireRoles roles={["Admin"]}><GameTypeBuilderPage /></RequireRoles> },
+      { path: '/admin/game-types/:id', element: <RequireRoles roles={["Admin"]}><GameTypeBuilderPage /></RequireRoles> },
     ],
   },
 ])

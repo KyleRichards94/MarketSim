@@ -1,6 +1,6 @@
-import {useEffect, useMemo, useState} from "react";
-import {useNavigate, useParams} from "react-router-dom";
-import {AssetPoolBoard} from "@/components/admin/AssetPoolBoard.tsx";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { AssetPoolBoard } from "@/components/admin/AssetPoolBoard.tsx";
 import {
     CreateDefinition,
     GetDefinitions,
@@ -8,10 +8,10 @@ import {
     PublishDefinition,
     UpdateDefinition,
 } from "@/lib/api/GameTypes/GameTypesApi.ts";
-import type {UpsertSessionDefinitionRequest} from "@/types/GameTypes/UpsertSessionDefinitionRequest.ts";
-import type {DurationPolicy, SeedPolicy, TickRatePolicy} from "@/types/GameTypes/SessionDefinition.ts";
-import type {ScenarioFingerprint} from "@/types/GameTypes/ScenarioFingerprint.ts";
-import type {ErrorResponse} from "@/lib/api/MarketSimApiAccess.ts";
+import type { UpsertSessionDefinitionRequest } from "@/types/GameTypes/UpsertSessionDefinitionRequest.ts";
+import type { DurationPolicy, SeedPolicy, TickRatePolicy } from "@/types/GameTypes/SessionDefinition.ts";
+import type { ScenarioFingerprint } from "@/types/GameTypes/ScenarioFingerprint.ts";
+import type { ErrorResponse } from "@/lib/api/MarketSimApiAccess.ts";
 
 // The empty draft a fresh builder opens on. Defaults mirror the "Free Play" shape — a random,
 // unbounded, user-paced sandbox — which the admin then shapes into a challenge.
@@ -161,6 +161,7 @@ export function GameTypeBuilderPage() {
     if (loading) return <p className="ml-hint p-4">Loading game-type…</p>;
 
     return (
+        //TODO: use Validation Form component to handle form state and validation using InvalidFeedback Component
         <main className="agb-builder p-4">
             <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
                 <h1 className="ml-brand mb-0">{savedId ? "Edit game-type" : "New game-type"}</h1>
