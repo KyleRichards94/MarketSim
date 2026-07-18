@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { AssetPoolBoard } from "@/components/admin/AssetPoolBoard.tsx";
 import {
     CreateDefinition,
-    GetDefinitions,
+    GetDefinition,
     PreviewDefinition,
     PublishDefinition,
     UpdateDefinition,
@@ -12,6 +12,10 @@ import type { UpsertSessionDefinitionRequest } from "@/types/GameTypes/UpsertSes
 import type { DurationPolicy, SeedPolicy, TickRatePolicy } from "@/types/GameTypes/SessionDefinition.ts";
 import type { ScenarioFingerprint } from "@/types/GameTypes/ScenarioFingerprint.ts";
 import type { ErrorResponse } from "@/lib/api/MarketSimApiAccess.ts";
+import { ValidationForm } from "@/components/layout/Form/ValidationForm.tsx";
+import { InvalidFeedback } from "@/components/layout/Form/InvalidFeedback.tsx";
+import { ListErrors } from "@/components/layout/Form/ListErrors.tsx";
+import { SESSION_POLICY_BOUNDS } from "@/lib/market/SessionPolicyBounds.ts";
 
 // The empty draft a fresh builder opens on. Defaults mirror the "Free Play" shape — a random,
 // unbounded, user-paced sandbox — which the admin then shapes into a challenge.
@@ -52,38 +56,40 @@ export function GameTypeBuilderPage() {
     const [published, setPublished] = useState(false);
     const [loading, setLoading] = useState<boolean>(Boolean(routeId));
     const [busy, setBusy] = useState<string | null>(null);
-    const [error, setError] = useState<string | null>(null);
+    // The server's failure, kept whole: `errors` feeds the per-field <ListErrors>, `detail` the
+    // banner. Validation failures come back as a flat string[] naming the offending property.
+    const [error, setError] = useState<ErrorResponse | null>(null);
+    const [notice, setNotice] = useState<string | null>(null);
     const [fingerprint, setFingerprint] = useState<ScenarioFingerprint | null>(null);
 
-    // Edit mode: hydrate the form from the existing definition (read off the public catalogue).
+    // Edit mode: hydrate from the ADMIN detail read. It must not come from the public catalogue —
+    // that withholds fixedSeed/simStartTime, so a save would post them back as null and the
+    // server's immutability guard would (correctly) reject the edit as a market change.
     useEffect(() => {
         if (!routeId) return;
         let _Cancelled = false;
 
-        GetDefinitions().then((result) => {
+        GetDefinition(routeId).then((result) => {
             if (_Cancelled) return;
             if (result.ok) {
-                const _Definition = result.data.definitions.find((definition) => definition.id === routeId);
-                if (_Definition) {
-                    setForm({
-                        name: _Definition.name,
-                        description: _Definition.description,
-                        seedPolicy: _Definition.seedPolicy as SeedPolicy,
-                        fixedSeed: "",
-                        simSpanPerTickSeconds: _Definition.simSpanPerTickSeconds,
-                        tickRatePolicy: _Definition.tickRatePolicy as TickRatePolicy,
-                        tickRateMs: _Definition.tickRateMs,
-                        durationPolicy: _Definition.durationPolicy as DurationPolicy,
-                        tickBudget: _Definition.tickBudget?.toString() ?? "",
-                        simStartTime: "",
-                        universeSymbols: _Definition.universeSymbols,
-                    });
-                    setPublished(Boolean(_Definition.baselineDigest));
-                } else {
-                    setError("That game-type could not be found.");
-                }
+                const _Definition = result.data;
+                setForm({
+                    name: _Definition.name,
+                    description: _Definition.description,
+                    seedPolicy: _Definition.seedPolicy as SeedPolicy,
+                    fixedSeed: _Definition.fixedSeed?.toString() ?? "",
+                    simSpanPerTickSeconds: _Definition.simSpanPerTickSeconds,
+                    tickRatePolicy: _Definition.tickRatePolicy as TickRatePolicy,
+                    tickRateMs: _Definition.tickRateMs,
+                    durationPolicy: _Definition.durationPolicy as DurationPolicy,
+                    tickBudget: _Definition.tickBudget?.toString() ?? "",
+                    // <input type="datetime-local"> wants exactly "YYYY-MM-DDTHH:mm".
+                    simStartTime: _Definition.simStartTime?.slice(0, 16) ?? "",
+                    universeSymbols: _Definition.universeSymbols,
+                });
+                setPublished(_Definition.isPublished);
             } else {
-                setError(result.error.detail ?? "Failed to load the game-type.");
+                setNotice(result.error.detail ?? "Failed to load the game-type.");
             }
             setLoading(false);
         });
@@ -112,12 +118,27 @@ export function GameTypeBuilderPage() {
     }), [form]);
 
     function Fail(prefix: string, apiError: ErrorResponse) {
-        setError(`${prefix}: ${apiError.detail ?? apiError.code ?? "unknown error"}`);
+        setError(apiError);
+        setNotice(`${prefix}: ${apiError.detail ?? apiError.code ?? "unknown error"}`);
     }
 
-    async function Save() {
-        setBusy("save");
+    function ClearErrors() {
         setError(null);
+        setNotice(null);
+    }
+
+    // Field-level server messages: FluentValidation names the property in the message text.
+    const fieldErrors = (property: string) =>
+        error ? <ListErrors errors={error.errors ?? []} filter={(message) => message.includes(property)} /> : null;
+
+    // Submitted through ValidationForm, which stamps `was-validated` so the browser's native
+    // validity (required / min / max on each input) surfaces the <InvalidFeedback> messages
+    // before we ever hit the API.
+    async function Save(submitEvent: React.FormEvent<HTMLFormElement>) {
+        if (!submitEvent.currentTarget.checkValidity()) return;
+
+        setBusy("save");
+        ClearErrors();
         if (savedId) {
             const _Result = await UpdateDefinition(savedId, request);
             if (!_Result.ok) Fail("Save failed", _Result.error);
@@ -137,7 +158,7 @@ export function GameTypeBuilderPage() {
     async function Preview() {
         if (!savedId) return;
         setBusy("preview");
-        setError(null);
+        ClearErrors();
         const _Result = await PreviewDefinition(savedId);
         if (_Result.ok) setFingerprint(_Result.data);
         else Fail("Preview failed", _Result.error);
@@ -147,7 +168,7 @@ export function GameTypeBuilderPage() {
     async function Publish() {
         if (!savedId) return;
         setBusy("publish");
-        setError(null);
+        ClearErrors();
         const _Result = await PublishDefinition(savedId);
         if (_Result.ok) {
             setFingerprint(_Result.data);
@@ -161,8 +182,7 @@ export function GameTypeBuilderPage() {
     if (loading) return <p className="ml-hint p-4">Loading game-type…</p>;
 
     return (
-        //TODO: use Validation Form component to handle form state and validation using InvalidFeedback Component
-        <main className="agb-builder p-4">
+        <ValidationForm className="agb-builder p-4" onSubmit={Save}>
             <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
                 <h1 className="ml-brand mb-0">{savedId ? "Edit game-type" : "New game-type"}</h1>
                 <button type="button" className="ml-btn-outline" onClick={() => navigate("/admin/game-types")}>← All game-types</button>
@@ -174,18 +194,24 @@ export function GameTypeBuilderPage() {
                     altering the market means a new game-type.
                 </div>
             )}
-            {error && <div className="ml-ticket-error mt-3">{error}</div>}
+            {notice && <div className="ml-ticket-error mt-3">{notice}</div>}
 
             {/* --- Basics --- */}
             <section className="agb-section">
                 <h6 className="ml-section-title">Basics</h6>
                 <label className="agb-field">
                     <span>Name</span>
-                    <input className="form-control" value={form.name} onChange={(e) => Patch({ name: e.target.value })} placeholder="Day Trader Sprint" />
+                    <input className="form-control" name="Name" required maxLength={SESSION_POLICY_BOUNDS.maxNameLength}
+                        value={form.name} onChange={(e) => Patch({ name: e.target.value })} placeholder="Day Trader Sprint" />
+                    <InvalidFeedback>Please name the game-type.</InvalidFeedback>
+                    {fieldErrors("Name")}
                 </label>
                 <label className="agb-field">
                     <span>Description</span>
-                    <textarea className="form-control" rows={2} value={form.description} onChange={(e) => Patch({ description: e.target.value })} placeholder="What makes this game-type distinct…" />
+                    <textarea className="form-control" name="Description" rows={2} required maxLength={SESSION_POLICY_BOUNDS.maxDescriptionLength}
+                        value={form.description} onChange={(e) => Patch({ description: e.target.value })} placeholder="What makes this game-type distinct…" />
+                    <InvalidFeedback>Please describe what makes this game-type distinct.</InvalidFeedback>
+                    {fieldErrors("Description")}
                 </label>
             </section>
 
@@ -204,18 +230,28 @@ export function GameTypeBuilderPage() {
                         <label className="agb-field">
                             <span>Fixed seed</span>
                             <div className="d-flex gap-2">
-                                <input className="form-control" type="number" value={form.fixedSeed} disabled={published}
-                                    onChange={(e) => Patch({ fixedSeed: e.target.value })} placeholder="e.g. 20260118" />
+                                {/* The feedback must sit as a SIBLING of the input for Bootstrap's
+                                    `:invalid ~ .invalid-feedback` rule to reveal it. */}
+                                <div className="flex-grow-1">
+                                    <input className="form-control" type="number" name="FixedSeed" required min={0} step={1}
+                                        value={form.fixedSeed} disabled={published}
+                                        onChange={(e) => Patch({ fixedSeed: e.target.value })} placeholder="e.g. 20260118" />
+                                    <InvalidFeedback>A fixed-seed game must pin the seed it runs.</InvalidFeedback>
+                                </div>
                                 <button type="button" className="ml-btn-outline" disabled={published}
                                     onClick={() => Patch({ fixedSeed: String(Math.floor(Math.random() * Number.MAX_SAFE_INTEGER)) })}>🎲</button>
                             </div>
+                            {fieldErrors("FixedSeed")}
                         </label>
                     )}
 
                     <label className="agb-field">
                         <span>Horizon — sim seconds / tick</span>
-                        <input className="form-control" type="number" min={0.0001} value={form.simSpanPerTickSeconds} disabled={published}
+                        <input className="form-control" type="number" name="SimSpanPerTickSeconds" required min={0.0001} step="any"
+                            value={form.simSpanPerTickSeconds} disabled={published}
                             onChange={(e) => Patch({ simSpanPerTickSeconds: Number(e.target.value) })} />
+                        <InvalidFeedback>The horizon must be greater than zero.</InvalidFeedback>
+                        {fieldErrors("SimSpan")}
                     </label>
 
                     <label className="agb-field">
@@ -227,8 +263,14 @@ export function GameTypeBuilderPage() {
                     </label>
                     <label className="agb-field">
                         <span>Opening tick rate (ms)</span>
-                        <input className="form-control" type="number" min={25} max={2000} step={25} value={form.tickRateMs}
+                        <input className="form-control" type="number" name="TickRateMs" required
+                            min={SESSION_POLICY_BOUNDS.minTickRateMs} max={SESSION_POLICY_BOUNDS.maxTickRateMs}
+                            step={SESSION_POLICY_BOUNDS.tickRateStepMs} value={form.tickRateMs}
                             onChange={(e) => Patch({ tickRateMs: Number(e.target.value) })} />
+                        <InvalidFeedback>
+                            Pacing must be between {SESSION_POLICY_BOUNDS.minTickRateMs}ms and {SESSION_POLICY_BOUNDS.maxTickRateMs}ms.
+                        </InvalidFeedback>
+                        {fieldErrors("TickRate")}
                     </label>
 
                     <label className="agb-field">
@@ -241,16 +283,23 @@ export function GameTypeBuilderPage() {
                     {form.durationPolicy === "TickBudget" && (
                         <label className="agb-field">
                             <span>Tick budget</span>
-                            <input className="form-control" type="number" min={1} value={form.tickBudget} disabled={published}
+                            <input className="form-control" type="number" name="TickBudget" required min={1} step={1}
+                                value={form.tickBudget} disabled={published}
                                 onChange={(e) => Patch({ tickBudget: e.target.value })} placeholder="1200" />
+                            <InvalidFeedback>A tick-budgeted game needs a budget of at least one tick.</InvalidFeedback>
+                            {fieldErrors("TickBudget")}
                         </label>
                     )}
 
                     {form.seedPolicy === "Fixed" && (
+                        // Optional to SAVE (drafts may still be taking shape) but required to
+                        // publish — the server rejects a fixed-seed publish without it.
                         <label className="agb-field">
                             <span>Sim start (pins timestamps)</span>
-                            <input className="form-control" type="datetime-local" value={form.simStartTime} disabled={published}
+                            <input className="form-control" type="datetime-local" name="SimStartTime"
+                                value={form.simStartTime} disabled={published}
                                 onChange={(e) => Patch({ simStartTime: e.target.value })} />
+                            {fieldErrors("SimStart")}
                         </label>
                     )}
                 </div>
@@ -263,12 +312,15 @@ export function GameTypeBuilderPage() {
             <section className="agb-section">
                 <h6 className="ml-section-title">Asset pool</h6>
                 <AssetPoolBoard value={form.universeSymbols} onChange={(codes) => Patch({ universeSymbols: codes })} />
+                {/* The board can't express an invalid pool (it only offers known symbols), so the
+                    universe rules are enforced server-side and surfaced here. */}
+                {fieldErrors("Universe")}
             </section>
 
             {/* --- Actions + preview --- */}
             <section className="agb-section">
                 <div className="d-flex gap-2 flex-wrap">
-                    <button type="button" className="ml-btn-cta" onClick={Save} disabled={busy !== null || form.name.trim() === ""}>
+                    <button type="submit" className="ml-btn-cta" disabled={busy !== null}>
                         {busy === "save" ? "Saving…" : savedId ? "Save changes" : "Save draft"}
                     </button>
                     <button type="button" className="ml-btn-outline" onClick={Preview} disabled={busy !== null || !savedId}>
@@ -282,7 +334,7 @@ export function GameTypeBuilderPage() {
 
                 {fingerprint && <FingerprintPanel fingerprint={fingerprint} />}
             </section>
-        </main>
+        </ValidationForm>
     );
 }
 
