@@ -100,6 +100,7 @@ public class MarketSimDbContext : DbContext, IMarketSimDbContext
             definition.Property(d => d.Description).HasMaxLength(1024).IsRequired();
             definition.Property(d => d.BaselineDigest).HasMaxLength(64);
             definition.Property(d => d.UniverseSymbolsJson).HasMaxLength(1024);
+            definition.Property(d => d.BackplateImageRef).HasMaxLength(64);
             definition.HasIndex(d => d.Name).IsUnique();
         });
 

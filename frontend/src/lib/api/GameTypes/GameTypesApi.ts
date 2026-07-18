@@ -32,3 +32,30 @@ export function PreviewDefinition(id: string): Promise<ApiResult<ScenarioFingerp
 export function PublishDefinition(id: string): Promise<ApiResult<ScenarioFingerprint>> {
     return MarketSimApiFetch<null, ScenarioFingerprint>(MarketSimBaseUri(`sessiondefinitions/${id}/publish`), "POST", null);
 }
+
+// The served URL for a stored backplate ref (anonymous endpoint — lobby cards render pre-login).
+export function BackplateUrl(imageRef: string): string {
+    return MarketSimBaseUri(`sessiondefinitions/backplates/${imageRef}`);
+}
+
+// Multipart upload — hand-rolled rather than MarketSimApiFetch, which is JSON-only. The browser
+// sets the multipart boundary itself, so Content-Type is deliberately NOT set here.
+export async function UploadBackplate(id: string, file: File): Promise<ApiResult<string>> {
+    const accessToken = localStorage.getItem("accessToken");
+    const body = new FormData();
+    body.append("image", file);
+
+    const response = await fetch(MarketSimBaseUri(`sessiondefinitions/${id}/backplate`), {
+        method: "POST",
+        headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+        body,
+    });
+    if (!response.ok) {
+        return { ok: false, error: await response.json() };
+    }
+    return { ok: true, data: await response.json() as string };
+}
+
+export function ClearBackplate(id: string): Promise<ApiResult<void>> {
+    return MarketSimApiFetch<null, void>(MarketSimBaseUri(`sessiondefinitions/${id}/backplate`), "DELETE", null);
+}

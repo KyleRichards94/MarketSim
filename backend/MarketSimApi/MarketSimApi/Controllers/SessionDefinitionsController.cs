@@ -1,4 +1,6 @@
+using MarketSimApi.Application.Abstractions;
 using MarketSimApi.Application.Features.Sessions.Definitions;
+using MarketSimApi.Application.Features.Sessions.Definitions.Backplate;
 using MarketSimApi.Application.Features.Sessions.Definitions.Create;
 using MarketSimApi.Application.Features.Sessions.Definitions.Detail;
 using MarketSimApi.Application.Features.Sessions.Definitions.Publish;
@@ -59,6 +61,45 @@ public class SessionDefinitionsController(ISender sender) : ControllerBase
             request.DurationPolicy, request.TickBudget, request.SimStartTime, request.UniverseSymbols), ct);
 
         return _Result.ToActionResult();
+    }
+
+    // Attach/replace the game-type's backplate art (multipart "image" part). Cosmetic — allowed on
+    // published games; validated by content (magic bytes + size), never by the client's file name.
+    [HttpPost("{id:guid}/backplate")]
+    [RequestSizeLimit(BackplateRules.MaxBytes + 4096)] // the cap + multipart framing headroom
+    public async Task<ActionResult<string>> UploadBackplate(Guid id, IFormFile? image, CancellationToken ct)
+    {
+        if (image is null || image.Length == 0)
+            return BadRequest("Attach the image as a multipart part named 'image'.");
+
+        using var _Buffer = new MemoryStream();
+        await image.CopyToAsync(_Buffer, ct);
+
+        var _Result = await this.Sender.Send(new UploadBackplateInputPort(id, _Buffer.ToArray()), ct);
+
+        return _Result.ToActionResult();
+    }
+
+    [HttpDelete("{id:guid}/backplate")]
+    public async Task<ActionResult> ClearBackplate(Guid id, CancellationToken ct)
+    {
+        var _Result = await this.Sender.Send(new ClearBackplateInputPort(id), ct);
+
+        return _Result.ToActionResult();
+    }
+
+    // Serves stored backplate art. Anonymous on purpose: the lobby renders game-type cards before
+    // login. Safe because only store-minted refs (guid.ext) resolve — see DiskImageStore.
+    [AllowAnonymous]
+    [HttpGet("backplates/{imageRef}")]
+    [ResponseCache(Duration = 86400)] // refs are immutable (a new upload mints a new ref)
+    public async Task<IActionResult> GetBackplate(string imageRef, [FromServices] IImageStore imageStore, CancellationToken ct)
+    {
+        var _Bytes = await imageStore.ReadAsync(imageRef, ct);
+
+        return _Bytes is null
+            ? NotFound()
+            : File(_Bytes, BackplateRules.ContentTypeFor(imageRef));
     }
 
     // Dry-run: compute the baseline digest + a sample opening tape WITHOUT persisting — "this is

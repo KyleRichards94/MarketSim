@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using MarketSimApi.Application.Abstractions;
 using MarketSimApi.Infrastructure.Persistence;
+using MarketSimApi.Infrastructure.Storage;
 
 namespace MarketSimApi.Infrastructure;
 
@@ -22,6 +23,13 @@ public static class DependencyInjection
         // (not a second context) so repositories share the unit of work.
         services.AddScoped<IMarketSimDbContext>(
             sp => sp.GetRequiredService<MarketSimDbContext>());
+
+        // Uploaded art (backplates). Root is configurable ("ImageStore:Root"); the dev default
+        // lives beside the API project (dotnet run's working directory), NOT in bin/, so files
+        // survive rebuilds. Swap this registration for a blob-backed store in production.
+        var _ImageRoot = configuration["ImageStore:Root"]
+            ?? Path.Combine(Directory.GetCurrentDirectory(), "AppData", "backplates");
+        services.AddSingleton<IImageStore>(new DiskImageStore(_ImageRoot));
 
         return services;
     }

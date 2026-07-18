@@ -31,7 +31,8 @@ public sealed class GetSessionDefinitionsInteractor(ISessionDefinitionRepository
                 definition.DurationPolicy.ToString(),
                 definition.TickBudget,
                 definition.BaselineDigest,
-                ParseUniverse(definition.UniverseSymbolsJson)))
+                ParseUniverse(definition.UniverseSymbolsJson),
+                definition.BackplateImageRef))
             .ToList();
 
         return new GetSessionDefinitionsResponse(_Bodies);

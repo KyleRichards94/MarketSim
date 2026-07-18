@@ -38,6 +38,7 @@ public sealed class GetSessionDefinitionDetailInteractor(ISessionDefinitionRepos
             _Definition.TickBudget,
             _Definition.SimStartTime,
             ParseUniverse(_Definition.UniverseSymbolsJson),
+            _Definition.BackplateImageRef,
             _Definition.CatalogueHash,
             _Definition.BaselineDigest,
             // Published == carries a pinned baseline; that's what locks its market inputs.

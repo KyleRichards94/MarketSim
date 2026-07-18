@@ -17,6 +17,7 @@ public sealed record SessionDefinitionDetailResponse(
     int? tickBudget,
     DateTime? simStartTime,
     IReadOnlyList<string> universeSymbols,
+    string? backplateImageRef,
     long? catalogueHash,
     string? baselineDigest,
     bool isPublished);
