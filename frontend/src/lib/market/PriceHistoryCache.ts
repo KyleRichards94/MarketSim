@@ -1,5 +1,5 @@
-import type {MarketTick, SessionTick, SessionWarmup, TradeView} from "@/types/Sessions/MarketTick.ts";
-import type {TimeframeOption} from "@/lib/market/Timeframes.ts";
+import type { MarketTick, SessionTick, SessionWarmup, TradeView } from "@/types/Sessions/MarketTick.ts";
+import type { TimeframeOption } from "@/lib/market/Timeframes.ts";
 
 // ============================================================================
 // Client-side per-session price history.
@@ -46,10 +46,10 @@ const RAW_SAMPLE_CAPACITY = 256;
 // The consolidation ladder. maxBuckets on the finer levels keeps the per-session footprint
 // bounded; Infinity on the 50-tick level makes it the lifetime record.
 const CONSOLIDATION_LEVELS: ReadonlyArray<{ ticksPerBucket: number; maxBuckets: number }> = [
-    {ticksPerBucket: 30, maxBuckets: 512},
-    {ticksPerBucket: 45, maxBuckets: 512},
-    {ticksPerBucket: 80, maxBuckets: 512},
-    {ticksPerBucket: 100, maxBuckets: Infinity},
+    { ticksPerBucket: 30, maxBuckets: 512 },
+    { ticksPerBucket: 45, maxBuckets: 512 },
+    { ticksPerBucket: 80, maxBuckets: 512 },
+    { ticksPerBucket: 100, maxBuckets: Infinity },
 ];
 
 // The densest series any chart is asked to draw; beyond this adjacent buckets are merged.
@@ -73,7 +73,7 @@ function mergeBuckets(buckets: PriceBucket[], groupSize: number): PriceBucket[] 
     const _Merged: PriceBucket[] = [];
 
     for (let _GroupStart = 0; _GroupStart < buckets.length; _GroupStart += groupSize) {
-        const _Accumulator = {...buckets[_GroupStart]};
+        const _Accumulator = { ...buckets[_GroupStart] };
         for (const _Member of buckets.slice(_GroupStart + 1, _GroupStart + groupSize))
             foldInto(_Accumulator, _Member);
         _Merged.push(_Accumulator);
@@ -97,7 +97,7 @@ class BucketSeries {
 
     append(sample: PriceBucket): void {
         if (this.FormingBucket === null)
-            this.FormingBucket = {...sample};
+            this.FormingBucket = { ...sample };
         else
             foldInto(this.FormingBucket, sample);
 
@@ -167,8 +167,8 @@ class InstrumentHistory {
     // one-tick pseudo-level ahead of the consolidation levels.
     resolutionLadder(): Array<{ ticksPerBucket: number; buckets: PriceBucket[] }> {
         return [
-            {ticksPerBucket: 1, buckets: [...this.RawSamples]},
-            ...this.Levels.map(level => ({ticksPerBucket: level.TicksPerBucket, buckets: level.snapshot()})),
+            { ticksPerBucket: 1, buckets: [...this.RawSamples] },
+            ...this.Levels.map(level => ({ ticksPerBucket: level.TicksPerBucket, buckets: level.snapshot() })),
         ];
     }
 
@@ -275,7 +275,7 @@ export class SessionHistoryCache {
     chartSeries(symbol: string, timeframe: TimeframeOption): ChartSeries {
         const _History = this.InstrumentHistories.get(symbol);
         if (!_History || this.TotalTicks === 0)
-            return {buckets: [], ticksPerBucket: 1};
+            return { buckets: [], ticksPerBucket: 1 };
 
         const _WindowTicks = timeframe.simSeconds === null
             ? this.TotalTicks
@@ -311,5 +311,5 @@ function windowSeries(buckets: PriceBucket[], windowStartTick: number, ticksPerB
         _EffectiveTicksPerBucket *= _GroupSize;
     }
 
-    return {buckets: _Visible, ticksPerBucket: _EffectiveTicksPerBucket};
+    return { buckets: _Visible, ticksPerBucket: _EffectiveTicksPerBucket };
 }

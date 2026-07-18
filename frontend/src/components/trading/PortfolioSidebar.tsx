@@ -1,4 +1,6 @@
 import {Sparkline} from "@/components/charts/Sparkline.tsx";
+import {OrderRow} from "@/components/trading/OrderRow.tsx";
+import {extractHubError} from "@/lib/api/hubErrors.ts";
 import type {PortfolioView} from "@/types/Sessions/Portfolio.ts";
 import type {PlayerOrderView} from "@/types/Sessions/Orders.ts";
 
@@ -53,21 +55,8 @@ export function PortfolioSidebar({portfolio, equitySeries, orders, cancelOrder}:
                 <div className="ml-card mt-3">
                     <h6 className="ml-section-title">Working orders</h6>
                     {workingOrders.map(order => (
-                        <div className="ml-order-row" key={order.orderID} title={order.type}>
-                            <span className={`side ${order.side === "Buy" ? "up" : "down"}`}>
-                                {order.side === "Buy" ? "B" : "S"}
-                            </span>
-                            <span className="detail">
-                                {order.symbol} {order.filledQuantity}/{order.quantity}
-                                {order.limitPrice !== null && ` lim ${order.limitPrice.toFixed(2)}`}
-                                {order.triggerPrice !== null && ` trg ${order.triggerPrice.toFixed(2)}`}
-                            </span>
-                            <button className="ml-order-cancel" aria-label={`Cancel ${order.symbol} order`}
-                                    title="Cancel order"
-                                    onClick={() => cancelOrder(order.orderID).catch(console.error)}>
-                                ×
-                            </button>
-                        </div>
+                        <OrderRow key={order.orderID} order={order} variant="sidebar"
+                                  onCancel={() => cancelOrder(order.orderID).catch(cancelFailure => console.error(extractHubError(cancelFailure)))}/>
                     ))}
                 </div>
             )}

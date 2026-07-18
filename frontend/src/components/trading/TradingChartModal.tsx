@@ -7,6 +7,7 @@ import {PillGroup} from "@/components/ui/PillGroup.tsx";
 import {CandlestickChart} from "@/components/charts/CandlestickChart.tsx";
 import {Sparkline} from "@/components/charts/Sparkline.tsx";
 import {CHART_MODE_OPTIONS, type ChartMode} from "@/components/charts/ChartMode.ts";
+import {PriceChangeBadge, priceChangePct} from "@/components/trading/PriceChangeBadge.tsx";
 import {OrderBookPanel} from "@/components/trading/OrderBookPanel.tsx";
 import {TradeTicketPanel} from "@/components/trading/TradeTicketPanel.tsx";
 
@@ -84,7 +85,7 @@ export function TradingChartModal({instrument, history, canTrade, orders, placeO
         <div className="ml-modal-backdrop" onClick={onClose}>
             <div ref={modalRef} className="ml-modal" role="dialog" aria-modal="true"
                  aria-labelledby="trading-modal-title"
-                 onClick={(e) => e.stopPropagation()}>
+                 onClick={(event) => event.stopPropagation()}>
                 <ModalHeader instrument={instrument} series={series} onClose={onClose} closeButtonRef={closeButtonRef}/>
 
                 <div className="row g-3 mt-1">
@@ -123,9 +124,7 @@ function ModalHeader({instrument, series, onClose, closeButtonRef}: {
     onClose: () => void;
     closeButtonRef: React.RefObject<HTMLButtonElement | null>;
 }) {
-    const windowOpen = series.buckets[0]?.open;
-    const changePct = windowOpen ? ((instrument.lastPrice - windowOpen) / windowOpen) * 100 : null;
-    const isUp = (changePct ?? 0) >= 0;
+    const changePct = priceChangePct(instrument.lastPrice, series.buckets[0]?.open);
 
     return (
         <div className="d-flex align-items-start gap-3 flex-wrap">
@@ -136,11 +135,7 @@ function ModalHeader({instrument, series, onClose, closeButtonRef}: {
             <div className="ml-price fs-4">
                 {instrument.lastPrice.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}
             </div>
-            {changePct !== null && (
-                <span className={`ml-change fs-6 ${isUp ? "up" : "down"}`}>
-                    {isUp ? "▲" : "▼"} {Math.abs(changePct).toFixed(2)}%
-                </span>
-            )}
+            <PriceChangeBadge changePct={changePct} decimals={2} className="fs-6"/>
             <button ref={closeButtonRef} type="button" className="ml-modal-close ms-auto" aria-label="Close" onClick={onClose}>×</button>
         </div>
     );

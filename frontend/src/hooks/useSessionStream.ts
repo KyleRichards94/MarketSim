@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from "react";
+import {useCallback, useEffect, useRef, useState} from "react";
 import * as signalR from "@microsoft/signalr";
 import type {SessionLoadProgress, SessionTick, SessionWarmup} from "@/types/Sessions/MarketTick.ts";
 import type {PortfolioView} from "@/types/Sessions/Portfolio.ts";
@@ -44,6 +44,10 @@ export interface SessionStreamState {
     // on the stream. Late joiners only see stories still in force when they arrived — the
     // server does not replay expired news.
     news: NewsFeedItem[];
+    // Set when the hub connection cannot be established, join fails, or reconnect is exhausted.
+    connectionError: string | null;
+    // True while SignalR is attempting to restore a dropped connection.
+    isReconnecting: boolean;
     // Set the session's wall-clock pacing in ms between ticks (server clamps; locked game-types reject).
     setTickRate: (milliseconds: number) => void;
     // Place an order into the session's live market (same book as the bots). Resolves to the
@@ -61,6 +65,8 @@ export function useSessionStream(sessionId: string | null): SessionStreamState {
     const [portfolio, setPortfolio] = useState<PortfolioView | null>(null);
     const [orders, setOrders] = useState<PlayerOrderView[]>([]);
     const [news, setNews] = useState<NewsFeedItem[]>([]);
+    const [connectionError, setConnectionError] = useState<string | null>(null);
+    const [isReconnecting, setIsReconnecting] = useState(false);
     const equitySeriesRef = useRef<number[]>([]);
     const ordersByIdRef = useRef<Map<string, PlayerOrderView>>(new Map());
     // The headline currently in force per symbol — the edge detector that turns the frame's
@@ -69,7 +75,24 @@ export function useSessionStream(sessionId: string | null): SessionStreamState {
     const connectionRef = useRef<signalR.HubConnection | null>(null);
 
     useEffect(() => {
-        if (!sessionId) return;
+        if (!sessionId) {
+            const _StaleConnection = connectionRef.current;
+            connectionRef.current = null;
+            _StaleConnection?.stop();
+            setTick(null);
+            setHistory(new SessionHistoryCache());
+            setLoadProgress(null);
+            setWarmup(null);
+            setPortfolio(null);
+            setOrders([]);
+            setNews([]);
+            setConnectionError(null);
+            setIsReconnecting(false);
+            equitySeriesRef.current = [];
+            ordersByIdRef.current = new Map();
+            runningHeadlinesRef.current = new Map();
+            return;
+        }
 
         // A fresh cache per session — history must never bleed across joins.
         const _Cache = new SessionHistoryCache();
@@ -80,12 +103,15 @@ export function useSessionStream(sessionId: string | null): SessionStreamState {
         setPortfolio(null);
         setOrders([]);
         setNews([]);
+        setConnectionError(null);
+        setIsReconnecting(false);
         equitySeriesRef.current = [];
         ordersByIdRef.current = new Map();
         runningHeadlinesRef.current = new Map();
 
         // The ordering gate: flips when the warm-up seeds the cache; frames before it are dropped.
         let _WarmupSeeded = false;
+        let _Mounted = true;
 
         // The JWT rides the connection as ?access_token= (websockets cannot carry an
         // Authorization header) — this is what turns the hub connection into "me", and a
@@ -96,18 +122,31 @@ export function useSessionStream(sessionId: string | null): SessionStreamState {
             .build();
         connectionRef.current = _Connection;
 
+        async function joinSession() {
+            try {
+                await _Connection.invoke("JoinSession", sessionId);
+                if (_Mounted) setConnectionError(null);
+            } catch (error) {
+                console.error(error);
+                if (_Mounted)
+                    setConnectionError(error instanceof Error ? error.message : "Failed to join the session.");
+            }
+        }
+
         _Connection.on("SessionLoadProgress", (progress: SessionLoadProgress) => {
+            if (!_Mounted) return;
             setLoadProgress(progress);
         });
 
         _Connection.on("SessionWarmup", (payload: SessionWarmup) => {
+            if (!_Mounted) return;
             _Cache.seedWarmup(payload);
             _WarmupSeeded = true;
             setWarmup(payload);
         });
 
         _Connection.on("SessionTick", (frame: SessionTick) => {
-            if (!_WarmupSeeded) return;
+            if (!_Mounted || !_WarmupSeeded) return;
             _Cache.appendFrame(frame);
 
             // Break fresh stories onto the wire: an instrument whose shock headline differs
@@ -141,6 +180,7 @@ export function useSessionStream(sessionId: string | null): SessionStreamState {
         });
 
         _Connection.on("PortfolioUpdate", (view: PortfolioView) => {
+            if (!_Mounted) return;
             equitySeriesRef.current.push(view.equity);
             if (equitySeriesRef.current.length > EQUITY_SERIES_LENGTH)
                 equitySeriesRef.current.shift();
@@ -150,38 +190,64 @@ export function useSessionStream(sessionId: string | null): SessionStreamState {
         // Each update replaces that order's entry — the map holds every order at its latest
         // lifecycle state, surfaced newest placement first.
         _Connection.on("OrderUpdate", (view: PlayerOrderView) => {
+            if (!_Mounted) return;
             ordersByIdRef.current.set(view.orderID, view);
             setOrders([...ordersByIdRef.current.values()].sort((a, b) => b.placedAtTick - a.placedAtTick));
         });
 
+        _Connection.onreconnecting(() => {
+            if (!_Mounted) return;
+            setIsReconnecting(true);
+        });
+
+        _Connection.onreconnected(() => {
+            if (!_Mounted) return;
+            setIsReconnecting(false);
+            // Re-gate ticks until the server re-sends warm-up on the fresh connection id.
+            _WarmupSeeded = false;
+            void joinSession();
+        });
+
+        _Connection.onclose((error) => {
+            if (!_Mounted) return;
+            setIsReconnecting(false);
+            if (error)
+                setConnectionError("Lost connection to the session.");
+        });
+
         _Connection.start()
-            .then(() => _Connection.invoke("JoinSession", sessionId))
-            .catch(console.error);
+            .then(() => joinSession())
+            .catch((error) => {
+                console.error(error);
+                if (_Mounted)
+                    setConnectionError(error instanceof Error ? error.message : "Failed to connect to the session.");
+            });
 
         return () => {
+            _Mounted = false;
             connectionRef.current = null;
             _Connection.stop();
         };
     }, [sessionId]);
 
-    //Calls SetTickRate on the session hub
-    function setTickRate(milliseconds: number) {
+    const setTickRate = useCallback((milliseconds: number) => {
         connectionRef.current?.invoke("SetTickRate", milliseconds).catch(console.error);
-    }
+    }, []);
 
-    async function placeOrder(request: PlaceOrderRequest): Promise<string> {
+    const placeOrder = useCallback(async (request: PlaceOrderRequest): Promise<string> => {
         if (!connectionRef.current) throw new Error("Not connected to a session.");
         return await connectionRef.current.invoke<string>("PlaceOrder", request);
-    }
+    }, []);
 
-    async function cancelOrder(orderId: string): Promise<void> {
+    const cancelOrder = useCallback(async (orderId: string): Promise<void> => {
         if (!connectionRef.current) throw new Error("Not connected to a session.");
         await connectionRef.current.invoke("CancelOrder", orderId);
-    }
+    }, []);
 
     return {
         tick, history, loadProgress, warmup, portfolio,
         equitySeries: equitySeriesRef.current, orders, news,
+        connectionError, isReconnecting,
         setTickRate, placeOrder, cancelOrder,
     };
 }
