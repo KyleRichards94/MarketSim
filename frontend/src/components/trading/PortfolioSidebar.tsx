@@ -1,4 +1,4 @@
-import {Sparkline} from "@/components/ui/Sparkline.tsx";
+import {Sparkline} from "@/components/charts/Sparkline.tsx";
 import type {PortfolioView} from "@/types/Sessions/Portfolio.ts";
 import type {PlayerOrderView} from "@/types/Sessions/Orders.ts";
 

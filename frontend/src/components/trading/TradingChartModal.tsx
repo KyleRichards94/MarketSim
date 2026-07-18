@@ -4,9 +4,9 @@ import type {PlaceOrderRequest, PlayerOrderView} from "@/types/Sessions/Orders.t
 import type {ChartSeries, SessionHistoryCache} from "@/lib/market/PriceHistoryCache.ts";
 import {TIMEFRAMES, type TimeframeId} from "@/lib/market/Timeframes.ts";
 import {PillGroup} from "@/components/ui/PillGroup.tsx";
-import {CandlestickChart} from "@/components/ui/CandlestickChart.tsx";
-import {Sparkline} from "@/components/ui/Sparkline.tsx";
-import {CHART_MODE_OPTIONS, type ChartMode} from "@/components/trading/ChartMode.ts";
+import {CandlestickChart} from "@/components/charts/CandlestickChart.tsx";
+import {Sparkline} from "@/components/charts/Sparkline.tsx";
+import {CHART_MODE_OPTIONS, type ChartMode} from "@/components/charts/ChartMode.ts";
 import {OrderBookPanel} from "@/components/trading/OrderBookPanel.tsx";
 import {TradeTicketPanel} from "@/components/trading/TradeTicketPanel.tsx";
 
