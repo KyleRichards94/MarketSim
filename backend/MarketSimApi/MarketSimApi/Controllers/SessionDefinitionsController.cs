@@ -1,5 +1,6 @@
 using MarketSimApi.Application.Features.Sessions.Definitions;
 using MarketSimApi.Application.Features.Sessions.Definitions.Create;
+using MarketSimApi.Application.Features.Sessions.Definitions.Publish;
 using MarketSimApi.Application.Features.Sessions.Definitions.Update;
 using MarketSimApi.Domain.Entities;
 using MarketSimApi.Extensions;
@@ -45,6 +46,25 @@ public class SessionDefinitionsController(ISender sender) : ControllerBase
             id, request.Name, request.Description, request.SeedPolicy, request.FixedSeed,
             request.SimSpanPerTickSeconds, request.TickRatePolicy, request.TickRateMs,
             request.DurationPolicy, request.TickBudget, request.SimStartTime, request.UniverseSymbols), ct);
+
+        return _Result.ToActionResult();
+    }
+
+    // Dry-run: compute the baseline digest + a sample opening tape WITHOUT persisting — "this is
+    // the exact market players will face" before committing.
+    [HttpPost("{id:guid}/preview")]
+    public async Task<ActionResult<ScenarioFingerprintResponse>> Preview(Guid id, CancellationToken ct)
+    {
+        var _Result = await this.Sender.Send(new PreviewSessionDefinitionInputPort(id), ct);
+
+        return _Result.ToActionResult();
+    }
+
+    // Publish: for a fixed-seed game, run the warm-up and pin CatalogueHash + BaselineDigest.
+    [HttpPost("{id:guid}/publish")]
+    public async Task<ActionResult<ScenarioFingerprintResponse>> Publish(Guid id, CancellationToken ct)
+    {
+        var _Result = await this.Sender.Send(new PublishSessionDefinitionInputPort(id), ct);
 
         return _Result.ToActionResult();
     }

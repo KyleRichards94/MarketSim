@@ -9,20 +9,20 @@ public sealed class UpdateSessionDefinitionValidator : AbstractValidator<UpdateS
 
     public UpdateSessionDefinitionValidator()
     {
-        RuleFor(x => x.ID).NotEmpty();
-        RuleFor(x => x.Name).NotEmpty().MaximumLength(128);
-        RuleFor(x => x.Description).NotEmpty().MaximumLength(1024);
-        RuleFor(x => x.SeedPolicy).IsInEnum();
-        RuleFor(x => x.TickRatePolicy).IsInEnum();
-        RuleFor(x => x.DurationPolicy).IsInEnum();
+        RuleFor(inputPort => inputPort.ID).NotEmpty();
+        RuleFor(inputPort => inputPort.Name).NotEmpty().MaximumLength(128);
+        RuleFor(inputPort => inputPort.Description).NotEmpty().MaximumLength(1024);
+        RuleFor(inputPort => inputPort.SeedPolicy).IsInEnum();
+        RuleFor(inputPort => inputPort.TickRatePolicy).IsInEnum();
+        RuleFor(inputPort => inputPort.DurationPolicy).IsInEnum();
 
-        RuleFor(x => x.SimSpanPerTickSeconds).GreaterThan(0);
-        RuleFor(x => x.TickRateMs).InclusiveBetween(SessionDefinitionRules.MinTickRateMs, SessionDefinitionRules.MaxTickRateMs);
+        RuleFor(inputPort => inputPort.SimSpanPerTickSeconds).GreaterThan(0);
+        RuleFor(inputPort => inputPort.TickRateMs).InclusiveBetween(SessionDefinitionRules.MinTickRateMs, SessionDefinitionRules.MaxTickRateMs);
 
-        RuleFor(x => x.FixedSeed).NotNull().When(x => x.SeedPolicy == SeedPolicy.Fixed);
-        RuleFor(x => x.TickBudget).NotNull().GreaterThan(0).When(x => x.DurationPolicy == DurationPolicy.TickBudget);
+        RuleFor(inputPort => inputPort.FixedSeed).NotNull().When(inputPort => inputPort.SeedPolicy == SeedPolicy.Fixed);
+        RuleFor(inputPort => inputPort.TickBudget).NotNull().GreaterThan(0).When(inputPort => inputPort.DurationPolicy == DurationPolicy.TickBudget);
 
-        RuleFor(x => x.UniverseSymbols)
+        RuleFor(inputPort => inputPort.UniverseSymbols)
             .Must(SessionDefinitionRules.IsValidUniverse)
             .WithMessage($"Universe must be omitted (full grid) or {SessionDefinitionRules.MinUniverseSymbols}-{SessionDefinitionRules.MaxUniverseSymbols} distinct, known ticker codes.");
     }

@@ -116,6 +116,28 @@ public class DeterminismTests
         Assert.NotEqual(_FirstOrder, _SecondOrder);
     }
 
+    // The publish pipeline (Admin Gametype Builder) fingerprints a definition through the SAME
+    // warm-up as the hub/golden master. Proving it reproduces a pinned digest is proof that
+    // "publish" pins the real market players face — not a parallel, drifting computation.
+    [Fact]
+    public void PublishFingerprinter_ReproducesThePinnedDigest_ForASeededChallenge()
+    {
+        var _Catalogue = LoadOrderedCatalogue();
+
+        var _Fingerprint = ScenarioFingerprinter.Compute(
+            SeedData.DayTraderSprintSeed,
+            simSpanSeconds: 1.0,
+            SeedData.ChallengeSimStartTime,
+            tickBudget: 1200,
+            universe: null,
+            catalogue: _Catalogue,
+            computeDigest: true);
+
+        Assert.Equal(SeedData.DayTraderSprintDigest, _Fingerprint.BaselineDigest);
+        Assert.Equal(SeedData.ExpectedCatalogueHash, _Fingerprint.CatalogueHash);
+        Assert.Equal(TradingSymbol.All.Count, _Fingerprint.OpeningTape.Count);
+    }
+
     // Runs a headless baseline (opening snapshot + tickCount steps, no user interference) exactly
     // the way the hub runs a seeded challenge, and returns its digest.
     private static string RunBaseline(long seed, double simSpanSeconds, int tickCount, BotMix? botMix = null, IReadOnlyList<TradingSymbol>? universe = null)
