@@ -14,6 +14,7 @@ const SEASON_ARCS: { season: Season; from: number; to: number; color: string }[]
     {season: "Winter", from: dayAngle(334), to: 360, color: "#a8c3dc"},  // Dec
 ];
 
+//TODO swap out for real assets
 const SEASON_GLYPHS: { glyph: string; atDay: number }[] = [
     {glyph: "❄", atDay: 14},   // mid-winter (the Jan half)
     {glyph: "🌱", atDay: 105}, // mid-spring
@@ -59,7 +60,7 @@ export function GameClock({simOpenTime, simTime}: { simOpenTime: string; simTime
                               textAnchor="middle" dominantBaseline="central">{glyph}</text>
                     );
                 })}
-                {/* The needle: dialAngle accumulates past 360° so the sweep never snaps back. */}
+                {/* The needle */}
                 <g style={{
                     transform: `rotate(${gameDate.dialAngle}deg)`,
                     transformOrigin: "50px 50px",

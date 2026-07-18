@@ -28,6 +28,7 @@ export function TitleBar(){
     )
 }
 
+//TODO remove server connection pill
 // The mockup's "Session live" style status pill: connection dot + label in a mint chip.
 export function ServerConnectionPill({ status }: { status: ReturnType<typeof useServerConnection> }){
     return (
@@ -37,7 +38,7 @@ export function ServerConnectionPill({ status }: { status: ReturnType<typeof use
         </span>
     )
 }
-
+//TODO hookup refresh token functionality
 export function AccessTokenDebugBadge(){
     const {status, accessToken} = useAuth();
 
@@ -55,23 +56,3 @@ const _ServerConnectionLabels: Record<ReturnType<typeof useServerConnection>, st
     connected: "Connected to server",
     disconnected: "Server unreachable",
 };
-
-export function ServerConnectionIndicator({ status }: { status: ReturnType<typeof useServerConnection> }){
-    return (
-        <span className="server-connection-indicator" title={_ServerConnectionLabels[status]}>
-            <span className={`server-connection-dot server-connection-dot-${status}`} />
-        </span>
-    )
-}
-
-export function Hamburger(){
-    return (
-        <>
-            <div className="hamburger-container">
-                <span className="hamburger-handle hamburger-top"/>
-                <span className="hamburger-handle hamburger-middle"/>
-                <span className="hamburger-handle hamburger-bottom"/>
-            </div>
-        </>
-    )
-}

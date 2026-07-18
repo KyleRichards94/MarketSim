@@ -16,6 +16,7 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null);
 export const useAuth = () => useContext(AuthContext)!;
 
+//TODO hookup refresh tokens
 export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [status, setStatus] = useState<AuthStatus>('loading');
     const [accessToken, setAccessToken] = useState<string | null>(null);
