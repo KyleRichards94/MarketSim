@@ -1,0 +1,131 @@
+/* ============================================================================
+   Admin Game-type Builder — layout + the asset-pool board.
+   Reuses the MarketLab theme tokens (styles/theme.css); dashed drop-zones per the
+   Style Guide. Scoped under .agb-* so it never leaks into the trading dashboard.
+   ========================================================================== */
+
+.agb-section {
+    background: var(--ml-surface);
+    border: 1px solid var(--ml-border);
+    border-radius: var(--ml-radius);
+    box-shadow: var(--ml-shadow);
+    padding: 16px;
+    margin-top: 16px;
+}
+
+.agb-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.agb-field > span { font-size: 0.78rem; color: var(--ml-text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.agb-field:last-child { margin-bottom: 0; }
+
+.agb-policy-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 4px 20px;
+}
+
+.agb-published-banner,
+.agb-universe-empty {
+    background: var(--ml-accent-soft);
+    border: 1px dashed var(--ml-border-strong);
+    border-radius: var(--ml-radius);
+    padding: 10px 14px;
+    font-size: 0.85rem;
+    color: var(--ml-text);
+}
+
+/* --- Asset-pool board ------------------------------------------------------- */
+
+.agb-sector-column {
+    background: var(--ml-hatch);
+    border: 1.5px dashed var(--ml-border-strong);
+    border-radius: var(--ml-radius);
+    padding: 8px;
+    min-height: 120px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.agb-symbol-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--ml-surface);
+    border: 1px solid var(--ml-border);
+    border-radius: var(--ml-radius-pill);
+    padding: 4px 12px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.agb-symbol-chip:hover { border-color: var(--ml-tropical-teal); }
+
+.agb-symbol-chip.selected {
+    background: var(--ml-tropical-teal);
+    border-color: var(--ml-tropical-teal);
+}
+.agb-symbol-chip.selected .ml-symbol { color: #fff; }
+
+.agb-symbol-mark { font-family: var(--ml-mono); color: var(--ml-text-muted); }
+.agb-symbol-chip.selected .agb-symbol-mark { color: #fff; }
+
+.agb-universe-strip {
+    list-style: none;
+    padding: 8px;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    border: 1.5px dashed var(--ml-border-strong);
+    border-radius: var(--ml-radius);
+    min-height: 56px;
+}
+
+.agb-universe-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--ml-surface);
+    border: 1px solid var(--ml-border);
+    border-radius: var(--ml-radius-pill);
+    padding: 4px 6px 4px 12px;
+    cursor: grab;
+}
+
+.agb-universe-item.dragging { opacity: 0.5; }
+.agb-universe-index { font-family: var(--ml-mono); font-size: 0.72rem; color: var(--ml-text-muted); }
+
+.agb-universe-controls { display: inline-flex; gap: 2px; }
+.agb-universe-controls button {
+    border: none;
+    background: transparent;
+    color: var(--ml-text-muted);
+    line-height: 1;
+    padding: 2px 4px;
+    cursor: pointer;
+    border-radius: 6px;
+}
+.agb-universe-controls button:hover:not(:disabled) { color: var(--ml-text); background: var(--ml-accent-soft); }
+.agb-universe-controls button:disabled { opacity: 0.3; cursor: default; }
+
+/* --- Fingerprint / opening tape --------------------------------------------- */
+
+.agb-fingerprint {
+    background: var(--ml-canvas);
+    border: 1px solid var(--ml-border);
+    border-radius: var(--ml-radius);
+    padding: 12px 14px;
+}
+
+.agb-tape { display: flex; flex-wrap: wrap; gap: 10px; }
+.agb-tape-quote {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    background: var(--ml-surface);
+    border: 1px solid var(--ml-border);
+    border-radius: var(--ml-radius-pill);
+    padding: 3px 12px;
+}
+.agb-tape-quote .ml-price { font-size: 0.95rem; }

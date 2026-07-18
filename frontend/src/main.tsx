@@ -6,6 +6,7 @@ import 'bootstrap/dist/css/bootstrap.min.css'
 import './index.css'
 import "./forms.css"
 import "./styles/theme.css"
+import "./pages/GameTypeBuilderPage/builder.css"
 import {TitleBar} from "@/components/ui/TitleBar.tsx";
 import {AuthProvider} from "@/components/layout/Auth/AuthProvider.tsx";
 
