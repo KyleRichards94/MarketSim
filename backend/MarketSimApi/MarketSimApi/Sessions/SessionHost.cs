@@ -46,6 +46,7 @@ public sealed class SessionHost(
     IPortfolioSnapshotWriter snapshotWriter,
     IPlayerOrderWriter playerOrderWriter,
     IUserActiveSessionRegistry activeSessions,
+    ISessionFinalizer sessionFinalizer,
     IHubContext<SessionHub> hubContext)
 {
     #region - - - Fields - - -
@@ -275,6 +276,7 @@ public sealed class SessionHost(
             _Subscribers,
             this.SnapshotWriter,
             this.PlayerOrderWriter,
+            sessionFinalizer,
             Math.Clamp(run.TickRateMs, SessionDefinitionRules.MinTickRateMs, SessionDefinitionRules.MaxTickRateMs));
     }
 
@@ -287,7 +289,7 @@ public sealed class SessionHost(
     // TickRateMs) and the BROADCAST loop (ships coalesced frames at a bounded rate). Created on
     // the first join and shared by every connection on the session; a subscriber count tracks
     // how many are still connected so the loops can stop once the last one leaves.
-    internal sealed class RunningSession(SessionRun config, SessionMarket market, IClientProxy subscribers, IPortfolioSnapshotWriter snapshotWriter, IPlayerOrderWriter orderWriter, int clampedInitialTickRateMs)
+    internal sealed class RunningSession(SessionRun config, SessionMarket market, IClientProxy subscribers, IPortfolioSnapshotWriter snapshotWriter, IPlayerOrderWriter orderWriter, ISessionFinalizer finalizer, int clampedInitialTickRateMs)
     {
         #region - - - Fields - - -
 
@@ -306,6 +308,10 @@ public sealed class SessionHost(
         private readonly IClientProxy Subscribers = subscribers;
         private readonly IPortfolioSnapshotWriter SnapshotWriter = snapshotWriter;
         private readonly IPlayerOrderWriter OrderWriter = orderWriter;
+        private readonly ISessionFinalizer Finalizer = finalizer;
+
+        // The newest shipped frame — what the run's final valuations are marked against.
+        private SessionTick? m_LastFrame;
         private readonly CancellationTokenSource StoppingSource = new();
 
         // The live accounts playing this session, keyed by user id. Registered on join, kept
@@ -585,6 +591,18 @@ public sealed class SessionHost(
 
                         await this.PublishOrderEventsAsync(sendToOwners: true, _StoppingToken);
                         await this.FlushSnapshotsAsync(force: true, _StoppingToken);
+
+                        // The run is over: persist the terminal marker and each account's
+                        // final valuation (CancellationToken.None — the ending must land
+                        // even if the last subscriber is already leaving).
+                        var _FinalFrame = this.m_LastFrame;
+                        var _FinalViews = _FinalFrame is null
+                            ? []
+                            : this.PortfoliosByUserId
+                                .Select(entry => (entry.Key, entry.Value.State.MarkToMarket(_FinalFrame, this.m_LatestTickIndex)))
+                                .ToList();
+                        await this.Finalizer.FinalizeAsync(this.Config.SessionID, this.m_LatestTickIndex, _FinalViews, CancellationToken.None);
+
                         await this.Subscribers.SendAsync("SessionEnded", this.Config.TickBudget ?? 0, _StoppingToken);
                         return;
                     }
@@ -699,10 +717,13 @@ public sealed class SessionHost(
         }
 
         private Task SendFrameAsync(SessionTick tick, int ticksCovered, CancellationToken ct)
-            => this.Subscribers.SendAsync(
+        {
+            this.m_LastFrame = tick;
+            return this.Subscribers.SendAsync(
                 "SessionTick",
                 new SessionFrame(tick.SimTime, this.m_TickRateMs, ticksCovered, tick.Instruments),
                 ct);
+        }
 
         // Merge N engine ticks into one frame: latest books/prices/shocks per instrument, with
         // the ticks' orders and trades concatenated in order (capped to bound the payload).

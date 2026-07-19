@@ -1,7 +1,8 @@
 import {useEffect, useState} from "react";
 import {Link, useNavigate} from "react-router-dom";
 import {useAuth} from "@/components/layout/Auth/AuthProvider.tsx";
-import {BackplateUrl, GetDefinitions} from "@/lib/api/GameTypes/GameTypesApi.ts";
+import {BackplateUrl, GetDefinitions, GetLeaderboard} from "@/lib/api/GameTypes/GameTypesApi.ts";
+import type {LeaderboardEntry} from "@/types/GameTypes/Leaderboard.ts";
 import {StartSession} from "@/lib/api/Sessions/StartSession.ts";
 import {apiErrorMessages} from "@/lib/api/MarketSimApiAccess.ts";
 import {ErrorList} from "@/components/layout/Form/ErrorList.tsx";
@@ -115,10 +116,43 @@ function GameTypeCard({definition, canPlay, busy, onPlay}: {
                     verified run #{definition.baselineDigest.slice(0, 8)}
                 </div>
             )}
+            {definition.baselineDigest && <LeaderboardPanel definitionId={definition.id}/>}
             <button className="ml-btn-cta" disabled={!canPlay || busy} onClick={onPlay}
                     title={canPlay ? undefined : "Sign in to play"}>
                 {busy ? "Starting…" : "Play"}
             </button>
+        </div>
+    );
+}
+
+// Collapsed by default; fetched once on first open. Only published game-types carry a board.
+function LeaderboardPanel({definitionId}: { definitionId: string }) {
+    const [entries, setEntries] = useState<LeaderboardEntry[] | null>(null);
+    const [open, setOpen] = useState(false);
+
+    function toggle() {
+        setOpen(previous => !previous);
+        if (entries === null)
+            GetLeaderboard(definitionId).then(result => setEntries(result.ok ? result.data.entries : []));
+    }
+
+    return (
+        <div className="mb-2">
+            <button className="ml-btn-outline btn-sm" onClick={toggle}>
+                {open ? "Hide leaderboard" : "Leaderboard"}
+            </button>
+            {open && (
+                entries === null ? <div className="ml-hint mt-1">Loading…</div>
+                : entries.length === 0 ? <div className="ml-hint mt-1">No finished runs yet — set the first score.</div>
+                : <div className="mt-1">
+                    {entries.slice(0, 5).map((entry, rank) => (
+                        <div className="ml-quote-row" key={entry.userName}>
+                            <span>#{rank + 1} {entry.userName}</span>
+                            <span>{entry.finalEquity.toLocaleString(undefined, {style: "currency", currency: "USD", maximumFractionDigits: 0})}</span>
+                        </div>
+                    ))}
+                </div>
+            )}
         </div>
     );
 }

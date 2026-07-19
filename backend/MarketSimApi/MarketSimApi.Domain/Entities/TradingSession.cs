@@ -27,6 +27,10 @@ public class TradingSession
     // Snapshot of the duration policy: total ticks before the run auto-ends; null = unbounded.
     public int? TickBudget { get; set; }
 
+    // Terminal state: set once when the budget is spent. An ended session refuses joins.
+    public DateTime? EndedAt { get; set; }
+    public long? FinalTickIndex { get; set; }
+
     // The simulation-clock epoch this run's market starts at.
     public DateTime SimStartTime { get; set; }
 

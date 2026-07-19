@@ -12,6 +12,7 @@ import { NewsFeedPanel } from "@/components/trading/NewsFeedPanel.tsx";
 import { SectorGrid } from "@/components/trading/SectorGrid.tsx";
 import { TickRateControl } from "@/components/trading/TickRateControl.tsx";
 import { SessionJoinBar } from "@/components/trading/SessionJoinBar.tsx";
+import { RunResultsOverlay } from "@/components/trading/RunResultsOverlay.tsx";
 import { deriveSessionStreamPhase, SessionStreamGate } from "@/components/trading/SessionStreamGate.tsx";
 import { ErrorList } from "@/components/layout/Form/ErrorList.tsx";
 
@@ -27,7 +28,7 @@ export function Experimental() {
     const [chartMode, setChartMode] = useState<ChartMode>("line");
     const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
     const {
-        tick, history, loadProgress, warmup, portfolio, equitySeries, orders, news,
+        tick, history, loadProgress, warmup, portfolio, equitySeries, orders, news, sessionEnded,
         connectionError, isReconnecting, setTickRate, placeOrder, cancelOrder,
     } = useSessionStream(activeSessionId);
     // Presentation read model: history + smear overlays for charts, tape, and prices.
@@ -82,6 +83,8 @@ export function Experimental() {
             {activeSessionId && streamPhase !== "live" && (
                 <SessionStreamGate phase={streamPhase} loadProgress={loadProgress} />
             )}
+
+            {sessionEnded && <RunResultsOverlay portfolio={portfolio} />}
 
             {selectedInstrument && warmup && tick && (
                 <TradingChartModal instrument={selectedInstrument} marketView={marketView}
