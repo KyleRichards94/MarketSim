@@ -1,4 +1,3 @@
-using System.Text.Json;
 using MarketSimApi.Application.Abstractions;
 using MarketSimApi.Application.Common;
 using MediatR;
@@ -25,16 +24,7 @@ public sealed class UpdateNewsEventInteractor(INewsEventRepository newsEventRepo
         if (_Event is null)
             return Result.Failure(NotFound);
 
-        _Event.Sector = request.Sector;
-        _Event.Headline = request.Headline;
-        _Event.Details = request.Details;
-        _Event.Forecasts = request.Forecasts;
-        _Event.ExpertOpinions = request.ExpertOpinions;
-        _Event.Direction = request.Direction;
-        _Event.Magnitude = request.Magnitude;
-        _Event.DurationSeconds = request.DurationSeconds;
-        _Event.FlowOn = JsonSerializer.Serialize(request.FlowOn);
-
+        NewsEventMapping.ApplyUpsert(_Event, request.Event);
         await this.NewsEventRepository.UpdateAsync(_Event, cancellationToken);
 
         return Result.Success();

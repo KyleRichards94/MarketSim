@@ -1,6 +1,7 @@
 import {useState} from "react";
 import {StartSession} from "@/lib/api/Sessions/StartSession.ts";
 import {JoinSession} from "@/lib/api/Sessions/JoinSession.ts";
+import {apiErrorMessages} from "@/lib/api/MarketSimApiAccess.ts";
 
 export function useSessionJoin() {
     const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
@@ -15,10 +16,10 @@ export function useSessionJoin() {
             const result = await StartSession();
             if (result.ok) {
                 setErrors([]);
-                setActiveSessionId(result.data.sessionID);
+                setActiveSessionId(result.data.rejoinSessionId ?? result.data.sessionID);
             } else {
                 console.error(result.error);
-                setErrors(result.error.errors);
+                setErrors(apiErrorMessages(result.error));
             }
         } finally {
             setSessionBusy(null);
@@ -35,7 +36,7 @@ export function useSessionJoin() {
                 setActiveSessionId(result.data.sessionID);
             } else {
                 console.error(result.error);
-                setErrors(result.error.errors);
+                setErrors(apiErrorMessages(result.error));
             }
         } finally {
             setSessionBusy(null);

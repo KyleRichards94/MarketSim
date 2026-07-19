@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using MarketSimApi.Application.Abstractions;
 using MarketSimApi.Application.Common;
 using MarketSimApi.Application.Sessions;
@@ -13,12 +12,14 @@ namespace MarketSimApi.Application.Features.Sessions.Start;
 public sealed class StartSessionInteractor(
     ISessionRepository sessions,
     ISessionDefinitionRepository sessionDefinitions,
+    IUserActiveSessionRegistry activeSessions,
     IDateTime dateTime) : IRequestHandler<StartSessionInputPort, Result<StartSessionResponse>>
 {
     #region - - - Fields - - -
 
     private readonly ISessionRepository Sessions = sessions;
     private readonly ISessionDefinitionRepository SessionDefinitions = sessionDefinitions;
+    private readonly IUserActiveSessionRegistry ActiveSessions = activeSessions;
     private readonly IDateTime DateTime = dateTime;
 
     private static readonly Error DefinitionNotFound =
@@ -30,6 +31,24 @@ public sealed class StartSessionInteractor(
 
     public async Task<Result<StartSessionResponse>> Handle(StartSessionInputPort request, CancellationToken cancellationToken)
     {
+        if (request.UserId is { } userId)
+        {
+            var _ActiveSessionId = this.ActiveSessions.GetActiveSessionId(userId);
+            if (_ActiveSessionId is not null)
+            {
+                var _Existing = await this.Sessions.GetAsync(_ActiveSessionId.Value, cancellationToken);
+                if (_Existing is null)
+                {
+                    // Registry outlived the row (or never connected) — clear and allow a fresh start.
+                    this.ActiveSessions.Leave(userId, _ActiveSessionId.Value);
+                }
+                else
+                {
+                    return await this.ToResponseAsync(_Existing, rejoinSessionId: _ActiveSessionId.Value, cancellationToken);
+                }
+            }
+        }
+
         SessionDefinition? _Definition = null;
         if (request.DefinitionID.HasValue)
         {
@@ -43,16 +62,39 @@ public sealed class StartSessionInteractor(
 
         await this.Sessions.CreateAsync(_Session, cancellationToken);
 
+        if (request.UserId is { } startedUserId
+            && !this.ActiveSessions.TryEnter(startedUserId, _Session.ID, out _))
+        {
+            return Result<StartSessionResponse>.Failure(UserActiveSessionPolicy.AlreadyActive);
+        }
+
+        return await this.ToResponseAsync(_Session, rejoinSessionId: null, cancellationToken);
+    }
+
+    private async Task<StartSessionResponse> ToResponseAsync(
+        TradingSession session,
+        Guid? rejoinSessionId,
+        CancellationToken cancellationToken)
+    {
+        var _DefinitionName = "Free Play (ad-hoc)";
+        if (session.DefinitionID is { } definitionId)
+        {
+            var _Definition = await this.SessionDefinitions.GetAsync(definitionId, cancellationToken);
+            if (_Definition is not null)
+                _DefinitionName = _Definition.Name;
+        }
+
         return new StartSessionResponse(
-            _Session.ID,
-            _Session.StartedAt,
-            _Session.DefinitionID,
-            _Definition?.Name ?? "Free Play (ad-hoc)",
-            _Session.TickRateMs,
-            _Session.TickRateLocked,
-            _Session.TickBudget,
-            _Session.StartingCash,
-            _Session.MaxTradesPerRun);
+            session.ID,
+            session.StartedAt,
+            session.DefinitionID,
+            _DefinitionName,
+            session.TickRateMs,
+            session.TickRateLocked,
+            session.TickBudget,
+            session.StartingCash,
+            session.MaxTradesPerRun,
+            rejoinSessionId);
     }
 
     #endregion

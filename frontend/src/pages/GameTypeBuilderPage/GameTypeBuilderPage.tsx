@@ -83,7 +83,7 @@ export function GameTypeBuilderPage() {
 
     const fail = useCallback((prefix: string, apiError: ErrorResponse) => {
         setError(apiError);
-        setNotice(`${prefix}: ${apiError.detail ?? apiError.code ?? "unknown error"}`);
+        setNotice(`${prefix}: ${apiError.detail ?? apiError.title ?? "unknown error"}`);
     }, []);
 
     const clearErrors = useCallback(() => {

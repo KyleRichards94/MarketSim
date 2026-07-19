@@ -44,6 +44,15 @@ export function rolesFromToken(token: string | null): string[] {
     return [];
 }
 
+// The user's stable id claim (JwtClaimTypes.Uid on the server). UI-only — never sent as proof of identity.
+export function userIdFromToken(token: string | null): string | null {
+    if (!token) return null;
+
+    const _Payload = decodeJwt(token);
+    const _Uid = _Payload?.uid;
+    return typeof _Uid === "string" ? _Uid : null;
+}
+
 // True when the access token is missing, unreadable, or within skewMs of expiry.
 export function isAccessTokenExpired(token: string | null, skewMs = 30_000): boolean {
     if (!token) return true;

@@ -3,6 +3,7 @@ using MarketSimApi.Application.Implementations;
 using MarketSimApi.Exceptions;
 using MarketSimApi.Hubs;
 using MarketSimApi.Infrastructure;
+using MarketSimApi.Sessions;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
@@ -20,6 +21,9 @@ builder.Services.AddControllers()
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddSignalR();
+// Shared live markets behind SessionHub — one host for the process so all connections see the
+// same running session registries.
+builder.Services.AddSingleton<SessionHost>();
 builder.Services.Configure<ApiBehaviorOptions>(o =>
     o.SuppressModelStateInvalidFilter = true); // Let our handler shape the response
 

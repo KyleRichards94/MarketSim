@@ -3,7 +3,7 @@ import {Sparkline} from "@/components/charts/Sparkline.tsx";
 import {CandlestickChart} from "@/components/charts/CandlestickChart.tsx";
 import {PriceChangeBadge, priceChangePct} from "@/components/trading/PriceChangeBadge.tsx";
 import type {ChartMode} from "@/components/charts/ChartMode.ts";
-import type {SessionHistoryCache} from "@/lib/market/PriceHistoryCache.ts";
+import type {SmearedMarketView} from "@/lib/market/SmearedMarketView.ts";
 import type {MarketTick} from "@/types/Sessions/MarketTick.ts";
 
 // How many recent frames the card sparkline shows, and how the card candle view is served
@@ -15,17 +15,18 @@ export const CARD_CANDLE_COUNT = 30;
 // One instrument, per the mockup card: symbol + % change up top, the movement chart, the big
 // price, and a muted quote/volume row. News never appears here — it breaks on the Market Wire
 // below the grid, unattributed to price direction. Clicking opens the full trading view.
-export function InstrumentCard({inst, history, chartMode, onSelect}: {
+export function InstrumentCard({inst, marketView, chartMode, onSelect}: {
     inst: MarketTick;
-    history: SessionHistoryCache;
+    marketView: SmearedMarketView;
     chartMode: ChartMode;
     onSelect: (symbol: string) => void;
 }) {
     const bestBid = inst.bids[0]?.price;
     const bestAsk = inst.asks[0]?.price;
     const tickVolume = inst.trades.reduce((sum, trade) => sum + trade.quantity, 0);
-    const sparklinePrices = history.recentPrices(inst.symbol, CARD_SPARKLINE_FRAMES);
-    const changePct = priceChangePct(inst.lastPrice, sparklinePrices[0]);
+    const sparklinePrices = marketView.recentPrices(inst.symbol, CARD_SPARKLINE_FRAMES);
+    const displayPrice = marketView.lastPrice(inst.symbol, inst.lastPrice);
+    const changePct = priceChangePct(displayPrice, sparklinePrices[0]);
 
     function handleSelect() {
         onSelect(inst.symbol);
@@ -49,9 +50,9 @@ export function InstrumentCard({inst, history, chartMode, onSelect}: {
             {chartMode === "line"
                 ? <Sparkline values={sparklinePrices}/>
                 : <CandlestickChart
-                    candles={history.recentBuckets(inst.symbol, CARD_CANDLE_TICKS_PER_BUCKET, CARD_CANDLE_COUNT)}/>}
+                    candles={marketView.recentBuckets(inst.symbol, CARD_CANDLE_TICKS_PER_BUCKET, CARD_CANDLE_COUNT)}/>}
             <div className="ml-price mt-1">
-                {inst.lastPrice.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}
+                {displayPrice.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}
             </div>
             <div className="ml-quote-row mt-1">
                 <span className="bid">{bestBid?.toFixed(2) ?? "—"}</span>

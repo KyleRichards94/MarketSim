@@ -5,7 +5,6 @@ using MarketSimApi.Application.Features.Sessions.Definitions.Create;
 using MarketSimApi.Application.Features.Sessions.Definitions.Detail;
 using MarketSimApi.Application.Features.Sessions.Definitions.Publish;
 using MarketSimApi.Application.Features.Sessions.Definitions.Update;
-using MarketSimApi.Domain.Entities;
 using MarketSimApi.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -32,15 +31,9 @@ public class SessionDefinitionsController(ISender sender) : ControllerBase
     // Author a draft game-type. Returns the new id; publishing (fingerprints + leaderboard) is a
     // separate step. Fixed-seed drafts have a null BaselineDigest until published.
     [HttpPost]
-    public async Task<ActionResult<Guid>> Create([FromBody] UpsertSessionDefinitionBody request, CancellationToken ct)
+    public async Task<ActionResult<Guid>> Create([FromBody] UpsertSessionDefinition request, CancellationToken ct)
     {
-        var _Result = await this.Sender.Send(new CreateSessionDefinitionInputPort(
-            request.Name, request.Description, request.SeedPolicy, request.FixedSeed,
-            request.SimSpanPerTickSeconds, request.StartingCash, request.MaxTradesPerRun,
-            request.TickRatePolicy, request.TickRateMs,
-            request.DurationPolicy, request.TickBudget, request.SimStartTime, request.UniverseSymbols,
-            request.NewsMode, request.NewsSpawnIntervalTicks), ct);
-
+        var _Result = await this.Sender.Send(new CreateSessionDefinitionInputPort(request), ct);
         return _Result.ToActionResult();
     }
 
@@ -50,20 +43,13 @@ public class SessionDefinitionsController(ISender sender) : ControllerBase
     public async Task<ActionResult<SessionDefinitionDetailResponse>> Get(Guid id, CancellationToken ct)
     {
         var _Result = await this.Sender.Send(new GetSessionDefinitionDetailInputPort(id), ct);
-
         return _Result.ToActionResult();
     }
 
     [HttpPut("{id:guid}")]
-    public async Task<ActionResult> Update(Guid id, [FromBody] UpsertSessionDefinitionBody request, CancellationToken ct)
+    public async Task<ActionResult> Update(Guid id, [FromBody] UpsertSessionDefinition request, CancellationToken ct)
     {
-        var _Result = await this.Sender.Send(new UpdateSessionDefinitionInputPort(
-            id, request.Name, request.Description, request.SeedPolicy, request.FixedSeed,
-            request.SimSpanPerTickSeconds, request.StartingCash, request.MaxTradesPerRun,
-            request.TickRatePolicy, request.TickRateMs,
-            request.DurationPolicy, request.TickBudget, request.SimStartTime, request.UniverseSymbols,
-            request.NewsMode, request.NewsSpawnIntervalTicks), ct);
-
+        var _Result = await this.Sender.Send(new UpdateSessionDefinitionInputPort(id, request), ct);
         return _Result.ToActionResult();
     }
 
@@ -80,7 +66,6 @@ public class SessionDefinitionsController(ISender sender) : ControllerBase
         await image.CopyToAsync(_Buffer, ct);
 
         var _Result = await this.Sender.Send(new UploadBackplateInputPort(id, _Buffer.ToArray()), ct);
-
         return _Result.ToActionResult();
     }
 
@@ -88,7 +73,6 @@ public class SessionDefinitionsController(ISender sender) : ControllerBase
     public async Task<ActionResult> ClearBackplate(Guid id, CancellationToken ct)
     {
         var _Result = await this.Sender.Send(new ClearBackplateInputPort(id), ct);
-
         return _Result.ToActionResult();
     }
 
@@ -112,7 +96,6 @@ public class SessionDefinitionsController(ISender sender) : ControllerBase
     public async Task<ActionResult<ScenarioFingerprintResponse>> Preview(Guid id, CancellationToken ct)
     {
         var _Result = await this.Sender.Send(new PreviewSessionDefinitionInputPort(id), ct);
-
         return _Result.ToActionResult();
     }
 
@@ -121,35 +104,8 @@ public class SessionDefinitionsController(ISender sender) : ControllerBase
     public async Task<ActionResult<ScenarioFingerprintResponse>> Publish(Guid id, CancellationToken ct)
     {
         var _Result = await this.Sender.Send(new PublishSessionDefinitionInputPort(id), ct);
-
         return _Result.ToActionResult();
     }
-
-    #endregion
-
-    #region - - - Nested Types - - -
-
-    // Shared body for create/update. Enums bind by name or number (SeedPolicy: Fixed | 1). Nullable
-    // fields carry the policy-dependent values: FixedSeed for Fixed, TickBudget for TickBudget,
-    // SimStartTime for a pinned sim epoch.
-    public sealed record UpsertSessionDefinitionBody(
-        string Name,
-        string Description,
-        SeedPolicy SeedPolicy,
-        long? FixedSeed,
-        double SimSpanPerTickSeconds,
-        decimal StartingCash,
-        int MaxTradesPerRun,
-        TickRatePolicy TickRatePolicy,
-        int TickRateMs,
-        DurationPolicy DurationPolicy,
-        int? TickBudget,
-        DateTime? SimStartTime,
-        IReadOnlyList<string>? UniverseSymbols,
-        // News arrival ("OpenRandom" | "None"); interval only meaningful for OpenRandom,
-        // null => the classic 120-tick cadence.
-        NewsMode NewsMode,
-        int? NewsSpawnIntervalTicks);
 
     #endregion
 }

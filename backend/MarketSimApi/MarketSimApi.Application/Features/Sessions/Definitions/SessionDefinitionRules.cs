@@ -2,9 +2,9 @@ using MarketSimApi.Application.Simulation;
 
 namespace MarketSimApi.Application.Features.Sessions.Definitions;
 
-// Shared validation bounds for authoring a game-type. The tick-rate bounds mirror the hub's
-// runtime clamp (SessionHub.MinTickRateMs / MaxTickRateMs) so a definition can never be
-// authored at a rate the hub would silently clamp at run time.
+// Shared validation bounds for authoring a game-type. The tick-rate bounds mirror the host's
+// runtime clamp (SessionDefinitionRules / SessionHost) so a definition can never be
+// authored at a rate the host would silently clamp at run time.
 public static class SessionDefinitionRules
 {
     public const int MinTickRateMs = 25;

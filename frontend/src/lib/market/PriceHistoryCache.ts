@@ -1,5 +1,6 @@
-import type { MarketTick, SessionTick, SessionWarmup, TradeView } from "@/types/Sessions/MarketTick.ts";
+import { RECENT_TRADE_CAPACITY } from "@/lib/market/MarketStreamConstants.ts";
 import type { TimeframeOption } from "@/lib/market/Timeframes.ts";
+import type { MarketTick, SessionTick, SessionWarmup, TradeView } from "@/types/Sessions/MarketTick.ts";
 
 // ============================================================================
 // Client-side per-session price history.
@@ -54,9 +55,6 @@ const CONSOLIDATION_LEVELS: ReadonlyArray<{ ticksPerBucket: number; maxBuckets: 
 
 // The densest series any chart is asked to draw; beyond this adjacent buckets are merged.
 const MAX_CHART_POINTS = 256;
-
-// How many trade prints the modal's live feed remembers per instrument.
-const RECENT_TRADE_CAPACITY = 40;
 
 // Fold a newer sample into an accumulating bucket (classic OHLC aggregation).
 function foldInto(accumulator: PriceBucket, sample: PriceBucket): void {
@@ -161,15 +159,6 @@ class InstrumentHistory {
             _Level.append(sample);
 
         this.PreviousClose = sample.close;
-    }
-
-    // The finest-first resolution ladder the chart selector walks: the raw queue behaves as a
-    // one-tick pseudo-level ahead of the consolidation levels.
-    resolutionLadder(): Array<{ ticksPerBucket: number; buckets: PriceBucket[] }> {
-        return [
-            { ticksPerBucket: 1, buckets: [...this.RawSamples] },
-            ...this.Levels.map(level => ({ ticksPerBucket: level.TicksPerBucket, buckets: level.snapshot() })),
-        ];
     }
 
     // A frame may coalesce several engine ticks, so high/low mine the frame's trade prints —

@@ -1,6 +1,7 @@
 import type {ReactNode} from "react";
 import {ListErrors} from "@/components/layout/Form/ListErrors.tsx";
 import type {ErrorResponse} from "@/lib/api/MarketSimApiAccess.ts";
+import {apiErrorMessages} from "@/lib/api/MarketSimApiAccess.ts";
 
 // FluentValidation property names as they appear in ProblemDetails error strings.
 export type BuilderFieldKey =
@@ -38,5 +39,5 @@ function matchesBuilderField(message: string, field: BuilderFieldKey): boolean {
 
 export function builderFieldErrors(error: ErrorResponse | null, field: BuilderFieldKey): ReactNode {
     if (!error) return null;
-    return <ListErrors errors={error.errors ?? []} filter={(message) => matchesBuilderField(message, field)}/>;
+    return <ListErrors errors={apiErrorMessages(error)} filter={(message) => matchesBuilderField(message, field)}/>;
 }

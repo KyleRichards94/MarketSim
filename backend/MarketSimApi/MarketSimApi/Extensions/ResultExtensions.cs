@@ -6,7 +6,8 @@ namespace MarketSimApi.Extensions;
 /// <summary>
 /// Translates an Application <see cref="Result"/> / <see cref="Result{T}"/> into an HTTP
 /// response. This is the ONE place ErrorType maps to a status code — Application stays
-/// transport-agnostic.
+/// transport-agnostic. Validation failures carry the same <c>errors</c> extension array
+/// the frontend already reads from FluentValidation ProblemDetails.
 /// </summary>
 public static class ResultExtensions
 {
@@ -47,6 +48,9 @@ public static class ResultExtensions
             Title = error.Code,      // machine-readable code the frontend can switch on
             Detail = error.Message   // human-readable message
         };
+
+        if (error.Details is { Count: > 0 })
+            problem.Extensions["errors"] = error.Details;
 
         return new ObjectResult(problem) { StatusCode = status };
     }

@@ -2,7 +2,7 @@ using MarketSimApi.Application.Abstractions;
 using MarketSimApi.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace MarketSimApi.Application.Implementations.Repositories;
+namespace MarketSimApi.Infrastructure.Persistence.Repositories;
 
 public sealed class PlayerOrderRepository(IMarketSimDbContext dbContext) : IPlayerOrderRepository
 {
