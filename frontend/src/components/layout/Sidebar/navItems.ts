@@ -16,6 +16,7 @@ export type NavItemConfig = {
 // each item is wrapped in <Authorized> when rendered so visibility follows auth + roles.
 export const NAV_ITEMS: NavItemConfig[] = [
     { id: "home", to: "/", label: "Home", icon: "home", end: true, roles: [] },
+    { id: "play", to: "/play", label: "Play", icon: "trading", roles: [] },
     { id: "trading", to: "/main", label: "Trading", icon: "trading", auth: "authed", roles: [] },
     { id: "login", to: "/login", label: "Login", icon: "login", auth: "anon", roles: [] },
     { id: "create-account", to: "/create-account", label: "Create account", icon: "create-account", auth: "anon", roles: [] },
