@@ -2,8 +2,8 @@
 export type SeedPolicy = "RandomPerRun" | "Fixed";
 export type TickRatePolicy = "UserControlled" | "Locked";
 export type DurationPolicy = "Unbounded" | "TickBudget";
-// TurnBased joins once the wave batching + pause pacing exist backend-side.
-export type NewsMode = "OpenRandom" | "None";
+export type NewsMode = "OpenRandom" | "None" | "TurnBased";
+export type ActionWindowMode = "PlayerPaced" | "Timed";
 
 // The read model returned by GET /sessions/definitions (SessionDefinitionBody).
 // universeSymbols is [] when the game runs the full static grid.
@@ -27,6 +27,10 @@ export type SessionDefinition = {
     // News arrival; null interval => the classic 120-tick cadence.
     newsMode: NewsMode;
     newsSpawnIntervalTicks: number | null;
+    ticksPerTurn: number | null;
+    storiesPerWave: number | null;
+    actionWindowMode: ActionWindowMode | null;
+    actionWindowSeconds: number | null;
 };
 
 export type GetDefinitionsResponse = {
@@ -52,6 +56,10 @@ export type SessionDefinitionDetail = {
     universeSymbols: string[];
     newsMode: NewsMode;
     newsSpawnIntervalTicks: number | null;
+    ticksPerTurn: number | null;
+    storiesPerWave: number | null;
+    actionWindowMode: ActionWindowMode | null;
+    actionWindowSeconds: number | null;
     backplateImageRef: string | null;
     catalogueHash: number | null;
     baselineDigest: string | null;

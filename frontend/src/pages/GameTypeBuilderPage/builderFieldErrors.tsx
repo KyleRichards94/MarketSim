@@ -16,12 +16,16 @@ export type BuilderFieldKey =
     | "SimStart"
     | "NewsMode"
     | "NewsSpawnInterval"
+    | "TicksPerTurn"
+    | "StoriesPerWave"
+    | "ActionWindowMode"
+    | "ActionWindowSeconds"
     | "Universe";
 
 const BUILDER_FIELD_MATCHERS: Record<BuilderFieldKey, readonly string[]> = {
     Name: ["'Name'", " Name "],
     Description: ["'Description'", " Description "],
-    FixedSeed: ["'FixedSeed'", " FixedSeed ", "Fixed Seed"],
+    FixedSeed: ["'FixedSeed'", " Fixed Seed ", "Fixed Seed"],
     SimSpan: ["'SimSpanPerTickSeconds'", " SimSpan ", "SimSpanPerTick"],
     StartingCash: ["'StartingCash'", " StartingCash ", "Starting Cash"],
     MaxTrades: ["'MaxTradesPerRun'", " MaxTrades ", "Max Trades Per Run"],
@@ -30,6 +34,10 @@ const BUILDER_FIELD_MATCHERS: Record<BuilderFieldKey, readonly string[]> = {
     SimStart: ["'SimStartTime'", " SimStart ", "SimStartTime"],
     NewsMode: ["'NewsMode'", " NewsMode "],
     NewsSpawnInterval: ["'NewsSpawnIntervalTicks'", " NewsSpawnInterval ", "NewsSpawnIntervalTicks"],
+    TicksPerTurn: ["'TicksPerTurn'", " TicksPerTurn "],
+    StoriesPerWave: ["'StoriesPerWave'", " StoriesPerWave "],
+    ActionWindowMode: ["'ActionWindowMode'", " ActionWindowMode "],
+    ActionWindowSeconds: ["'ActionWindowSeconds'", " ActionWindowSeconds "],
     Universe: ["'UniverseSymbols'", " Universe ", "UniverseSymbols"],
 };
 

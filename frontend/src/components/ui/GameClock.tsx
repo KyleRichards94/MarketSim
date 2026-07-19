@@ -41,11 +41,17 @@ function arcPath(from: number, to: number, radius: number): string {
     return `M ${start.x} ${start.y} A ${radius} ${radius} 0 ${largeArc} 1 ${end.x} ${end.y}`;
 }
 
-export function GameClock({simOpenTime, simTime}: { simOpenTime: string; simTime: string }) {
+export function GameClock({simOpenTime, simTime, eased = false}: {
+    simOpenTime: string;
+    simTime: string;
+    // TurnBased wave freeze — dial opacity eases so the pause is felt, not just functional.
+    eased?: boolean;
+}) {
     const gameDate = toGameDate(simOpenTime, simTime);
 
     return (
-        <span className="ml-game-clock" title={new Date(simTime).toUTCString()}>
+        <span className="ml-game-clock" title={new Date(simTime).toUTCString()}
+              style={{opacity: eased ? 0.55 : 1, transition: "opacity 0.4s ease"}}>
             <svg className="ml-season-dial" viewBox="0 0 100 100" role="img"
                  aria-label={`Season dial: ${gameDate.season}`}>
                 {SEASON_ARCS.map((arc, index) => (
@@ -64,7 +70,7 @@ export function GameClock({simOpenTime, simTime}: { simOpenTime: string; simTime
                 <g style={{
                     transform: `rotate(${gameDate.dialAngle}deg)`,
                     transformOrigin: "50px 50px",
-                    transition: "transform 0.2s linear",
+                    transition: eased ? "transform 1.2s ease-out" : "transform 0.2s linear",
                 }}>
                     <line x1={DIAL_CENTER} y1={DIAL_CENTER} x2={DIAL_CENTER} y2={DIAL_CENTER - DIAL_RADIUS + 3}
                           stroke="var(--ml-blackberry)" strokeWidth="3" strokeLinecap="round"/>

@@ -100,7 +100,9 @@ function GameTypeCard({definition, canPlay, busy, onPlay}: {
     const chips = [
         definition.seedPolicy === "Fixed" ? "seeded challenge" : "random market",
         definition.tickBudget !== null ? `${definition.tickBudget.toLocaleString()} ticks` : "endless",
-        definition.newsMode === "None" ? "no news" : "live news",
+        definition.newsMode === "None" ? "no news"
+            : definition.newsMode === "TurnBased" ? "news waves"
+            : "live news",
         ...(definition.startingCash > 0 ? [`$${definition.startingCash.toLocaleString()} start`] : []),
         ...(definition.maxTradesPerRun > 0 ? [`${definition.maxTradesPerRun.toLocaleString()} buys`] : []),
     ];
