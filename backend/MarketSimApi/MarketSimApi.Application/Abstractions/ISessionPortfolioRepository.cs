@@ -11,19 +11,23 @@ public interface ISessionPortfolioRepository
 
     Task<SessionPortfolio?> GetAsync(Guid sessionId, Guid userId, CancellationToken ct);
 
-    // Every portfolio the user has held across sessions (newest first), enriched with the run's
-    // metadata and the last journaled equity — the "session histories" listing.
-    Task<IReadOnlyList<PortfolioHistoryEntry>> HistoryAsync(Guid userId, CancellationToken ct);
+    // Every portfolio the user has held across sessions (newest first), projected to the HTTP
+    // history row — no intermediate reshape in the use case.
+    Task<IReadOnlyList<PortfolioHistoryBody>> HistoryAsync(Guid userId, CancellationToken ct);
 
     // The full tick-stamped snapshot series for one portfolio, in tick order — a replay reel.
     Task<IReadOnlyList<PortfolioSnapshot>> SnapshotsAsync(Guid portfolioId, CancellationToken ct);
 }
 
-// One row of a user's portfolio history: the portfolio, the run it lived in, the game-type's
-// name when the run was started from one, and the equity at the last journaled snapshot.
-public sealed record PortfolioHistoryEntry(
-    SessionPortfolio Portfolio,
+// Wire row for the session-histories listing (also the HTTP body). Projected once in HistoryAsync.
+public sealed record PortfolioHistoryBody(
+    Guid PortfolioID,
+    Guid SessionID,
     DateTime SessionStartedAt,
     string? DefinitionName,
+    decimal StartingCash,
+    decimal Cash,
+    decimal RealizedPnL,
     decimal? LastEquity,
-    long? LastTickIndex);
+    long? LastTickIndex,
+    DateTime CreatedAt);

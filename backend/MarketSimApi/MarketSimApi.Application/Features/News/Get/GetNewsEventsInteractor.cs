@@ -1,4 +1,3 @@
-using System.Text.Json;
 using MarketSimApi.Application.Abstractions;
 using MarketSimApi.Application.Common;
 using MarketSimApi.Domain.Entities;
@@ -34,21 +33,8 @@ public sealed class GetNewsEventsInteractor(INewsEventRepository newsEventReposi
         if (_Events.Count == 0)
             return NoneFound($"No news events matched (id: {request.ID}, sector: {request.Sector}).");
 
-        return new GetNewsEventsResponse(_Events.Select(ToBody).ToList());
+        return new GetNewsEventsResponse(_Events.Select(NewsEventMapping.ToBody).ToList());
     }
-
-    private static NewsEventResponseBody ToBody(NewsEvent newsEvent)
-        => new(
-            newsEvent.ID,
-            newsEvent.Sector,
-            newsEvent.Headline,
-            newsEvent.Details,
-            newsEvent.Forecasts,
-            newsEvent.ExpertOpinions,
-            newsEvent.Direction.ToString(),
-            newsEvent.Magnitude,
-            newsEvent.DurationSeconds,
-            JsonSerializer.Deserialize<Dictionary<string, double>>(newsEvent.FlowOn) ?? new());
 
     #endregion
 }

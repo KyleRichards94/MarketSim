@@ -1,4 +1,4 @@
-using System.Text.Json;
+using MarketSimApi.Application.Features.News;
 using MarketSimApi.Domain.Entities;
 
 namespace MarketSimApi.Application.Simulation;
@@ -32,7 +32,7 @@ public sealed record ShockTemplate(
             (int)newsEvent.Direction,
             newsEvent.Magnitude,
             newsEvent.DurationSeconds,
-            JsonSerializer.Deserialize<Dictionary<string, double>>(newsEvent.FlowOn) ?? new());
+            NewsEventMapping.ParseFlowOn(newsEvent.FlowOn));
 
     #endregion
 }

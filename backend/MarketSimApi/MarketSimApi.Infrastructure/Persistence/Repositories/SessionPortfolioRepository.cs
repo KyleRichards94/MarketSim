@@ -2,7 +2,7 @@ using MarketSimApi.Application.Abstractions;
 using MarketSimApi.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace MarketSimApi.Application.Implementations.Repositories;
+namespace MarketSimApi.Infrastructure.Persistence.Repositories;
 
 public class SessionPortfolioRepository(IMarketSimDbContext dbContext) : ISessionPortfolioRepository
 {
@@ -54,7 +54,7 @@ public class SessionPortfolioRepository(IMarketSimDbContext dbContext) : ISessio
         => await this.DbContext.SessionPortfolios
             .FirstOrDefaultAsync(p => p.SessionID == sessionId && p.UserID == userId, ct);
 
-    public async Task<IReadOnlyList<PortfolioHistoryEntry>> HistoryAsync(Guid userId, CancellationToken ct)
+    public async Task<IReadOnlyList<PortfolioHistoryBody>> HistoryAsync(Guid userId, CancellationToken ct)
         => await this.DbContext.SessionPortfolios
             .Where(portfolio => portfolio.UserID == userId)
             .OrderByDescending(portfolio => portfolio.CreatedAt)
@@ -63,13 +63,17 @@ public class SessionPortfolioRepository(IMarketSimDbContext dbContext) : ISessio
                 portfolio => portfolio.SessionID,
                 session => session.ID,
                 (portfolio, session) => new { portfolio, session })
-            .Select(row => new PortfolioHistoryEntry(
-                row.portfolio,
+            .Select(row => new PortfolioHistoryBody(
+                row.portfolio.ID,
+                row.portfolio.SessionID,
                 row.session.StartedAt,
                 this.DbContext.SessionDefinitions
                     .Where(definition => definition.ID == row.session.DefinitionID)
                     .Select(definition => definition.Name)
                     .FirstOrDefault(),
+                row.portfolio.StartingCash,
+                row.portfolio.Cash,
+                row.portfolio.RealizedPnL,
                 this.DbContext.PortfolioSnapshots
                     .Where(snapshot => snapshot.PortfolioID == row.portfolio.ID)
                     .OrderByDescending(snapshot => snapshot.TickIndex)
@@ -79,7 +83,8 @@ public class SessionPortfolioRepository(IMarketSimDbContext dbContext) : ISessio
                     .Where(snapshot => snapshot.PortfolioID == row.portfolio.ID)
                     .OrderByDescending(snapshot => snapshot.TickIndex)
                     .Select(snapshot => (long?)snapshot.TickIndex)
-                    .FirstOrDefault()))
+                    .FirstOrDefault(),
+                row.portfolio.CreatedAt))
             .ToListAsync(ct);
 
     public async Task<IReadOnlyList<PortfolioSnapshot>> SnapshotsAsync(Guid portfolioId, CancellationToken ct)

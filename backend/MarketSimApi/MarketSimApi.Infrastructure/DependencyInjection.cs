@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using MarketSimApi.Application.Abstractions;
 using MarketSimApi.Infrastructure.Persistence;
+using MarketSimApi.Infrastructure.Persistence.Repositories;
 using MarketSimApi.Infrastructure.Storage;
 
 namespace MarketSimApi.Infrastructure;
@@ -23,6 +24,15 @@ public static class DependencyInjection
         // (not a second context) so repositories share the unit of work.
         services.AddScoped<IMarketSimDbContext>(
             sp => sp.GetRequiredService<MarketSimDbContext>());
+
+        // EF repositories — Infrastructure owns persistence implementations.
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<ISessionRepository, SessionRepository>();
+        services.AddScoped<ISessionDefinitionRepository, SessionDefinitionRepository>();
+        services.AddScoped<INewsEventRepository, NewsEventRepository>();
+        services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddScoped<ISessionPortfolioRepository, SessionPortfolioRepository>();
+        services.AddScoped<IPlayerOrderRepository, PlayerOrderRepository>();
 
         // Uploaded art (backplates). Root is configurable ("ImageStore:Root"); the dev default
         // lives beside the API project (dotnet run's working directory), NOT in bin/, so files
