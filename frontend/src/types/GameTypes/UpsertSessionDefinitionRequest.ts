@@ -8,6 +8,9 @@ export type UpsertSessionDefinitionRequest = {
     seedPolicy: SeedPolicy;
     fixedSeed: number | null;
     simSpanPerTickSeconds: number;
+    // Player-layer knobs (never fingerprinted): opening bankroll and completed-trade cap.
+    startingCash: number;
+    maxTradesPerRun: number;
     tickRatePolicy: TickRatePolicy;
     tickRateMs: number;
     durationPolicy: DurationPolicy;

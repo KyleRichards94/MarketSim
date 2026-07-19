@@ -11,6 +11,8 @@ public sealed record SessionDefinitionDetailResponse(
     string seedPolicy,
     long? fixedSeed,
     double simSpanPerTickSeconds,
+    decimal startingCash,
+    int maxTradesPerRun,
     string tickRatePolicy,
     int tickRateMs,
     string durationPolicy,

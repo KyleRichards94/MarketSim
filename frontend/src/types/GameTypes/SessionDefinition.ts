@@ -15,6 +15,9 @@ export type SessionDefinition = {
     tickRatePolicy: TickRatePolicy;
     tickRateMs: number;
     simSpanPerTickSeconds: number;
+    // Player-layer knobs: opening bankroll and completed-trade cap per run.
+    startingCash: number;
+    maxTradesPerRun: number;
     durationPolicy: DurationPolicy;
     tickBudget: number | null;
     baselineDigest: string | null;
@@ -39,6 +42,8 @@ export type SessionDefinitionDetail = {
     seedPolicy: SeedPolicy;
     fixedSeed: number | null;
     simSpanPerTickSeconds: number;
+    startingCash: number;
+    maxTradesPerRun: number;
     tickRatePolicy: TickRatePolicy;
     tickRateMs: number;
     durationPolicy: DurationPolicy;

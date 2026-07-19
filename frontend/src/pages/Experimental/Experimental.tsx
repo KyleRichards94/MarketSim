@@ -79,7 +79,10 @@ export function Experimental() {
             {selectedInstrument && warmup && (
                 <TradingChartModal instrument={selectedInstrument} history={history}
                     news={news} simOpenTime={warmup.simOpenTime}
-                    canTrade={portfolio !== null} orders={orders}
+                    canTrade={portfolio !== null}
+                    tradesUsed={portfolio?.tradesUsed ?? null}
+                    maxTradesPerRun={portfolio?.maxTradesPerRun ?? null}
+                    orders={orders}
                     placeOrder={placeOrder} cancelOrder={cancelOrder}
                     onClose={() => setSelectedSymbol(null)} />
             )}

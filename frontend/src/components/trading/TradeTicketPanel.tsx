@@ -24,13 +24,16 @@ interface TradeTicketPanelProps {
     bestAsk: number | undefined;
     // False for spectators (no account) — the ticket renders but stays disabled.
     canTrade: boolean;
+    // The run's trade budget (null while spectating): the ticket shows n / max and locks at the cap.
+    tradesUsed: number | null;
+    maxTradesPerRun: number | null;
     // This symbol's orders, newest first, each at its latest lifecycle state.
     orders: PlayerOrderView[];
     placeOrder: (request: PlaceOrderRequest) => Promise<string>;
     cancelOrder: (orderId: string) => Promise<void>;
 }
 
-export function TradeTicketPanel({symbol, bestBid, bestAsk, canTrade, orders, placeOrder, cancelOrder}: TradeTicketPanelProps) {
+export function TradeTicketPanel({symbol, bestBid, bestAsk, canTrade, tradesUsed, maxTradesPerRun, orders, placeOrder, cancelOrder}: TradeTicketPanelProps) {
     const [quantity, setQuantity] = useState(100);
     const [orderType, setOrderType] = useState<PlayerOrderType>("Market");
     const [limitPrice, setLimitPrice] = useState<string>("");
@@ -38,6 +41,10 @@ export function TradeTicketPanel({symbol, bestBid, bestAsk, canTrade, orders, pl
     const [error, setError] = useState<string | null>(null);
 
     const isTriggerType = orderType === "StopLoss" || orderType === "TakeProfit";
+    // AGB-16: the game-type's completed-trade cap; the server rejects at the cap too.
+    const atTradeCap = tradesUsed !== null && maxTradesPerRun !== null && tradesUsed >= maxTradesPerRun;
+    const canPlace = canTrade && !atTradeCap;
+    const disabledTitle = !canTrade ? "Sign in to trade" : atTradeCap ? "Trade limit reached for this run" : undefined;
     const workingOrders = orders.filter(order => order.status === "Working");
     const finishedOrders = orders.filter(order => order.status !== "Working").slice(0, RECENT_ORDER_COUNT);
 
@@ -94,27 +101,32 @@ export function TradeTicketPanel({symbol, bestBid, bestAsk, canTrade, orders, pl
             <div className="d-flex gap-2 mt-2">
                 {isTriggerType
                     // Stop types protect an existing position — they only ever sell.
-                    ? <button className="ml-ticket-btn sell" disabled={!canTrade || !(Number(triggerPrice) > 0)}
+                    ? <button className="ml-ticket-btn sell" disabled={!canPlace || !(Number(triggerPrice) > 0)}
                               onClick={() => handlePlace("Sell")}
-                              title={canTrade ? undefined : "Sign in to trade"}>
+                              title={disabledTitle}>
                         Arm {orderType === "StopLoss" ? "stop-loss" : "take-profit"}
                     </button>
                     : <>
                         <button className="ml-ticket-btn buy"
-                                disabled={!canTrade || (orderType === "Limit" && !(Number(limitPrice) > 0))}
+                                disabled={!canPlace || (orderType === "Limit" && !(Number(limitPrice) > 0))}
                                 onClick={() => handlePlace("Buy")}
-                                title={canTrade ? undefined : "Sign in to trade"}>
+                                title={disabledTitle}>
                             Buy {orderType === "Market" && bestAsk !== undefined ? `@ ${bestAsk.toFixed(2)}` : ""}
                         </button>
                         <button className="ml-ticket-btn sell"
-                                disabled={!canTrade || (orderType === "Limit" && !(Number(limitPrice) > 0))}
+                                disabled={!canPlace || (orderType === "Limit" && !(Number(limitPrice) > 0))}
                                 onClick={() => handlePlace("Sell")}
-                                title={canTrade ? undefined : "Sign in to trade"}>
+                                title={disabledTitle}>
                             Sell {orderType === "Market" && bestBid !== undefined ? `@ ${bestBid.toFixed(2)}` : ""}
                         </button>
                     </>}
             </div>
 
+            {canTrade && tradesUsed !== null && maxTradesPerRun !== null && (
+                <div className={atTradeCap ? "ml-ticket-error mt-2" : "ml-hint mt-2"}>
+                    trades {tradesUsed.toLocaleString()} / {maxTradesPerRun.toLocaleString()}{atTradeCap ? " — limit reached" : ""}
+                </div>
+            )}
             {error && <div className="ml-ticket-error mt-2">{error}</div>}
             {!canTrade && <div className="ml-hint mt-2">spectating — sign in to trade</div>}
 

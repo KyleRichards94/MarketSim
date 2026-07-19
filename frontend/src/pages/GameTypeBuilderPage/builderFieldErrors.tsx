@@ -8,6 +8,8 @@ export type BuilderFieldKey =
     | "Description"
     | "FixedSeed"
     | "SimSpan"
+    | "StartingCash"
+    | "MaxTrades"
     | "TickRate"
     | "TickBudget"
     | "SimStart"
@@ -20,6 +22,8 @@ const BUILDER_FIELD_MATCHERS: Record<BuilderFieldKey, readonly string[]> = {
     Description: ["'Description'", " Description "],
     FixedSeed: ["'FixedSeed'", " FixedSeed ", "Fixed Seed"],
     SimSpan: ["'SimSpanPerTickSeconds'", " SimSpan ", "SimSpanPerTick"],
+    StartingCash: ["'StartingCash'", " StartingCash ", "Starting Cash"],
+    MaxTrades: ["'MaxTradesPerRun'", " MaxTrades ", "Max Trades Per Run"],
     TickRate: ["'TickRateMs'", " TickRate ", "TickRateMs"],
     TickBudget: ["'TickBudget'", " TickBudget "],
     SimStart: ["'SimStartTime'", " SimStart ", "SimStartTime"],

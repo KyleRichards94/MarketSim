@@ -11,6 +11,8 @@ public sealed record UpdateSessionDefinitionInputPort(
     SeedPolicy SeedPolicy,
     long? FixedSeed,
     double SimSpanPerTickSeconds,
+    decimal StartingCash,
+    int MaxTradesPerRun,
     TickRatePolicy TickRatePolicy,
     int TickRateMs,
     DurationPolicy DurationPolicy,

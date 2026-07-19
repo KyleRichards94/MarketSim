@@ -51,6 +51,30 @@ export function BuilderPolicySection({form, published, patch, fieldErrors}: Sect
                     {fieldErrors("SimSpan")}
                 </label>
 
+                {/* Player-layer knobs: never fingerprinted, so they stay editable after publish. */}
+                <label className="agb-field">
+                    <span>Starting cash ($)</span>
+                    <input className="form-control" type="number" name="StartingCash" required
+                        min={SESSION_POLICY_BOUNDS.minStartingCash} max={SESSION_POLICY_BOUNDS.maxStartingCash}
+                        step={1000} value={form.startingCash}
+                        onChange={(e) => patch({startingCash: Number(e.target.value)})}/>
+                    <InvalidFeedback>
+                        The bankroll must be between ${SESSION_POLICY_BOUNDS.minStartingCash.toLocaleString()} and ${SESSION_POLICY_BOUNDS.maxStartingCash.toLocaleString()}.
+                    </InvalidFeedback>
+                    {fieldErrors("StartingCash")}
+                </label>
+                <label className="agb-field">
+                    <span>Max trades / run</span>
+                    <input className="form-control" type="number" name="MaxTradesPerRun" required
+                        min={SESSION_POLICY_BOUNDS.minTradesPerRun} max={SESSION_POLICY_BOUNDS.maxTradesPerRun}
+                        step={1} value={form.maxTradesPerRun}
+                        onChange={(e) => patch({maxTradesPerRun: Number(e.target.value)})}/>
+                    <InvalidFeedback>
+                        The trade cap must be between {SESSION_POLICY_BOUNDS.minTradesPerRun} and {SESSION_POLICY_BOUNDS.maxTradesPerRun.toLocaleString()}.
+                    </InvalidFeedback>
+                    {fieldErrors("MaxTrades")}
+                </label>
+
                 <label className="agb-field">
                     <span>Tick-rate policy</span>
                     <select className="form-select" value={form.tickRatePolicy}

@@ -28,13 +28,15 @@ interface TradingChartModalProps {
     news: NewsFeedItem[];
     simOpenTime: string;
     canTrade: boolean;
+    tradesUsed: number | null;
+    maxTradesPerRun: number | null;
     orders: PlayerOrderView[];
     placeOrder: (request: PlaceOrderRequest) => Promise<string>;
     cancelOrder: (orderId: string) => Promise<void>;
     onClose: () => void;
 }
 
-export function TradingChartModal({instrument, history, news, simOpenTime, canTrade, orders, placeOrder, cancelOrder, onClose}: TradingChartModalProps) {
+export function TradingChartModal({instrument, history, news, simOpenTime, canTrade, tradesUsed, maxTradesPerRun, orders, placeOrder, cancelOrder, onClose}: TradingChartModalProps) {
     const [timeframeId, setTimeframeId] = useState<TimeframeId>("15m");
     const [chartMode, setChartMode] = useState<ChartMode>("candles");
     const modalRef = useRef<HTMLDivElement>(null);
@@ -118,7 +120,7 @@ export function TradingChartModal({instrument, history, news, simOpenTime, canTr
                     <div className="col-lg-4">
                         <OrderBookPanel instrument={instrument} trades={history.recentTrades(instrument.symbol)}/>
                         <TradeTicketPanel symbol={instrument.symbol} bestBid={bestBid} bestAsk={bestAsk}
-                                          canTrade={canTrade}
+                                          canTrade={canTrade} tradesUsed={tradesUsed} maxTradesPerRun={maxTradesPerRun}
                                           orders={orders.filter(order => order.symbol === instrument.symbol)}
                                           placeOrder={placeOrder} cancelOrder={cancelOrder}/>
                     </div>

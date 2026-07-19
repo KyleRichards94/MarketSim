@@ -55,6 +55,10 @@ public sealed class UpdateSessionDefinitionInteractor(ISessionDefinitionReposito
         _Definition.SeedPolicy = request.SeedPolicy;
         _Definition.FixedSeed = request.SeedPolicy == SeedPolicy.Fixed ? request.FixedSeed : null;
         _Definition.SimSpanPerTickSeconds = request.SimSpanPerTickSeconds;
+
+        // Player-layer knobs: never fingerprinted, so they stay editable even after publish.
+        _Definition.StartingCash = request.StartingCash;
+        _Definition.MaxTradesPerRun = request.MaxTradesPerRun;
         _Definition.TickRatePolicy = request.TickRatePolicy;
         _Definition.TickRateMs = request.TickRateMs;
         _Definition.DurationPolicy = request.DurationPolicy;

@@ -22,5 +22,13 @@ public sealed class PlayerOrderRepository(IMarketSimDbContext dbContext) : IPlay
             .ThenBy(order => order.PlacedAtUtc)
             .ToListAsync(ct);
 
+    public Task<int> CountCompletedTradesAsync(Guid portfolioId, CancellationToken ct)
+        => this.DbContext.PlayerOrders
+            .AsNoTracking()
+            .CountAsync(
+                order => order.PortfolioID == portfolioId
+                    && (order.Status == PlayerOrderStatus.Filled || order.Status == PlayerOrderStatus.PartiallyFilled),
+                ct);
+
     #endregion
 }
