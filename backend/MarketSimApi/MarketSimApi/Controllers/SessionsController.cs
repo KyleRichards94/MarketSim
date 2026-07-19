@@ -1,6 +1,7 @@
 using MarketSimApi.Application.Features.Sessions.Definitions;
 using MarketSimApi.Application.Features.Sessions.Join;
 using MarketSimApi.Application.Features.Sessions.Start;
+using MarketSimApi.Application.Sessions;
 using MarketSimApi.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -30,7 +31,7 @@ public class SessionsController(ISender sender) : ControllerBase
     }
 
     [HttpPost("join/{sessionId:guid}")]
-    public async Task<ActionResult<JoinSessionResponse>> Join(Guid sessionId, CancellationToken ct)
+    public async Task<ActionResult<SessionRun>> Join(Guid sessionId, CancellationToken ct)
     {
         var _Result = await this.Sender.Send(new JoinSessionInputPort(sessionId), ct);
 

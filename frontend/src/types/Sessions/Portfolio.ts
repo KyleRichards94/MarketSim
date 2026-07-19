@@ -17,6 +17,7 @@ export interface PortfolioView {
     tickIndex: number;
     simTime: string;
     startingCash: number;
+    maxTradesPerRun: number;
     cash: number;
     equity: number;
     realizedPnL: number;

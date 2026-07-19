@@ -5,7 +5,7 @@ import type {LoginRequest} from "@/types/Login/LoginRequest.ts";
 import type {LoginResponse} from "@/types/Login/LoginResponse.ts";
 import {rolesFromToken} from "@/lib/auth/jwt.ts";
 
-type AuthStatus = 'loading' | 'authed' | 'anon';
+export type AuthStatus = 'loading' | 'authed' | 'anon';
 
 export type RoleMatch = 'any' | 'all';
 

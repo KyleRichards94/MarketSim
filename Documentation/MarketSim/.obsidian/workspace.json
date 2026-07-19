@@ -30,12 +30,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Request for changes to page structure of Experiemental and its consitituent components.md",
+                "file": "Admin Gametype Builder.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Request for changes to page structure of Experiemental and its consitituent components"
+              "title": "Admin Gametype Builder"
             }
           },
           {
@@ -113,7 +113,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 258.5
+    "width": 314.5
   },
   "right": {
     "id": "1ffb3f85f0296923",
@@ -218,34 +218,36 @@
       "bases:Create new base": false
     }
   },
-  "active": "f7fbf9eeb8f38969",
+  "active": "327eb4a80075a5c2",
   "lastOpenFiles": [
-    "Request for changes to page structure of Experiemental and its consitituent components.md",
-    "Bug Manifest.md",
-    "Pasted image 20260718155638.png",
-    "Untitled.canvas",
-    "Trading Chart & Price History.md",
-    "Trading bot architecture.canvas",
-    "Tickets - User CRUD.canvas",
-    "Tick Rate & Streaming.md",
-    "Style Guide.md",
-    "Scoring Policy & Leaderboards.md",
-    "Project Status.md",
-    "Portfolios & Snapshots.md",
-    "Player Bot Builder.md",
-    "Mockups.canvas",
-    "Migration Script.md",
-    "MarketLab Manifesto.md",
-    "Feasibility Report.md",
-    "Extend user functionality.md",
-    "Core Simulation.md",
-    "Branching Policy.md",
+    "Admin Gametype Builder — Portfolio Policy Extensions.md",
     "Architecture - Skeleton Core.canvas",
+    "Branching Policy.md",
+    "Bug Manifest.md",
+    "Backend Gameplay Extensibility Review.md",
+    "Core Simulation.md",
+    "MarketLab Manifesto.md",
+    "Migration Script.md",
+    "News Delivery Modes.md",
+    "Player Bot Builder.md",
+    "Portfolios & Snapshots.md",
+    "Project Status.md",
+    "Request for changes to page structure of Experiemental and its consitituent components.md",
+    "Scoring Policy & Leaderboards.md",
+    "Session Types & Bot Seeding.md",
+    "Style Guide.md",
+    "Tick Rate & Streaming.md",
+    "Tickets - User CRUD.canvas",
+    "Trading bot architecture.canvas",
+    "Trading Chart & Price History.md",
     "Admin Gametype Builder — Tickets.md",
     "Admin Gametype Builder.md",
+    "Pasted image 20260718155638.png",
+    "Untitled.canvas",
+    "Mockups.canvas",
+    "Feasibility Report.md",
+    "Extend user functionality.md",
     "Admin Gametype Builder — Tickets.md.tmp.47484.d7c26bb7123a",
-    "News Delivery Modes.md",
-    "Session Types & Bot Seeding.md",
     "Admin Gametype Builder.md.tmp.33216.d70d1c5bfa1e",
     "Admin Gametype Builder.md.tmp.33216.130028d25722",
     "Welcome.md",

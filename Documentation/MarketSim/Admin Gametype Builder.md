@@ -65,6 +65,8 @@ The admin can publish **any number** of games. The mechanism mirrors the existin
 | **Backplate image** | `SessionDefinition.BackplateImageRef` + asset store | ⛔ storage undefined |
 | Publish → fingerprints | `CatalogueHash` + `BaselineDigest` via headless warm-up | ✅ mechanism exists |
 | Publish → leaderboard + stats | a leaderboard/stats record | ⛔ To Be Defined |
+| **Starting cash** | `StartingCash` on definition + session snapshot | ⚠️ spec: [[Admin Gametype Builder — Portfolio Policy Extensions]] · [[Admin Gametype Builder — Tickets#AGB-15]] |
+| **Max trades** | `MaxTrades` on definition + hub enforcement | ⚠️ spec: [[Admin Gametype Builder — Portfolio Policy Extensions]] · [[Admin Gametype Builder — Tickets#AGB-16]] |
 
 ---
 

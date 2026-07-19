@@ -13,6 +13,8 @@ public sealed record CreateSessionDefinitionInputPort(
     SeedPolicy SeedPolicy,
     long? FixedSeed,
     double SimSpanPerTickSeconds,
+    int startingCash,
+    int maxTradesPerRun,
     TickRatePolicy TickRatePolicy,
     int TickRateMs,
     DurationPolicy DurationPolicy,

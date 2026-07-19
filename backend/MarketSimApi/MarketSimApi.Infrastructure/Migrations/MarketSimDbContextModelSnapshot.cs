@@ -17,7 +17,7 @@ namespace MarketSimApi.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.28")
+                .HasAnnotation("ProductVersion", "8.0.29")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -1590,6 +1590,9 @@ namespace MarketSimApi.Infrastructure.Migrations
                     b.Property<long?>("FixedSeed")
                         .HasColumnType("bigint");
 
+                    b.Property<int>("MaxTradesPerRun")
+                        .HasColumnType("int");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(128)
@@ -1609,6 +1612,10 @@ namespace MarketSimApi.Infrastructure.Migrations
 
                     b.Property<DateTime?>("SimStartTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<decimal>("StartingCash")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<int?>("TickBudget")
                         .HasColumnType("int");
@@ -1636,10 +1643,12 @@ namespace MarketSimApi.Infrastructure.Migrations
                             ID = new Guid("a0a00000-0000-0000-0000-000000000001"),
                             Description = "An open sandbox: fresh random market every run, play with the tick rate freely, no time limit.",
                             DurationPolicy = 0,
+                            MaxTradesPerRun = 10000,
                             Name = "Free Play",
                             NewsMode = 0,
                             SeedPolicy = 0,
                             SimSpanPerTickSeconds = 1.0,
+                            StartingCash = 1000000m,
                             TickRateMs = 500,
                             TickRatePolicy = 0
                         },
@@ -1651,11 +1660,13 @@ namespace MarketSimApi.Infrastructure.Migrations
                             Description = "5 minutes at a locked 250ms tick. Every player faces the identical seeded market — scalp the same tape and prove it.",
                             DurationPolicy = 1,
                             FixedSeed = 6840138419956416513L,
+                            MaxTradesPerRun = 10000,
                             Name = "Day Trader Sprint",
                             NewsMode = 0,
                             SeedPolicy = 1,
                             SimSpanPerTickSeconds = 1.0,
                             SimStartTime = new DateTime(2026, 1, 5, 9, 30, 0, 0, DateTimeKind.Utc),
+                            StartingCash = 1000000m,
                             TickBudget = 1200,
                             TickRateMs = 250,
                             TickRatePolicy = 1
@@ -1668,11 +1679,13 @@ namespace MarketSimApi.Infrastructure.Migrations
                             Description = "15 minutes at a locked 500ms tick, one sim-minute per tick — the same seeded trading week for everyone.",
                             DurationPolicy = 1,
                             FixedSeed = 6840138419956482049L,
+                            MaxTradesPerRun = 10000,
                             Name = "Intraday Rush",
                             NewsMode = 0,
                             SeedPolicy = 1,
                             SimSpanPerTickSeconds = 60.0,
                             SimStartTime = new DateTime(2026, 1, 5, 9, 30, 0, 0, DateTimeKind.Utc),
+                            StartingCash = 1000000m,
                             TickBudget = 1800,
                             TickRateMs = 500,
                             TickRatePolicy = 1
@@ -1685,11 +1698,13 @@ namespace MarketSimApi.Infrastructure.Migrations
                             Description = "5 minutes at a locked 500ms tick, one trading day per tick — about two and a half simulated years. Build the strongest portfolio.",
                             DurationPolicy = 1,
                             FixedSeed = 6840138419956547585L,
+                            MaxTradesPerRun = 10000,
                             Name = "Portfolio Master",
                             NewsMode = 0,
                             SeedPolicy = 1,
                             SimSpanPerTickSeconds = 23400.0,
                             SimStartTime = new DateTime(2026, 1, 5, 9, 30, 0, 0, DateTimeKind.Utc),
+                            StartingCash = 1000000m,
                             TickBudget = 600,
                             TickRateMs = 500,
                             TickRatePolicy = 1
@@ -1742,6 +1757,9 @@ namespace MarketSimApi.Infrastructure.Migrations
                     b.Property<Guid?>("DefinitionID")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("MaxTradesPerRun")
+                        .HasColumnType("int");
+
                     b.Property<int>("NewsMode")
                         .HasColumnType("int");
 
@@ -1759,6 +1777,10 @@ namespace MarketSimApi.Infrastructure.Migrations
 
                     b.Property<DateTime>("StartedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<decimal>("StartingCash")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<int?>("TickBudget")
                         .HasColumnType("int");

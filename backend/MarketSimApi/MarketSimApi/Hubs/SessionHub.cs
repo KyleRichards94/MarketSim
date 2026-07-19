@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Text.Json;
 using MarketSimApi.Application.Abstractions;
 using MarketSimApi.Application.Features.Sessions.Join;
+using MarketSimApi.Application.Sessions;
 using MarketSimApi.Application.Simulation;
 using MarketSimApi.Application.Simulation.Determinism;
 using MarketSimApi.Application.Simulation.Loading;
@@ -89,7 +90,7 @@ public class SessionHub(
         var _Session = await this.GetOrStartSessionAsync(sessionId, _RunConfiguration);
         _Session.AddSubscriber();
 
-        await this.RegisterPortfolioAsync(_Session, sessionId);
+        await this.RegisterPortfolioAsync(_Session);
 
         var _Warmup = await _Session.WarmupCompleted;
         await this.Clients.Caller.SendAsync("SessionWarmup", _Warmup);
@@ -99,7 +100,7 @@ public class SessionHub(
     // no account, no PortfolioUpdate stream. A first join opens the DB row (flat starting cash
     // for fairness); a rejoin re-attaches to the live state already in the session, so open
     // positions survive a reconnect. A token naming a deleted user quietly spectates too.
-    private async Task RegisterPortfolioAsync(RunningSession session, Guid sessionId)
+    private async Task RegisterPortfolioAsync(RunningSession session)
     {
         var _UserKey = Context.UserIdentifier;
         if (string.IsNullOrEmpty(_UserKey))
@@ -109,12 +110,13 @@ public class SessionHub(
         if (_User is null)
             return;
 
+        var _Policy = session.Config.PlayerPolicy;
         var _PortfolioRow = await this.PortfolioRepository.GetOrCreateAsync(
-            sessionId, _User.ID, PortfolioDefaults.StartingCash, Context.ConnectionAborted);
+            session.Config.SessionID, _User.ID, _Policy.StartingCash, Context.ConnectionAborted);
 
         session.RegisterPortfolio(
             _UserKey,
-            new SessionPortfolioState(_PortfolioRow.ID, _User.ID, _PortfolioRow.StartingCash, _PortfolioRow.Cash, _PortfolioRow.RealizedPnL),
+            new SessionPortfolioState(_PortfolioRow.ID, _User.ID, _Policy, _PortfolioRow.Cash, _PortfolioRow.RealizedPnL),
             this.Clients.User(_UserKey));
     }
 
@@ -211,7 +213,7 @@ public class SessionHub(
     }
 
     // Validates the session exists and returns the configuration snapshotted onto its run row.
-    private async Task<JoinSessionResponse> ResolveRunConfigurationAsync(Guid sessionId)
+    private async Task<SessionRun> ResolveRunConfigurationAsync(Guid sessionId)
     {
         var _JoinResult = await this.Sender.Send(new JoinSessionInputPort(sessionId));
         if (_JoinResult.IsFailure)
@@ -223,12 +225,12 @@ public class SessionHub(
     // Return the session's running market, starting it on the first join. If two connections race
     // to be first, both build a market but only the one that wins the dictionary starts its loops;
     // the other is discarded unused.
-    private async Task<RunningSession> GetOrStartSessionAsync(Guid sessionId, JoinSessionResponse runConfiguration)
+    private async Task<RunningSession> GetOrStartSessionAsync(Guid sessionId, SessionRun run)
     {
         if (s_RunningSessions.TryGetValue(sessionId, out var _AlreadyRunning))
             return _AlreadyRunning;
 
-        var _NewSession = await this.BuildSessionAsync(sessionId, runConfiguration);
+        var _NewSession = await this.BuildSessionAsync(run);
         var _Session = s_RunningSessions.GetOrAdd(sessionId, _NewSession);
 
         if (ReferenceEquals(_Session, _NewSession))
@@ -241,36 +243,23 @@ public class SessionHub(
     // — on the server, at session start, in stable ID order — and fingerprinted into the seed, so
     // the same published seed against an edited catalogue is detectably a different scenario.
     // The client never fetches news events at runtime; shocks arrive only on the stream.
-    private async Task<RunningSession> BuildSessionAsync(Guid sessionId, JoinSessionResponse runConfiguration)
+    private async Task<RunningSession> BuildSessionAsync(SessionRun run)
     {
         var _NewsEvents = await this.NewsEventRepository.AllAsync(Context.ConnectionAborted);
         var _ShockCatalogue = _NewsEvents.Select(ShockTemplate.FromEntity).ToList();
         var _CatalogueHash = ShockCatalogueHasher.Hash(_ShockCatalogue);
-
-        var _ScenarioSeed = new SimulationSeed(unchecked((ulong)runConfiguration.Seed), _CatalogueHash);
-        var _MarketConfig = new SessionMarketConfig(
-            _ScenarioSeed,
-            runConfiguration.SimStartTime,
-            TimeSpan.FromSeconds(runConfiguration.SimSpanPerTickSeconds),
-            BotMix: null,
-            // The run's snapshotted asset pool (null => full static grid).
-            Universe: UniverseResolver.Resolve(runConfiguration.UniverseSymbolsJson),
-            // The run's snapshotted news arrival policy (mode + cadence).
-            NewsPolicy: NewsArrivalPolicy.Resolve(runConfiguration.NewsMode, runConfiguration.NewsSpawnIntervalTicks));
+        var _MarketConfig = run.ToMarketConfig(_CatalogueHash);
 
         var _Market = new SessionMarket(_MarketConfig, _ShockCatalogue);
-        var _Subscribers = this.Clients.Group(GroupName(sessionId));
+        var _Subscribers = this.Clients.Group(GroupName(run.SessionID));
 
         return new RunningSession(
-            sessionId,
+            run,
             _Market,
             _Subscribers,
             this.SnapshotWriter,
             this.PlayerOrderWriter,
-            runConfiguration.SimSpanPerTickSeconds,
-            Math.Clamp(runConfiguration.TickRateMs, MinTickRateMs, MaxTickRateMs),
-            runConfiguration.TickRateLocked,
-            runConfiguration.TickBudget);
+            Math.Clamp(run.TickRateMs, MinTickRateMs, MaxTickRateMs));
     }
 
     private static string GroupName(Guid sessionId) => $"session:{sessionId}";
@@ -284,7 +273,7 @@ public class SessionHub(
     // TickRateMs) and the BROADCAST loop (ships coalesced frames at a bounded rate). Created on
     // the first join and shared by every connection on the session; a subscriber count tracks
     // how many are still connected so the loops can stop once the last one leaves.
-    private sealed class RunningSession(Guid sessionId, SessionMarket market, IClientProxy subscribers, IPortfolioSnapshotWriter snapshotWriter, IPlayerOrderWriter orderWriter, double simSpanPerTickSeconds, int initialTickRateMs, bool tickRateLocked, int? tickBudget)
+    private sealed class RunningSession(SessionRun config, SessionMarket market, IClientProxy subscribers, IPortfolioSnapshotWriter snapshotWriter, IPlayerOrderWriter orderWriter, int clampedInitialTickRateMs)
     {
         #region - - - Fields - - -
 
@@ -297,14 +286,12 @@ public class SessionHub(
         // Snapshot JSON follows the wire casing so replay payloads parse like live ones.
         private static readonly JsonSerializerOptions s_SnapshotJsonOptions = new(JsonSerializerDefaults.Web);
 
-        private readonly Guid SessionID = sessionId;
+        public SessionRun Config { get; } = config;
+
         private readonly SessionMarket Market = market;
         private readonly IClientProxy Subscribers = subscribers;
         private readonly IPortfolioSnapshotWriter SnapshotWriter = snapshotWriter;
         private readonly IPlayerOrderWriter OrderWriter = orderWriter;
-        private readonly double SimSpanPerTickSeconds = simSpanPerTickSeconds;
-        private readonly bool TickRateLocked = tickRateLocked;
-        private readonly int? TickBudget = tickBudget;
         private readonly CancellationTokenSource StoppingSource = new();
 
         // The live accounts playing this session, keyed by user id. Registered on join, kept
@@ -339,7 +326,7 @@ public class SessionHub(
         private List<SessionTick> m_PendingTicks = new();
         private long m_LatestTickIndex;
 
-        private volatile int m_TickRateMs = initialTickRateMs;
+        private volatile int m_TickRateMs = clampedInitialTickRateMs;
         private volatile bool m_SimFinished;
         private int m_SubscriberCount;
 
@@ -362,7 +349,7 @@ public class SessionHub(
             {
                 var _Warmup = await new LoadSessionService().LoadAsync(
                     this.Market,
-                    this.SimSpanPerTickSeconds,
+                    this.Config.SimSpanPerTickSeconds,
                     progress => this.Subscribers.SendAsync("SessionLoadProgress", progress, this.StoppingSource.Token),
                     this.StoppingSource.Token);
 
@@ -413,8 +400,11 @@ public class SessionHub(
         // the next Step(); every lifecycle change comes back through the order-event pump.
         public Guid PlacePlayerOrder(Guid userId, string symbol, PlayerOrderSide side, PlayerOrderType type, int quantity, decimal? limitPrice, decimal? triggerPrice)
         {
-            if (!this.PortfoliosByUserId.TryGetValue(userId, out var _Registered))
+            this.PortfoliosByUserId.TryGetValue(userId, out var _Registered);
+            if (_Registered is null)
                 throw new HubException("No portfolio is registered for this session — rejoin the session stream.");
+
+            //TODO hook up max per run (AGB-16) — enforce via SessionPortfolioState.MaxTradesPerRun on fill.
 
             var _Ticket = new PlayerOrderTicket(userId, _Registered.State, symbol, side, type, quantity, limitPrice, triggerPrice);
             this.Market.SubmitPlayerOrder(_Ticket);
@@ -427,7 +417,7 @@ public class SessionHub(
         // Apply a pacing change if this run's policy allows it; false = the tick rate is locked.
         public bool TrySetTickRate(int clampedMilliseconds)
         {
-            if (this.TickRateLocked)
+            if (this.Config.TickRateLocked)
                 return false;
 
             this.m_TickRateMs = clampedMilliseconds;
@@ -500,7 +490,7 @@ public class SessionHub(
                     }
 
                     _TicksElapsed++;
-                    if (this.TickBudget is { } _Budget && _TicksElapsed >= _Budget)
+                    if (this.Config.TickBudget is { } _Budget && _TicksElapsed >= _Budget)
                         break;
 
                     await Task.Delay(this.m_TickRateMs, _StoppingToken);
@@ -566,7 +556,7 @@ public class SessionHub(
 
                         await this.PublishOrderEventsAsync(sendToOwners: true, _StoppingToken);
                         await this.FlushSnapshotsAsync(force: true, _StoppingToken);
-                        await this.Subscribers.SendAsync("SessionEnded", this.TickBudget ?? 0, _StoppingToken);
+                        await this.Subscribers.SendAsync("SessionEnded", this.Config.TickBudget ?? 0, _StoppingToken);
                         return;
                     }
                 }
@@ -618,7 +608,7 @@ public class SessionHub(
             var _BalancesByPortfolioId = new Dictionary<Guid, PortfolioBalance>();
             foreach (var _Event in _Events)
             {
-                _RowsByOrderId[_Event.Ticket.ID] = _Event.Ticket.ToRow(this.SessionID);
+                _RowsByOrderId[_Event.Ticket.ID] = _Event.Ticket.ToRow(this.Config.SessionID);
                 if (_Event.Balance is { } _Balance)
                     _BalancesByPortfolioId[_Balance.PortfolioID] = _Balance;
             }

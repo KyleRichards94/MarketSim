@@ -23,11 +23,11 @@ placement, order logs, and stop-loss/take-profit build on this spine (since ship
 
 ## 1. The shape: one account, three representations
 
-| Representation | Lives | Holds | Why it exists |
-|---|---|---|---|
-| **`SessionPortfolio`** (DB row) | forever | cash, realized P&L, starting cash | The persisted spine. Only order **fills** will ever mutate it — market moves never touch the DB. |
-| **`SessionPortfolioState`** (in-memory) | while the session runs | cash + open positions + realized P&L, under one lock | The live working copy in the hub's `RunningSession`. Marked-to-market every broadcast frame; fills settle into it on the sim thread (escrow model — [[Order Placement & Trading]]). |
-| **`PortfolioSnapshot`** (DB rows) | forever | the full account at one `TickIndex` (cash, equity, realized, positions JSON) | The **snapshot journal** (scoring/audit) — see §4. |
+| Representation                          | Lives                  | Holds                                                                        | Why it exists                                                                                                                                                                       |
+| --------------------------------------- | ---------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`SessionPortfolio`** (DB row)         | forever                | cash, realized P&L, starting cash                                            | The persisted spine. Only order **fills** will ever mutate it — market moves never touch the DB.                                                                                    |
+| **`SessionPortfolioState`** (in-memory) | while the session runs | cash + open positions + realized P&L, under one lock                         | The live working copy in the hub's `RunningSession`. Marked-to-market every broadcast frame; fills settle into it on the sim thread (escrow model — [[Order Placement & Trading]]). |
+| **`PortfolioSnapshot`** (DB rows)       | forever                | the full account at one `TickIndex` (cash, equity, realized, positions JSON) | The **snapshot journal** (scoring/audit) — see §4.                                                                                                                                  |
 
 **Invariant: 1 user × 1 session = 1 portfolio**, enforced by a unique `(SessionID, UserID)`
 index. Racing joiners both `GetOrCreate`; the index picks the winner and the loser reads the

@@ -1,26 +1,30 @@
 
 import './TitleBar.css'
-import {Button} from "react-bootstrap";
-import {Link, useNavigate} from "react-router-dom";
+import {Link} from "react-router-dom";
 import {useServerConnection} from "@/hooks/useServerConnection.ts";
 import { useAuth } from "@/components/layout/Auth/AuthProvider.tsx";
-import { Authorized } from "@/components/layout/Auth/Authorized.tsx";
+import { useSidebar } from "@/components/layout/Sidebar/SidebarContext.tsx";
 
 export function TitleBar(){
     const serverConnection = useServerConnection();
-    const {status, logout} = useAuth();
-    const navigate = useNavigate();
-
-    function handleLogout() {
-        logout();
-        navigate("/");
-    }
+    const { toggle, collapsed } = useSidebar();
 
     return (
         <div className="title-bar ml-topbar">
             <span className="title-bar-left d-flex align-items-center gap-2">
-                <Link to="/" className="text-decoration-none d-flex align-items-center gap-2">
-                    <span className="ml-logo-mark">M</span>
+                <button
+                    type="button"
+                    className={`hamburger-container${collapsed ? " collapsed" : ""}`}
+                    onClick={toggle}
+                    aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                    aria-expanded={!collapsed}
+                    aria-controls="app-sidebar"
+                >
+                    <span className="hamburger-handle hamburger-top" />
+                    <span className="hamburger-handle hamburger-middle" />
+                    <span className="hamburger-handle hamburger-bottom" />
+                </button>
+                <Link to="/" className="text-decoration-none d-flex align-items-center">
                     <span className="ml-brand">MarketLab</span>
                 </Link>
             </span>
@@ -28,16 +32,6 @@ export function TitleBar(){
             <span className="title-bar-right d-flex align-items-center justify-content-end gap-3">
                 {import.meta.env.DEV && <AccessTokenDebugBadge />}
                 <ServerConnectionPill status={serverConnection} />
-                <Authorized roles={["Admin"]}>
-                    <Link to="/admin/game-types">
-                        <Button className="ml-btn-outline" variant="light"> Game-types </Button>
-                    </Link>
-                </Authorized>
-                {status === "authed"
-                    ? <Button className="ml-btn-outline" variant="light" onClick={handleLogout}>Logout</Button>
-                    : <Link to="/login">
-                        <Button className="ml-btn-outline" variant="light"> Login </Button>
-                      </Link>}
             </span>
         </div>
     )

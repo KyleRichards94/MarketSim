@@ -1,17 +1,17 @@
-import {useEffect, useState} from "react";
-import {useSessionJoin} from "@/hooks/useSessionJoin.ts";
-import {useSessionStream} from "@/hooks/useSessionStream.ts";
-import {PillGroup} from "@/components/ui/PillGroup.tsx";
-import {GameClock} from "@/components/ui/GameClock.tsx";
-import {CHART_MODE_OPTIONS, type ChartMode} from "@/components/charts/ChartMode.ts";
-import {TradingChartModal} from "@/components/trading/TradingChartModal.tsx";
-import {PortfolioSidebar} from "@/components/trading/PortfolioSidebar.tsx";
-import {NewsFeedPanel} from "@/components/trading/NewsFeedPanel.tsx";
-import {SectorGrid} from "@/components/trading/SectorGrid.tsx";
-import {TickRateControl} from "@/components/trading/TickRateControl.tsx";
-import {SessionJoinBar} from "@/components/trading/SessionJoinBar.tsx";
-import {deriveSessionStreamPhase, SessionStreamGate} from "@/components/trading/SessionStreamGate.tsx";
-import {ErrorList} from "@/components/layout/Form/ErrorList.tsx";
+import { useEffect, useState } from "react";
+import { useSessionJoin } from "@/hooks/useSessionJoin.ts";
+import { useSessionStream } from "@/hooks/useSessionStream.ts";
+import { PillGroup } from "@/components/ui/PillGroup.tsx";
+import { GameClock } from "@/components/ui/GameClock.tsx";
+import { CHART_MODE_OPTIONS, type ChartMode } from "@/components/charts/ChartMode.ts";
+import { TradingChartModal } from "@/components/trading/TradingChartModal.tsx";
+import { PortfolioSidebar } from "@/components/trading/PortfolioSidebar.tsx";
+import { NewsFeedPanel } from "@/components/trading/NewsFeedPanel.tsx";
+import { SectorGrid } from "@/components/trading/SectorGrid.tsx";
+import { TickRateControl } from "@/components/trading/TickRateControl.tsx";
+import { SessionJoinBar } from "@/components/trading/SessionJoinBar.tsx";
+import { deriveSessionStreamPhase, SessionStreamGate } from "@/components/trading/SessionStreamGate.tsx";
+import { ErrorList } from "@/components/layout/Form/ErrorList.tsx";
 
 // The MarketLab dashboard (route: "/main"). Start or join a session, then watch all 12
 // instruments trade live on a shared clock. Clicking any card opens the full trading view
@@ -48,47 +48,40 @@ export function Experimental() {
     return (
         <main className="experimental-page p-3">
             <SessionJoinBar joinInput={joinInput} sessionBusy={sessionBusy} activeSessionId={activeSessionId}
-                            onJoinInputChange={setJoinInput} onStart={startSession} onJoin={joinSession}/>
+                onJoinInputChange={setJoinInput} onStart={startSession} onJoin={joinSession} />
 
-            <ErrorList errors={allErrors}/>
+            <ErrorList errors={allErrors} />
 
             {streamPhase === "live" && tick && (
                 <>
                     <div className="d-flex align-items-center gap-3 flex-wrap my-3">
-                        <TickRateControl tickRateMs={tick.tickRateMs} onChange={setTickRate}/>
+                        <TickRateControl tickRateMs={tick.tickRateMs} onChange={setTickRate} />
                         <PillGroup options={CHART_MODE_OPTIONS} value={chartMode}
-                                   onChange={setChartMode} ariaLabel="Chart style"/>
-                        {warmup && <GameClock simOpenTime={warmup.simOpenTime} simTime={tick.simTime}/>}
+                            onChange={setChartMode} ariaLabel="Chart style" />
+                        {warmup && <GameClock simOpenTime={warmup.simOpenTime} simTime={tick.simTime} />}
                     </div>
                     <div className="d-flex gap-3 align-items-start">
-                        <div className="flex-grow-1" style={{minWidth: 0}}>
+                        <div className="flex-grow-1" style={{ minWidth: 0 }}>
                             <SectorGrid instruments={tick.instruments} history={history}
-                                        chartMode={chartMode} onSelect={setSelectedSymbol}/>
-                            <div className="ml-footer-note">
-                                {tick.instruments.map(instrument => instrument.symbol).join(" · ")} — {tick.instruments.length} total
-                                {warmup && (
-                                    <span className="ms-2" title={`Warm-up digest ${warmup.digest} — identical for every run of this seed`}>
-                                        · scenario <span className="font-monospace">{warmup.digest.slice(0, 8).toLowerCase()}</span>
-                                    </span>
-                                )}
-                            </div>
+                                chartMode={chartMode} onSelect={setSelectedSymbol} />
                         </div>
                         {portfolio && <PortfolioSidebar portfolio={portfolio} equitySeries={equitySeries}
-                                                        orders={orders} cancelOrder={cancelOrder}/>}
+                            orders={orders} cancelOrder={cancelOrder} />}
                     </div>
-                    {warmup && <NewsFeedPanel news={news} simOpenTime={warmup.simOpenTime}/>}
+                    {warmup && <NewsFeedPanel news={news} simOpenTime={warmup.simOpenTime} />}
                 </>
             )}
 
             {activeSessionId && streamPhase !== "live" && (
-                <SessionStreamGate phase={streamPhase} loadProgress={loadProgress}/>
+                <SessionStreamGate phase={streamPhase} loadProgress={loadProgress} />
             )}
 
-            {selectedInstrument && (
+            {selectedInstrument && warmup && (
                 <TradingChartModal instrument={selectedInstrument} history={history}
-                                   canTrade={portfolio !== null} orders={orders}
-                                   placeOrder={placeOrder} cancelOrder={cancelOrder}
-                                   onClose={() => setSelectedSymbol(null)}/>
+                    news={news} simOpenTime={warmup.simOpenTime}
+                    canTrade={portfolio !== null} orders={orders}
+                    placeOrder={placeOrder} cancelOrder={cancelOrder}
+                    onClose={() => setSelectedSymbol(null)} />
             )}
         </main>
     );

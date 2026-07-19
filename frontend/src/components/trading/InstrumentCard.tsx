@@ -7,9 +7,9 @@ import type {SessionHistoryCache} from "@/lib/market/PriceHistoryCache.ts";
 import type {MarketTick} from "@/types/Sessions/MarketTick.ts";
 
 // How many recent frames the card sparkline shows, and how the card candle view is served
-// from the history cache's finest consolidation level (30 ticks per bucket).
+// from the history cache's finest consolidation level (20 ticks per bucket).
 export const CARD_SPARKLINE_FRAMES = 120;
-export const CARD_CANDLE_TICKS_PER_BUCKET = 30;
+export const CARD_CANDLE_TICKS_PER_BUCKET = 20;
 export const CARD_CANDLE_COUNT = 30;
 
 // One instrument, per the mockup card: symbol + % change up top, the movement chart, the big

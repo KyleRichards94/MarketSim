@@ -85,6 +85,7 @@ public class MarketSimDbContext : DbContext, IMarketSimDbContext
         {
             session.HasKey(s => s.ID);
             session.Property(s => s.UniverseSymbolsJson).HasMaxLength(1024);
+            session.Property(s => s.StartingCash).HasPrecision(18, 2);
 
             // A run keeps its snapshot even if its definition is edited/deleted later.
             session.HasOne<SessionDefinition>()
@@ -101,6 +102,7 @@ public class MarketSimDbContext : DbContext, IMarketSimDbContext
             definition.Property(d => d.BaselineDigest).HasMaxLength(64);
             definition.Property(d => d.UniverseSymbolsJson).HasMaxLength(1024);
             definition.Property(d => d.BackplateImageRef).HasMaxLength(64);
+            definition.Property(d => d.StartingCash).HasPrecision(18, 2);
             definition.HasIndex(d => d.Name).IsUnique();
         });
 

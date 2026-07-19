@@ -7,5 +7,7 @@ namespace MarketSimApi.Application.Features.Sessions.Start
         string DefinitionName,
         int TickRateMs,
         bool TickRateLocked,
-        int? TickBudget);
+        int? TickBudget,
+        decimal StartingCash,
+        int MaxTradesPerRun);
 }

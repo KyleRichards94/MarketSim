@@ -1,3 +1,4 @@
+using MarketSimApi.Application.Sessions;
 using MarketSimApi.Application.Simulation;
 using MarketSimApi.Application.Simulation.Portfolios;
 using Xunit;
@@ -114,7 +115,7 @@ public class SessionPortfolioStateTests
     }
 
     private static SessionPortfolioState NewPortfolio(decimal startingCash)
-        => new(Guid.NewGuid(), Guid.NewGuid(), startingCash, startingCash, realizedPnL: 0m);
+        => new(Guid.NewGuid(), Guid.NewGuid(), new PlayerRunPolicy(startingCash, 10_000), startingCash, realizedPnL: 0m);
 
     private static SessionTick FrameWithPrice(string symbol, decimal lastPrice)
         => new(DateTime.UnixEpoch, new List<MarketTick> { InstrumentAt(symbol, lastPrice) });

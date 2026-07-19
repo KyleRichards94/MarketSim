@@ -1,7 +1,7 @@
 ---
 status: BACKLOG — actionable ticket breakdown of [[Admin Gametype Builder]]
 created: 2026-07-18
-related: "[[Admin Gametype Builder]]"
+related: "[[Admin Gametype Builder]], [[Backend Gameplay Extensibility Review]], [[Admin Gametype Builder — Portfolio Policy Extensions]]"
 ---
 
 # Admin Gametype Builder — Ticket Breakdown
@@ -14,6 +14,9 @@ Mechanism it mirrors: `NewsController` → MediatR features (`InputPort`/`Intera
 → repository. One consistent rule everywhere: **engine inputs are fingerprinted, presentation is not.**
 
 Legend: 🟢 ready · 🟡 blocked on another design landing · ⛔ stub / TBD (backend has no notion yet)
+
+> See [[Backend Gameplay Extensibility Review]] for a 2026-07-18 codebase audit mapping these
+> tickets to engine seams, hardcoded gaps, and recommended extension workflows.
 
 ---
 
@@ -159,6 +162,39 @@ determinism threading. **Stub only.**
 Sub-admin tier that can author/publish *their own* game-types via a `CanPublishGametypes` claim
 rather than hard `Admin`. Needs `SessionDefinition.AuthorUserId`, a moderation/publish state, and
 per-author quotas. **Shelved until the admin path (AGB-1..10) exists.**
+
+---
+
+## Epic E — Portfolio policies (player-layer knobs)
+
+Extension spec: [[Admin Gametype Builder — Portfolio Policy Extensions]].
+
+### AGB-15 · Per-definition starting cash 🟢
+Replace hardcoded `PortfolioDefaults.StartingCash` with a `SessionDefinition` / `TradingSession`
+snapshot field; hub opens portfolios at the resolved bankroll.
+- Domain + migration: `StartingCash decimal(18,2)` default `100_000` on definition; snapshot on
+  `TradingSession`.
+- `StartSessionInteractor` copies definition → session; `JoinSessionResponse` / hub config exposes
+  it; `RegisterPortfolioAsync` passes snapshot to `GetOrCreateAsync`.
+- Create/Update definition: InputPort + Validator (range `1_000` … `10_000_000`).
+- Builder: currency field on policy panel ([[Admin Gametype Builder — Tickets#AGB-7]]).
+- **Not fingerprinted** — player-layer only; golden-master tests unchanged.
+- **AC:** two runs of the same definition give every joiner the configured bankroll; rejoin does
+  not reset cash; legacy rows migrate at `$100,000`.
+- **Depends on:** AGB-2. **Blocks:** AGB-12 (scoring needs starting cash on definition).
+
+### AGB-16 · Max allowable trades 🟢
+Cap completed player trades per run (`MaxTrades int?`, null = unlimited).
+- Domain + migration + session snapshot (same pattern as AGB-15).
+- **Count rule (v1):** terminal `Filled` + `PartiallyFilled` rows in `PlayerOrders`; cancelled /
+  rejected / working do not count ([[Admin Gametype Builder — Portfolio Policy Extensions]] §4).
+- Enforce in `PlaceOrder` before queueing; stop/take-profit fills respect cap; optional in-memory
+  counter on `SessionPortfolioState` to avoid per-order DB reads.
+- Builder: optional integer on policy panel; trade ticket shows `n / max` and disables at cap.
+- **Not fingerprinted.**
+- **AC:** at cap, hub returns clear `HubException`; under cap, orders flow normally; frontend
+  shows remaining trades.
+- **Depends on:** AGB-15 (same builder panel slice; can ship in parallel).
 
 ---
 

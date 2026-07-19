@@ -7,17 +7,14 @@ import type { TimeframeOption } from "@/lib/market/Timeframes.ts";
 // The hub only streams the live frame, so the client is responsible for remembering the past.
 // Every received frame is flattened into a bucket-shaped sample and fanned out to:
 //   - a raw rolling queue (one sample per frame, capped) for the finest view, and
-//   - consolidation levels that fold samples into 10 / 15 / 20 / 50-tick OHLCV buckets.
-// The 50-tick level is unbounded and therefore holds the session's full lifetime; the finer
+//   - consolidation levels that fold samples into fixed-width OHLCV buckets (20 → 100 ticks).
+// The 100-tick level is unbounded and therefore holds the session's full lifetime; the finer
 // levels are capped rings. Even a 15-minute session at the fastest pacing (25ms/tick ≈ 36,000
 // ticks) costs only ~720 lifetime buckets per instrument, so memory stays trivial.
 //
-// Timeframes are sim-time windows. The cache learns sim-seconds-per-tick from consecutive
-// frames' simTime deltas, converts a window to a tick count, then serves it from the finest
-// level that still covers the window without exceeding MAX_CHART_POINTS — merging adjacent
-// buckets when even the lifetime level is too dense.
-//
-// Architecture write-up: Documentation/MarketSim/Trading Chart & Price History.md
+// Modal timeframes each pick a consolidation width (see Timeframes.ts). The full session is
+// rendered at that resolution, merging adjacent buckets only when the point count exceeds
+// MAX_CHART_POINTS.
 // ============================================================================
 
 // One chart-ready OHLCV bucket. Tick indices are cumulative engine ticks across the session
@@ -43,12 +40,15 @@ export interface ChartSeries {
 // Raw queue capacity — the "single tick" cache, one sample per received frame.
 const RAW_SAMPLE_CAPACITY = 256;
 
-// The consolidation ladder. maxBuckets on the finer levels keeps the per-session footprint
-// bounded; Infinity on the 50-tick level makes it the lifetime record.
+// The consolidation ladder — one level per modal timeframe zoom (see Timeframes.ts).
+// maxBuckets on the finer levels keeps the per-session footprint bounded; Infinity on the
+// 100-tick level makes it the lifetime record.
 const CONSOLIDATION_LEVELS: ReadonlyArray<{ ticksPerBucket: number; maxBuckets: number }> = [
-    { ticksPerBucket: 30, maxBuckets: 512 },
-    { ticksPerBucket: 45, maxBuckets: 512 },
-    { ticksPerBucket: 80, maxBuckets: 512 },
+    { ticksPerBucket: 20, maxBuckets: 512 },
+    { ticksPerBucket: 36, maxBuckets: 512 },
+    { ticksPerBucket: 52, maxBuckets: 512 },
+    { ticksPerBucket: 68, maxBuckets: 512 },
+    { ticksPerBucket: 84, maxBuckets: 512 },
     { ticksPerBucket: 100, maxBuckets: Infinity },
 ];
 
@@ -196,18 +196,11 @@ class InstrumentHistory {
 export class SessionHistoryCache {
     private readonly InstrumentHistories = new Map<string, InstrumentHistory>();
     private TotalTicks = 0;
-    private PreviousSimTimeMs: number | null = null;
-    private SimSecondsPerTick = 1;
 
     appendFrame(frame: SessionTick): void {
         const _SimTimeMs = Date.parse(frame.simTime);
         const _TickSpan = Math.max(1, frame.ticksCovered);
 
-        // Learn the session's time model from the stream itself: consecutive frames' simTime
-        // delta over the ticks they cover. Saves plumbing SimSpanPerTickSeconds through the API.
-        if (this.PreviousSimTimeMs !== null && _SimTimeMs > this.PreviousSimTimeMs)
-            this.SimSecondsPerTick = (_SimTimeMs - this.PreviousSimTimeMs) / 1000 / _TickSpan;
-        this.PreviousSimTimeMs = _SimTimeMs;
         this.TotalTicks += _TickSpan;
 
         for (const _Instrument of frame.instruments)
@@ -237,10 +230,8 @@ export class SessionHistoryCache {
                     _SimStartMs + (_TickIndex + 1) * _SpanMs);
         }
 
-        // The warm-up states the time model outright — no need to wait and learn it from deltas.
+        // The warm-up states the opening sim time — live frames continue the tick count from here.
         this.TotalTicks = warmup.tickCount;
-        this.PreviousSimTimeMs = Date.parse(warmup.simOpenTime);
-        this.SimSecondsPerTick = warmup.simSpanPerTickSeconds;
     }
 
     private instrumentHistory(symbol: string): InstrumentHistory {
@@ -270,33 +261,18 @@ export class SessionHistoryCache {
         return this.InstrumentHistories.get(symbol)?.RecentTrades ?? [];
     }
 
-    // Resolve a sim-time window to a drawable series: pick the finest level that still covers
-    // the window at a sane point count, slice to the window, and merge down if over-dense.
+    // Resolve a timeframe to a drawable series at its fixed ticks-per-candle, spanning the
+    // full session and merging down only when the bucket count exceeds MAX_CHART_POINTS.
     chartSeries(symbol: string, timeframe: TimeframeOption): ChartSeries {
         const _History = this.InstrumentHistories.get(symbol);
         if (!_History || this.TotalTicks === 0)
-            return { buckets: [], ticksPerBucket: 1 };
+            return { buckets: [], ticksPerBucket: timeframe.ticksPerCandle };
 
-        const _WindowTicks = timeframe.simSeconds === null
-            ? this.TotalTicks
-            : Math.max(2, Math.ceil(timeframe.simSeconds / this.SimSecondsPerTick));
-        // Early in a session nothing can cover the window; only demand what actually exists.
-        const _NeededTicks = Math.min(_WindowTicks, this.TotalTicks);
-        const _WindowStartTick = this.TotalTicks - _WindowTicks;
+        const _Level = _History.Levels.find(level => level.TicksPerBucket === timeframe.ticksPerCandle);
+        if (!_Level)
+            return { buckets: [], ticksPerBucket: timeframe.ticksPerCandle };
 
-        for (const _Candidate of _History.resolutionLadder()) {
-            if (_Candidate.buckets.length === 0) continue;
-
-            const _CoveredTicks = this.TotalTicks - _Candidate.buckets[0].startTick;
-            const _EstimatedPoints = _WindowTicks / _Candidate.ticksPerBucket;
-            if (_CoveredTicks >= _NeededTicks && _EstimatedPoints <= MAX_CHART_POINTS)
-                return windowSeries(_Candidate.buckets, _WindowStartTick, _Candidate.ticksPerBucket);
-        }
-
-        // Nothing fine enough covers the window — fall back to the lifetime level (the last on
-        // the ladder) and let windowSeries merge it down to a drawable density.
-        const _Lifetime = _History.resolutionLadder().at(-1)!;
-        return windowSeries(_Lifetime.buckets, _WindowStartTick, _Lifetime.ticksPerBucket);
+        return windowSeries(_Level.snapshot(), 0, timeframe.ticksPerCandle);
     }
 }
 

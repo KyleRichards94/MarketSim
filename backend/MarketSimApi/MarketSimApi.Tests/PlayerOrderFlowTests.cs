@@ -1,3 +1,4 @@
+using MarketSimApi.Application.Sessions;
 using MarketSimApi.Application.Simulation;
 using MarketSimApi.Application.Simulation.Determinism;
 using MarketSimApi.Application.Simulation.Portfolios;
@@ -52,7 +53,7 @@ public class PlayerOrderFlowTests
     public void MarketBuy_BeyondFreeCash_IsRejected()
     {
         var _Market = NewMarket();
-        var _Portfolio = new SessionPortfolioState(Guid.NewGuid(), Guid.NewGuid(), 5m, 5m, realizedPnL: 0m);
+        var _Portfolio = new SessionPortfolioState(Guid.NewGuid(), Guid.NewGuid(), new PlayerRunPolicy(5m, 10_000), 5m, realizedPnL: 0m);
 
         PlaceOrder(_Market, _Portfolio, PlayerOrderSide.Buy, PlayerOrderType.Market, quantity: 10);
         _Market.Step();
@@ -164,7 +165,7 @@ public class PlayerOrderFlowTests
             new List<ShockTemplate>());
 
     private static SessionPortfolioState NewPortfolio()
-        => new(Guid.NewGuid(), Guid.NewGuid(), StartingCash, StartingCash, realizedPnL: 0m);
+        => new(Guid.NewGuid(), Guid.NewGuid(), new PlayerRunPolicy(StartingCash, 10_000), StartingCash, realizedPnL: 0m);
 
     private static PlayerOrderTicket PlaceOrder(
         SessionMarket market,

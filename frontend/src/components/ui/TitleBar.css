@@ -4,13 +4,14 @@
     justify-content: center;
     align-items: center;
     display: grid;
-    padding-left: 2rem;
-    padding-right: 2rem;
+    padding-left: var(--ml-rail-gutter, 12px);
+    padding-right: var(--ml-rail-gutter, 12px);
     grid-template-columns: 33% 1fr 33%;
 }
 
 .title-bar-left{
     text-align: start;
+    gap: 10px;
 }
 
 .title-bar-center {
@@ -22,9 +23,10 @@
 }
 
 .hamburger-container{
-    width: 35px;
-    height: 35px;
-    border: dimgray solid 1px;
+    width: var(--ml-rail-icon-size, 34px);
+    height: var(--ml-rail-icon-size, 34px);
+    flex: 0 0 var(--ml-rail-icon-size, 34px);
+    border: 1px solid var(--ml-border-strong, dimgray);
     border-radius: 8px;
     align-items: center;
     justify-content: center;
@@ -32,65 +34,53 @@
     flex-direction: column-reverse;
     gap: 0.3rem;
     transition: 0.2s ease;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
 }
 
 .hamburger-handle{
-    background-color: dimgray;
+    background-color: var(--ml-text-muted, dimgray);
     border-radius: 20px;
     height: 3px;
     width: 20px;
     min-width: 15px;
-    cursor: none;
+    cursor: pointer;
     user-select: none;
-}
-
-.hamburger-top{
-    transform: translateX(0px);
     transition: 0.2s ease;
 }
 
-.hamburger-container:hover > .hamburger-top{
+.hamburger-container:hover > .hamburger-top,
+.hamburger-container.collapsed > .hamburger-top {
     transform: translateX(-12px) translateY(10px);
-    background: green;
+    background: var(--ml-dark-cyan);
     rotate: 90deg;
 }
 
-.hamburger-middle {
-    transition: 0.2s ease;
+.hamburger-container:hover > .hamburger-middle,
+.hamburger-container.collapsed > .hamburger-middle {
+    rotate: 90deg;
+    background: var(--ml-dark-cyan);
 }
 
-.hamburger-container:hover {
-    /* translucent base — the blur needs transparency to show through */
+.hamburger-container:hover > .hamburger-bottom,
+.hamburger-container.collapsed > .hamburger-bottom {
+    transform: translateX(13px) translateY(-10px);
+    background: var(--ml-dark-cyan);
+    rotate: 90deg;
+}
+
+.hamburger-container:hover,
+.hamburger-container:focus-visible {
     background: linear-gradient(135deg,
     rgba(255, 255, 255, 0.18),
     rgba(255, 255, 255, 0.05));
-
-    /* the frosted blur of whatever sits behind the element */
     backdrop-filter: blur(8px) saturate(140%);
-    -webkit-backdrop-filter: blur(8px) saturate(140%);   /* Safari */
-
-    /* thin bright edge = the "glass rim" */
+    -webkit-backdrop-filter: blur(8px) saturate(140%);
     border: 1px solid rgba(255, 255, 255, 0.25);
-
-    /* the reflective quality: a bright inset highlight on top + soft depth shadow */
     box-shadow:
-            inset 0 1px 0 rgba(255, 255, 255, 0.45),   /* top-edge sheen */
-            0 4px 20px rgba(0, 0, 0, 0.25);            /* lift off the page */
-}
-
-.hamburger-container:hover > .hamburger-middle{
-    rotate: 90deg;
-    background: green;
-}
-
-.hamburger-bottom {
-    transition: 0.2s ease;
-}
-
-.hamburger-container:hover > .hamburger-bottom{
-    transform: translateX(13px) translateY(-10px);
-    background: green;
-    rotate: 90deg;
+            inset 0 1px 0 rgba(255, 255, 255, 0.45),
+            0 4px 20px rgba(0, 0, 0, 0.25);
 }
 
 .login-button{
@@ -124,16 +114,16 @@
 }
 
 .server-connection-dot-checking{
-    background-color: goldenrod;
+    background-color: var(--ml-pearl-aqua);
     animation: server-connection-pulse 1.2s ease-in-out infinite;
 }
 
 .server-connection-dot-connected{
-    background-color: var(--ml-dark-cyan, limegreen);
+    background-color: var(--ml-dark-cyan);
 }
 
 .server-connection-dot-disconnected{
-    background-color: var(--ml-raspberry, crimson);
+    background-color: var(--ml-raspberry);
 }
 
 @keyframes server-connection-pulse{

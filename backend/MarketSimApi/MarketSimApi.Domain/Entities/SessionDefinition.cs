@@ -29,12 +29,18 @@ public class SessionDefinition
     // fold into the baseline digest (unlike pacing knobs). Defaults to the classic tape.
     public NewsMode NewsMode { get; set; }
 
+    // The starting cash for the run.
+    public decimal StartingCash { get; set; } = 1000000;
+
     // OpenRandom's spawn cadence: on average one shock per ticker every N ticks. Null => the
     // classic 120; meaningless (and stored null) for None.
     public int? NewsSpawnIntervalTicks { get; set; }
 
     // --- Seed policy: what market the run faces ---
     public SeedPolicy SeedPolicy { get; set; }
+
+    // The maximum number of trades per run.
+    public int MaxTradesPerRun { get; set; } = 10000;
 
     // The published scenario seed when SeedPolicy is Fixed (stored signed; the sim uses it unsigned).
     public long? FixedSeed { get; set; }

@@ -1,10 +1,14 @@
 // Mirrors the backend MarketSimApi.Application.Simulation records broadcast on the
 // "SessionTick" hub event. Property names are camelCase to match SignalR's JSON serialization.
 
+export type OrderSide = "Buy" | "Sell";
+export type OrderType = "Market" | "Limit" | "Stop";
+export type ShockDirection = "Bullish" | "Bearish";
+
 export interface OrderView {
     id: number;
     botId: string;
-    side: string; // "Buy" | "Sell"
+    side: OrderSide;
     price: number;
     quantity: number;
 }
@@ -12,7 +16,7 @@ export interface OrderView {
 export interface TradeView {
     price: number;
     quantity: number;
-    aggressorSide: string; // "Buy" | "Sell"
+    aggressorSide: OrderSide;
     executedAt: string;
 }
 
@@ -29,7 +33,7 @@ export interface ActiveShockView {
     details: string;
     forecasts: string;
     expertOpinions: string;
-    direction: string; // "Bullish" | "Bearish"
+    direction: ShockDirection;
     magnitude: number;
     durationSeconds: number;
     remainingSeconds: number;

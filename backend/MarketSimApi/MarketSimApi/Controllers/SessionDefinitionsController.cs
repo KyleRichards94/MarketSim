@@ -36,7 +36,8 @@ public class SessionDefinitionsController(ISender sender) : ControllerBase
     {
         var _Result = await this.Sender.Send(new CreateSessionDefinitionInputPort(
             request.Name, request.Description, request.SeedPolicy, request.FixedSeed,
-            request.SimSpanPerTickSeconds, request.TickRatePolicy, request.TickRateMs,
+            request.SimSpanPerTickSeconds, request.StartingCash, request.MaxTradesPerRun,
+            request.TickRatePolicy, request.TickRateMs,
             request.DurationPolicy, request.TickBudget, request.SimStartTime, request.UniverseSymbols,
             request.NewsMode, request.NewsSpawnIntervalTicks), ct);
 
@@ -136,6 +137,8 @@ public class SessionDefinitionsController(ISender sender) : ControllerBase
         SeedPolicy SeedPolicy,
         long? FixedSeed,
         double SimSpanPerTickSeconds,
+        int StartingCash,
+        int MaxTradesPerRun,
         TickRatePolicy TickRatePolicy,
         int TickRateMs,
         DurationPolicy DurationPolicy,

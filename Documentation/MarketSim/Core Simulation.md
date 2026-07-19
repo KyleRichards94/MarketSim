@@ -124,14 +124,14 @@ seeded opening price, so there is something to trade against from tick 1.
 
 ## 7. Guardrails
 
-| Guardrail | Where | What it stops |
-|---|---|---|
-| Circuit-breaker band (±10%/tick, everyone) | `MarketSimulation` | one tick gapping the market |
-| Anchor pull (gain 3.0, cap 0.5 pressure) | `MarketSimulation` | runs compounding away from fair value |
-| Rate clamp 25–2000ms + 100ms broadcast floor + 300-row frame cap | `SessionHub` | unbounded egress |
-| Escrow (cash/shares at placement) | `SessionPortfolioState` | phantom fills on resting player orders |
-| Order sanity (qty ≤ 100k, price > 0, known symbol) | `SessionHub` | garbage reaching the engine |
-| Tick budget ends the run; teardown cancels working orders | `RunningSession` | sessions/orders outliving their run |
+| Guardrail                                                        | Where                   | What it stops                          |
+| ---------------------------------------------------------------- | ----------------------- | -------------------------------------- |
+| Circuit-breaker band (±10%/tick, everyone)                       | `MarketSimulation`      | one tick gapping the market            |
+| Anchor pull (gain 3.0, cap 0.5 pressure)                         | `MarketSimulation`      | runs compounding away from fair value  |
+| Rate clamp 25–2000ms + 100ms broadcast floor + 300-row frame cap | `SessionHub`            | unbounded egress                       |
+| Escrow (cash/shares at placement)                                | `SessionPortfolioState` | phantom fills on resting player orders |
+| Order sanity (qty ≤ 100k, price > 0, known symbol)               | `SessionHub`            | garbage reaching the engine            |
+| Tick budget ends the run; teardown cancels working orders        | `RunningSession`        | sessions/orders outliving their run    |
 
 ## 8. Persistence & wire surface
 

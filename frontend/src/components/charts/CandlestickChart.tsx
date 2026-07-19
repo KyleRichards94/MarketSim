@@ -1,4 +1,4 @@
-import {useEffect, useRef} from "react";
+import { useEffect, useRef } from "react";
 
 // A candlestick chart drawn on a raw <canvas> (no charting library). Renders pre-aggregated
 // OHLC candles — bucketing lives in the price history cache (lib/market/PriceHistoryCache.ts)
@@ -17,13 +17,14 @@ export interface Candle {
 interface CandlestickChartProps {
     candles: Candle[];
     height?: number;
+    mouseEnabled?: boolean;
 }
 
 // MarketLab palette: Dark Cyan up, Raspberry down (see styles/theme.css tokens).
 const RISING_COLOR = "#139D9B";
 const FALLING_COLOR = "#D62246";
 
-export function CandlestickChart({candles, height = 56}: CandlestickChartProps) {
+export function CandlestickChart({ candles, height = 56 }: CandlestickChartProps) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
 
     useEffect(() => {
@@ -79,5 +80,5 @@ export function CandlestickChart({candles, height = 56}: CandlestickChartProps) 
         });
     }, [candles, height]);
 
-    return <canvas ref={canvasRef} style={{width: "100%", height, display: "block"}}/>;
+    return <canvas ref={canvasRef} style={{ width: "100%", height, display: "block" }} />
 }

@@ -15,12 +15,14 @@ public class TradingSession
 
     // The resolved scenario seed (fixed from the definition, or drawn once for free play).
     public long? Seed { get; set; }
+    public decimal StartingCash { get; set; } = 1000000m;
 
     // Snapshot of the time model: simulated seconds one tick represents (the horizon), the
     // wall-clock pacing the run opens at, and whether the user may change that pacing.
     public double SimSpanPerTickSeconds { get; set; }
     public int TickRateMs { get; set; }
     public bool TickRateLocked { get; set; }
+    public int MaxTradesPerRun { get; set; } = 10000;
 
     // Snapshot of the duration policy: total ticks before the run auto-ends; null = unbounded.
     public int? TickBudget { get; set; }

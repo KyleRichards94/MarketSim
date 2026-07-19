@@ -37,6 +37,14 @@
     /* --- Type --- */
     --ml-brand-font: "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
     --ml-mono: ui-monospace, Consolas, monospace;
+
+    /* --- App sidebar --- */
+    --ml-sidebar-width: 240px;
+    --ml-sidebar-collapsed-width: 58px;
+    --ml-rail-gutter: 12px;
+    --ml-rail-icon-size: 34px;
+    --ml-rail-gap: 10px;
+    --ml-rail-label-offset: calc(var(--ml-rail-gutter) + var(--ml-rail-icon-size) + var(--ml-rail-gap));
 }
 
 /* --- App shell ------------------------------------------------------------ */
@@ -45,6 +53,17 @@
     min-height: 100vh;
     background: var(--ml-canvas);
     color: var(--ml-text);
+}
+
+.ml-app-body {
+    display: flex;
+    min-height: calc(100vh - 54px);
+}
+
+.ml-main-content {
+    flex: 1;
+    min-width: 0;
+    overflow: auto;
 }
 
 /* --- Top bar --------------------------------------------------------------- */
@@ -242,60 +261,159 @@
     border: 1px solid var(--ml-border);
     border-radius: var(--ml-radius);
     box-shadow: var(--ml-shadow);
-    padding: 14px 16px;
-    margin-top: 4px;
+    padding: 16px 18px;
+    margin-top: 8px;
 }
 
-.ml-news-scroll { max-height: 340px; overflow-y: auto; }
+.ml-news-panel--modal {
+    margin-top: 18px;
+}
+
+.ml-news-panel-title {
+    font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ml-text-muted);
+    margin: 0 0 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--ml-border);
+}
+
+.ml-news-scroll {
+    max-height: 340px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.ml-news-scroll--modal {
+    max-height: 220px;
+}
+
+.ml-news-empty {
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--ml-text-muted);
+}
 
 .ml-news-article {
-    padding: 10px 0;
-    border-bottom: 1px dashed var(--ml-border);
+    padding: 14px 0 14px 14px;
+    border-bottom: 1px solid var(--ml-border);
+    border-left: 3px solid transparent;
+    transition: border-left-color 0.15s ease;
 }
 
-.ml-news-article:last-child { border-bottom: none; padding-bottom: 2px; }
+.ml-news-article:last-child {
+    border-bottom: none;
+    padding-bottom: 4px;
+}
+
+.ml-news-article:hover {
+    border-left-color: var(--ml-pearl-aqua);
+}
 
 .ml-news-meta {
     display: flex;
-    align-items: baseline;
-    gap: 10px;
-    font-size: 0.72rem;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ml-text-muted);
+    margin-bottom: 6px;
+}
+
+.ml-news-stamp {
+    font-family: var(--ml-mono);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    text-transform: none;
     color: var(--ml-text-muted);
 }
 
-.ml-news-stamp { font-family: var(--ml-mono); font-variant-numeric: tabular-nums; }
-
 .ml-news-ticker {
-    font-weight: 700;
-    color: var(--ml-text);
+    font-family: var(--ml-mono);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--ml-dark-cyan);
     background: var(--ml-accent-soft);
-    border-radius: var(--ml-radius-pill);
-    padding: 0 8px;
+    border: 1px solid color-mix(in srgb, var(--ml-tropical-teal) 25%, transparent);
+    border-radius: 6px;
+    padding: 1px 7px;
+    text-transform: uppercase;
 }
 
-.ml-news-sector { text-transform: uppercase; letter-spacing: 0.06em; }
+.ml-news-sector {
+    letter-spacing: 0.08em;
+}
 
 .ml-news-headline {
-    font-family: var(--ml-brand-font);
-    font-weight: 700;
-    font-size: 0.98rem;
+    font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+    font-weight: 600;
+    font-size: 1.02rem;
+    line-height: 1.35;
+    letter-spacing: -0.015em;
     color: var(--ml-text);
-    margin-top: 2px;
+    margin: 0 0 6px;
 }
 
 .ml-news-body {
-    font-size: 0.84rem;
+    font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+    font-size: 0.875rem;
+    line-height: 1.6;
     color: var(--ml-text);
-    margin: 2px 0 0;
-    max-width: 78ch;
+    margin: 0;
+    max-width: 72ch;
 }
 
 .ml-news-aside {
-    font-size: 0.78rem;
-    font-style: italic;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+    font-size: 0.8125rem;
+    line-height: 1.55;
     color: var(--ml-text-muted);
-    margin: 2px 0 0;
-    max-width: 78ch;
+    margin: 10px 0 0;
+    padding: 8px 0 0 12px;
+    border-left: 2px solid var(--ml-border-strong);
+    max-width: 72ch;
+}
+
+.ml-news-aside-label {
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ml-text-muted);
+}
+
+.ml-news-quote {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 0.875rem;
+    font-style: italic;
+    line-height: 1.55;
+    color: var(--ml-text-muted);
+    margin: 10px 0 0;
+    padding: 8px 12px;
+    border-left: 2px solid var(--ml-pearl-aqua);
+    background: color-mix(in srgb, var(--ml-accent-soft) 55%, transparent);
+    border-radius: 0 8px 8px 0;
+    max-width: 72ch;
+}
+
+.ml-news-quote::before {
+    content: "\201C";
+}
+
+.ml-news-quote::after {
+    content: "\201D";
 }
 
 /* --- Trading modal ------------------------------------------------------------------ */
@@ -522,6 +640,191 @@
 }
 
 .ml-portfolio-position:last-child { border-bottom: none; }
+
+/* --- App sidebar (nav rail) ----------------------------------------------------------- */
+
+/* Left navigation rail; mirrors the trading mockup's outline-square tool rail. */
+.ml-app-sidebar {
+    width: var(--ml-sidebar-width);
+    flex: 0 0 var(--ml-sidebar-width);
+    background: var(--ml-surface);
+    border-right: 1px solid var(--ml-border);
+    box-shadow: var(--ml-shadow);
+    display: flex;
+    flex-direction: column;
+    transition: width 0.2s ease, flex-basis 0.2s ease;
+    overflow: hidden;
+}
+
+.ml-app-sidebar.collapsed {
+    width: var(--ml-sidebar-collapsed-width);
+    flex-basis: var(--ml-sidebar-collapsed-width);
+}
+
+.ml-app-sidebar-header {
+    padding: 14px var(--ml-rail-gutter) 8px var(--ml-rail-label-offset);
+}
+
+.ml-app-sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 0 var(--ml-rail-gutter) 12px;
+    flex: 1;
+    min-width: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.ml-app-sidebar-link {
+    display: grid;
+    grid-template-columns: var(--ml-rail-icon-size) 1fr;
+    align-items: center;
+    gap: var(--ml-rail-gap);
+    width: 100%;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 4px 0;
+    color: var(--ml-text-muted);
+    text-decoration: none;
+    background: transparent;
+    font-size: 0.85rem;
+    line-height: 1;
+    text-align: left;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.ml-app-sidebar-link:hover {
+    background: var(--ml-accent-soft);
+    color: var(--ml-text);
+    text-decoration: none;
+}
+
+.ml-app-sidebar-link.active {
+    color: var(--ml-dark-cyan);
+    font-weight: 600;
+}
+
+.ml-nav-icon {
+    width: var(--ml-rail-icon-size);
+    height: var(--ml-rail-icon-size);
+    flex: 0 0 var(--ml-rail-icon-size);
+    border: 1px solid var(--ml-border-strong);
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ml-text-muted);
+    background: var(--ml-surface);
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.ml-nav-icon svg {
+    width: 18px;
+    height: 18px;
+    display: block;
+}
+
+.ml-app-sidebar-link:hover .ml-nav-icon {
+    border-color: var(--ml-dark-cyan);
+    color: var(--ml-text);
+}
+
+.ml-app-sidebar-link.active .ml-nav-icon {
+    background: var(--ml-tropical-teal);
+    border-color: var(--ml-tropical-teal);
+    color: #fff;
+}
+
+.ml-app-sidebar-label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: opacity 0.15s ease;
+}
+
+.ml-app-sidebar.collapsed .ml-app-sidebar-header {
+    display: none;
+}
+
+.ml-app-sidebar.collapsed .ml-app-sidebar-nav {
+    align-items: center;
+    padding: 8px 0;
+    gap: 2px;
+    overflow: hidden;
+}
+
+.ml-app-sidebar.collapsed .ml-app-sidebar-link {
+    grid-template-columns: var(--ml-rail-icon-size);
+    justify-items: center;
+    width: var(--ml-rail-icon-size);
+    min-width: 0;
+    margin-inline: 0;
+    padding: 0;
+    border: none;
+}
+
+.ml-app-sidebar.collapsed .ml-app-sidebar-label {
+    display: none;
+}
+
+.ml-app-sidebar.collapsed .ml-app-sidebar-link:hover {
+    background: transparent;
+}
+
+.ml-app-sidebar.collapsed .ml-app-sidebar-link:hover .ml-nav-icon {
+    background: var(--ml-accent-soft);
+}
+
+.ml-app-sidebar-footer {
+    padding: 8px var(--ml-rail-gutter);
+    border-top: 1px solid var(--ml-border);
+}
+
+.ml-app-sidebar.collapsed .ml-app-sidebar-footer {
+    display: flex;
+    justify-content: center;
+    padding: 8px 0;
+    overflow: hidden;
+}
+
+.ml-app-sidebar-action {
+    display: grid;
+    grid-template-columns: var(--ml-rail-icon-size) 1fr;
+    align-items: center;
+    gap: var(--ml-rail-gap);
+    width: 100%;
+    border-radius: 8px;
+    justify-items: start;
+}
+
+.ml-app-sidebar.collapsed .ml-app-sidebar-action {
+    grid-template-columns: var(--ml-rail-icon-size);
+    justify-items: center;
+    width: var(--ml-rail-icon-size);
+    min-width: 0;
+    min-height: 0;
+    margin-inline: 0;
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    box-shadow: none;
+}
+
+.ml-app-sidebar.collapsed .ml-app-sidebar-action .ml-nav-icon {
+    border: 1px solid var(--ml-border-strong);
+}
+
+.ml-app-sidebar.collapsed .ml-app-sidebar-action:hover {
+    background: transparent;
+    border: none;
+}
+
+.ml-app-sidebar.collapsed .ml-app-sidebar-action:hover .ml-nav-icon {
+    border-color: var(--ml-dark-cyan);
+    background: var(--ml-accent-soft);
+}
 
 /* --- Misc ----------------------------------------------------------------------------- */
 

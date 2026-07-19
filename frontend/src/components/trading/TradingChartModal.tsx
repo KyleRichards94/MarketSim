@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from "react";
 import type {MarketTick} from "@/types/Sessions/MarketTick.ts";
 import type {PlaceOrderRequest, PlayerOrderView} from "@/types/Sessions/Orders.ts";
+import type {NewsFeedItem} from "@/types/Sessions/NewsFeed.ts";
 import type {ChartSeries, SessionHistoryCache} from "@/lib/market/PriceHistoryCache.ts";
 import {TIMEFRAMES, type TimeframeId} from "@/lib/market/Timeframes.ts";
 import {PillGroup} from "@/components/ui/PillGroup.tsx";
@@ -9,6 +10,7 @@ import {Sparkline} from "@/components/charts/Sparkline.tsx";
 import {CHART_MODE_OPTIONS, type ChartMode} from "@/components/charts/ChartMode.ts";
 import {PriceChangeBadge, priceChangePct} from "@/components/trading/PriceChangeBadge.tsx";
 import {OrderBookPanel} from "@/components/trading/OrderBookPanel.tsx";
+import {NewsFeedPanel} from "@/components/trading/NewsFeedPanel.tsx";
 import {TradeTicketPanel} from "@/components/trading/TradeTicketPanel.tsx";
 
 // The full trading view a grid card opens into: a large historic chart with sim-time timeframe
@@ -23,6 +25,8 @@ const TIMEFRAME_OPTIONS = TIMEFRAMES.map(timeframe => ({value: timeframe.id, lab
 interface TradingChartModalProps {
     instrument: MarketTick;
     history: SessionHistoryCache;
+    news: NewsFeedItem[];
+    simOpenTime: string;
     canTrade: boolean;
     orders: PlayerOrderView[];
     placeOrder: (request: PlaceOrderRequest) => Promise<string>;
@@ -30,7 +34,7 @@ interface TradingChartModalProps {
     onClose: () => void;
 }
 
-export function TradingChartModal({instrument, history, canTrade, orders, placeOrder, cancelOrder, onClose}: TradingChartModalProps) {
+export function TradingChartModal({instrument, history, news, simOpenTime, canTrade, orders, placeOrder, cancelOrder, onClose}: TradingChartModalProps) {
     const [timeframeId, setTimeframeId] = useState<TimeframeId>("15m");
     const [chartMode, setChartMode] = useState<ChartMode>("candles");
     const modalRef = useRef<HTMLDivElement>(null);
@@ -102,6 +106,14 @@ export function TradingChartModal({instrument, history, canTrade, orders, placeO
                             : <Sparkline values={series.buckets.map(bucket => bucket.close)}
                                          height={MODAL_CHART_HEIGHT}/>}
                         <WindowStats series={series}/>
+                        <NewsFeedPanel
+                            news={news}
+                            simOpenTime={simOpenTime}
+                            symbol={instrument.symbol}
+                            title={`${instrument.symbol} — Company Wire`}
+                            variant="modal"
+                            emptyMessage={`No ${instrument.symbol} coverage yet — company stories appear here when news breaks.`}
+                        />
                     </div>
                     <div className="col-lg-4">
                         <OrderBookPanel instrument={instrument} trades={history.recentTrades(instrument.symbol)}/>

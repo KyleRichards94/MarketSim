@@ -1,3 +1,5 @@
+using MarketSimApi.Application.Sessions;
+
 namespace MarketSimApi.Application.Simulation.Portfolios;
 
 // One user's LIVE portfolio inside a running session: cash, open positions, and banked P&L.
@@ -32,11 +34,12 @@ public sealed class SessionPortfolioState
 
     #region - - - Constructors - - -
 
-    public SessionPortfolioState(Guid portfolioID, Guid userID, decimal startingCash, decimal cash, decimal realizedPnL)
+    public SessionPortfolioState(Guid portfolioID, Guid userID, PlayerRunPolicy policy, decimal cash, decimal realizedPnL)
     {
         this.PortfolioID = portfolioID;
         this.UserID = userID;
-        this.StartingCash = startingCash;
+        this.StartingCash = policy.StartingCash;
+        this.MaxTradesPerRun = policy.MaxTradesPerRun;
         this.m_Cash = cash;
         this.m_RealizedPnL = realizedPnL;
     }
@@ -62,6 +65,8 @@ public sealed class SessionPortfolioState
     {
         get { lock (this.m_StateLock) return this.m_RealizedPnL; }
     }
+    
+    public int MaxTradesPerRun { get; }
 
     #endregion
 
