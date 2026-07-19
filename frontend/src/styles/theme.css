@@ -196,6 +196,98 @@
     margin-bottom: 12px;
 }
 
+.ml-card-with-orders {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+}
+
+.ml-card-with-orders .ml-card-body {
+    padding: 12px;
+    min-width: 0;
+}
+
+.ml-card-orders-inlay {
+    flex-shrink: 0;
+    padding: 7px 8px 5px;
+    background: color-mix(in srgb, var(--ml-text) 88%, #000);
+    box-shadow:
+        inset 0 3px 10px rgba(0, 0, 0, 0.28),
+        inset 0 -1px 6px rgba(0, 0, 0, 0.12);
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.ml-card-orders-scroll {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 4px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.42) rgba(255, 255, 255, 0.1);
+}
+
+.ml-card-orders-scroll::-webkit-scrollbar {
+    height: 3px;
+}
+
+.ml-card-orders-scroll::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 3px;
+}
+
+.ml-card-orders-scroll::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.38);
+    border-radius: 3px;
+}
+
+.ml-card-orders-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.55);
+}
+
+.ml-order-badge {
+    display: inline-block;
+    flex-shrink: 0;
+    font-family: var(--ml-mono);
+    font-size: 0.62rem;
+    font-weight: 700;
+    line-height: 1.25;
+    padding: 4px 8px;
+    border-radius: 6px;
+    text-align: center;
+    letter-spacing: 0.02em;
+    border: 1px solid transparent;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+    white-space: nowrap;
+}
+
+.ml-order-badge--market {
+    color: #fff;
+    background: color-mix(in srgb, var(--ml-tropical-teal) 75%, #000);
+    border-color: color-mix(in srgb, var(--ml-tropical-teal) 55%, #fff);
+}
+
+.ml-order-badge--limit {
+    color: #fff;
+    background: color-mix(in srgb, var(--ml-blackberry) 80%, #000);
+    border-color: color-mix(in srgb, var(--ml-blackberry) 50%, #fff);
+}
+
+.ml-order-badge--stoploss {
+    color: #fff;
+    background: color-mix(in srgb, var(--ml-down) 82%, #000);
+    border-color: color-mix(in srgb, var(--ml-down) 55%, #fff);
+}
+
+.ml-order-badge--takeprofit {
+    color: #fff;
+    background: color-mix(in srgb, var(--ml-up) 82%, #000);
+    border-color: color-mix(in srgb, var(--ml-up) 55%, #fff);
+}
+
 .ml-symbol {
     font-weight: 700;
     font-size: 1rem;
@@ -266,7 +358,11 @@
 }
 
 .ml-news-panel--modal {
-    margin-top: 18px;
+    margin-top: 12px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
 }
 
 .ml-news-panel-title {
@@ -288,7 +384,10 @@
 }
 
 .ml-news-scroll--modal {
-    max-height: 220px;
+    flex: 1;
+    min-height: 120px;
+    max-height: none;
+    overflow-y: auto;
 }
 
 .ml-news-empty {
@@ -437,10 +536,113 @@
     border: 1px solid var(--ml-border);
     border-radius: var(--ml-radius);
     box-shadow: 0 8px 40px rgba(33, 42, 42, 0.25);
-    width: min(1040px, 100%);
+    width: min(1180px, 100%);
     max-height: 92vh;
-    overflow-y: auto;
+    overflow: hidden;
     padding: 20px;
+    display: flex;
+    flex-direction: column;
+}
+
+.ml-modal-body {
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
+}
+
+.ml-modal-main {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+}
+
+.ml-modal-chart-block {
+    flex-shrink: 0;
+}
+
+.ml-chart-overlay {
+    position: relative;
+    width: 100%;
+}
+
+.ml-chart-overlay-lines {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.ml-chart-price-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-top: 2px solid transparent;
+    pointer-events: none;
+}
+
+.ml-chart-price-line.reference {
+    border-top-color: rgba(138, 148, 148, 0.55);
+    border-top-style: dotted;
+}
+
+.ml-chart-price-line.armed-stop {
+    border-top-color: color-mix(in srgb, var(--ml-down) 55%, transparent);
+    border-top-style: dashed;
+}
+
+.ml-chart-price-line.armed-take {
+    border-top-color: color-mix(in srgb, var(--ml-up) 55%, transparent);
+    border-top-style: dashed;
+}
+
+.ml-chart-price-line.draggable {
+    pointer-events: auto;
+    cursor: ns-resize;
+    touch-action: none;
+}
+
+.ml-chart-price-line.draggable.stop {
+    border-top-color: var(--ml-down);
+}
+
+.ml-chart-price-line.draggable.take {
+    border-top-color: var(--ml-up);
+}
+
+.ml-chart-line-tag,
+.ml-chart-line-handle {
+    position: absolute;
+    right: 0;
+    top: -11px;
+    font-family: var(--ml-mono);
+    font-size: 0.62rem;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    white-space: nowrap;
+    user-select: none;
+}
+
+.ml-chart-line-tag {
+    color: var(--ml-text-muted);
+    background: rgba(255, 255, 255, 0.82);
+}
+
+.ml-chart-line-handle {
+    color: #fff;
+    box-shadow: 0 1px 4px rgba(33, 42, 42, 0.18);
+}
+
+.ml-chart-price-line.draggable.stop .ml-chart-line-handle {
+    background: var(--ml-down);
+}
+
+.ml-chart-price-line.draggable.take .ml-chart-line-handle {
+    background: var(--ml-up);
+}
+
+.ml-modal-sidebar-col {
+    min-height: 0;
 }
 
 .ml-modal-close {
@@ -513,7 +715,83 @@
 
 /* --- Trade ticket ---------------------------------------------------------------------- */
 
-.ml-ticket-qty { min-width: 0; width: 110px; }
+.ml-ticket-slider { margin-top: 8px; }
+
+.ml-ticket-slider-value {
+    font-family: var(--ml-mono);
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--ml-text);
+}
+
+.ml-ticket-range {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    accent-color: var(--ml-tropical-teal);
+    cursor: pointer;
+    touch-action: none;
+}
+
+.ml-ticket-protection-value {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-family: var(--ml-mono);
+    font-size: 0.82rem;
+}
+
+.ml-ticket-protection-value .price { font-weight: 600; color: var(--ml-text); }
+
+.ml-ticket-protection-value .pct {
+    font-size: 0.76rem;
+    font-weight: 600;
+}
+
+.ml-ticket-protection-value .pct.up { color: var(--ml-up); }
+.ml-ticket-protection-value .pct.down { color: var(--ml-down); }
+
+.ml-ticket-protections {
+    padding: 10px;
+    border-radius: var(--ml-radius);
+    border: 1px dashed var(--ml-border-strong);
+    background: color-mix(in srgb, var(--ml-border) 35%, var(--ml-surface));
+}
+
+.ml-ticket-protections-title {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ml-text-muted);
+    margin-bottom: 6px;
+}
+
+.ml-ticket-protect-btn {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--ml-border-strong);
+    border-radius: var(--ml-radius-pill);
+    padding: 5px 0;
+    font-size: 0.82rem;
+    font-weight: 600;
+    background: var(--ml-surface);
+    cursor: pointer;
+}
+
+.ml-ticket-protect-btn.stop {
+    color: var(--ml-down);
+    border-color: color-mix(in srgb, var(--ml-down) 35%, var(--ml-border-strong));
+}
+
+.ml-ticket-protect-btn.take {
+    color: var(--ml-up);
+    border-color: color-mix(in srgb, var(--ml-up) 35%, var(--ml-border-strong));
+}
+
+.ml-ticket-protect-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
 
 .ml-ticket-btn {
     flex: 1;
