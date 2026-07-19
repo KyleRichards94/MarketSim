@@ -1,4 +1,5 @@
 using MarketSimApi.Application.Abstractions;
+using MarketSimApi.Application.Auth;
 using MarketSimApi.Domain.Entities;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -26,6 +27,7 @@ public class JwtTokenIssuer(IDateTime dateTime, IOptions<JwtOptions> options) : 
 
         var _Claims = new List<Claim>(){
             new Claim(JwtRegisteredClaimNames.Sub, user.UserName),
+            new Claim(JwtClaimTypes.Uid, user.ID.ToString()),
             new Claim(JwtRegisteredClaimNames.Email, user.Email),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
         };

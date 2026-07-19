@@ -7,13 +7,11 @@ namespace MarketSimApi.Application.Features.Sessions.Join;
 
 public sealed class JoinSessionInteractor(
     ISessionRepository sessionRepository,
-    IUserRepository users,
     IUserActiveSessionRegistry activeSessions) : IRequestHandler<JoinSessionInputPort, Result<SessionRun>>
 {
     #region - - - Fields - - -
 
     private readonly ISessionRepository SessionRepository = sessionRepository;
-    private readonly IUserRepository Users = users;
     private readonly IUserActiveSessionRegistry ActiveSessions = activeSessions;
 
     #endregion
@@ -22,8 +20,7 @@ public sealed class JoinSessionInteractor(
 
     public async Task<Result<SessionRun>> Handle(JoinSessionInputPort request, CancellationToken cancellationToken)
     {
-        var _UserId = await AuthenticatedUserResolver.ResolveUserIdAsync(this.Users, request.UserName, cancellationToken);
-        if (_UserId is { } userId)
+        if (request.UserId is { } userId)
         {
             var _Blocked = UserActiveSessionPolicy.BlockIfInAnotherSession(
                 this.ActiveSessions, userId, permittedSessionId: request.SessionId);

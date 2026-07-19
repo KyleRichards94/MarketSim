@@ -9,6 +9,7 @@ using MarketSimApi.Application.Simulation.Loading;
 using MarketSimApi.Application.Simulation.Portfolios;
 using MarketSimApi.Application.Simulation.Trading;
 using MarketSimApi.Domain.Entities;
+using MarketSimApi.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.SignalR;
 
@@ -88,7 +89,7 @@ public class SessionHub(
     {
         var _RunConfiguration = await this.ResolveRunConfigurationAsync(sessionId);
 
-        var _UserId = await this.ResolveCallerUserIdAsync();
+        var _UserId = this.ResolveCallerUserId();
         if (_UserId is { } userId
             && !this.ActiveSessions.TryEnter(userId, sessionId, out _))
         {
@@ -114,11 +115,15 @@ public class SessionHub(
     // positions survive a reconnect. A token naming a deleted user quietly spectates too.
     private async Task RegisterPortfolioAsync(RunningSession session)
     {
+        var _UserId = this.ResolveCallerUserId();
+        if (_UserId is not { } userId)
+            return;
+
         var _UserKey = Context.UserIdentifier;
         if (string.IsNullOrEmpty(_UserKey))
             return;
 
-        var _User = await this.UserRepository.FindByUserNameOrEmailAsync(_UserKey, Context.ConnectionAborted);
+        var _User = await this.UserRepository.FindByIDAsync(userId, Context.ConnectionAborted);
         if (_User is null)
             return;
 
@@ -217,7 +222,7 @@ public class SessionHub(
     {
         if (s_SessionIdByConnectionId.TryRemove(Context.ConnectionId, out var _SessionId))
         {
-            var _UserId = await this.ResolveCallerUserIdAsync();
+            var _UserId = this.ResolveCallerUserId();
             if (_UserId is { } userId)
                 this.ActiveSessions.Leave(userId, _SessionId);
 
@@ -237,24 +242,17 @@ public class SessionHub(
     // Validates the session exists and returns the configuration snapshotted onto its run row.
     private async Task<SessionRun> ResolveRunConfigurationAsync(Guid sessionId)
     {
-        var _JoinResult = await this.Sender.Send(new JoinSessionInputPort(sessionId, Context.UserIdentifier ?? string.Empty));
+        var _JoinResult = await this.Sender.Send(new JoinSessionInputPort(sessionId, this.ResolveCallerUserId()));
         if (_JoinResult.IsFailure)
             throw new HubException(_JoinResult.Error!.Message);
 
         return _JoinResult.Value;
     }
 
-    private async Task<Guid?> ResolveCallerUserIdAsync()
-    {
-        var _UserKey = Context.UserIdentifier;
-        if (string.IsNullOrEmpty(_UserKey))
-            return null;
+    private Guid? ResolveCallerUserId()
+        => Context.User.TryGetCallerUserId();
 
-        var _User = await this.UserRepository.FindByUserNameOrEmailAsync(_UserKey, Context.ConnectionAborted);
-        return _User?.ID;
-    }
-
-    // Return the session's running market, starting it on the first join. If two connections race
+    // Return the session's running market, starting it on the first join.
     // to be first, both build a market but only the one that wins the dictionary starts its loops;
     // the other is discarded unused.
     private async Task<RunningSession> GetOrStartSessionAsync(Guid sessionId, SessionRun run)
