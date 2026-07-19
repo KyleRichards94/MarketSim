@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from "react";
-import type {MarketTick, SessionTick} from "@/types/Sessions/MarketTick.ts";
-import {useSmearedTradeTape} from "@/hooks/useSmearedTradeTape.ts";
+import type {MarketTick} from "@/types/Sessions/MarketTick.ts";
+import type {SessionSmear} from "@/hooks/useSessionSmear.ts";
+import {overlaySeries} from "@/lib/market/SmearChartOverlay.ts";
 import type {PlaceOrderRequest, PlayerOrderView} from "@/types/Sessions/Orders.ts";
 import type {NewsFeedItem} from "@/types/Sessions/NewsFeed.ts";
 import type {ChartSeries, SessionHistoryCache} from "@/lib/market/PriceHistoryCache.ts";
@@ -25,8 +26,8 @@ const TIMEFRAME_OPTIONS = TIMEFRAMES.map(timeframe => ({value: timeframe.id, lab
 
 interface TradingChartModalProps {
     instrument: MarketTick;
-    // The latest broadcast frame — feeds the smear layer only; charts read the history cache.
-    frame: SessionTick;
+    // The session's smear layer: the tape and the forming candle both walk its reveals.
+    smear: SessionSmear;
     history: SessionHistoryCache;
     news: NewsFeedItem[];
     simOpenTime: string;
@@ -39,11 +40,13 @@ interface TradingChartModalProps {
     onClose: () => void;
 }
 
-export function TradingChartModal({instrument, frame, history, news, simOpenTime, canTrade, tradesUsed, maxTradesPerRun, orders, placeOrder, cancelOrder, onClose}: TradingChartModalProps) {
+export function TradingChartModal({instrument, smear, history, news, simOpenTime, canTrade, tradesUsed, maxTradesPerRun, orders, placeOrder, cancelOrder, onClose}: TradingChartModalProps) {
     const [timeframeId, setTimeframeId] = useState<TimeframeId>("15m");
-    // The smeared tape for the book panel: prints spread across each frame interval so slow
-    // tick rates still read as a flowing market. Charts stay on the raw history cache.
-    const smearedTrades = useSmearedTradeTape(instrument.symbol, frame, history.recentTrades(instrument.symbol));
+    // The smeared views: the tape's prints and the chart's forming candle both spread across
+    // each frame interval, so slow tick rates still read as a flowing market. The history
+    // cache stays raw underneath — the overlay only re-shapes the last bucket of a copy.
+    const smearedTrades = smear.tapeFor(instrument.symbol);
+    const smearFrameView = smear.frameViewFor(instrument.symbol);
     const [chartMode, setChartMode] = useState<ChartMode>("candles");
     const modalRef = useRef<HTMLDivElement>(null);
     const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -88,7 +91,7 @@ export function TradingChartModal({instrument, frame, history, news, simOpenTime
     }, [onClose]);
 
     const timeframe = TIMEFRAMES.find(option => option.id === timeframeId) ?? TIMEFRAMES[0];
-    const series = history.chartSeries(instrument.symbol, timeframe);
+    const series = overlaySeries(history.chartSeries(instrument.symbol, timeframe), smearFrameView);
 
     const bestBid = instrument.bids[0]?.price;
     const bestAsk = instrument.asks[0]?.price;
