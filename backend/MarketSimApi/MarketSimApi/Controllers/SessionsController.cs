@@ -1,5 +1,6 @@
 using MarketSimApi.Application.Features.Sessions.Definitions;
 using MarketSimApi.Application.Features.Sessions.Join;
+using MarketSimApi.Application.Features.Sessions.Leaderboard;
 using MarketSimApi.Application.Features.Sessions.Start;
 using MarketSimApi.Application.Sessions;
 using MarketSimApi.Extensions;
@@ -44,6 +45,15 @@ public class SessionsController(ISender sender) : ControllerBase
     public async Task<ActionResult<GetSessionDefinitionsResponse>> Definitions(CancellationToken ct)
     {
         var _Result = await this.Sender.Send(new GetSessionDefinitionsInputPort(), ct);
+
+        return _Result.ToActionResult();
+    }
+
+    // A published game-type's board: best finalized run per user. Anonymous — the lobby shows it.
+    [HttpGet("definitions/{id:guid}/leaderboard")]
+    public async Task<ActionResult<LeaderboardResponse>> Leaderboard(Guid id, CancellationToken ct)
+    {
+        var _Result = await this.Sender.Send(new GetLeaderboardInputPort(id), ct);
 
         return _Result.ToActionResult();
     }

@@ -46,6 +46,8 @@ export interface SessionStreamState {
     // on the stream. Late joiners only see stories still in force when they arrived — the
     // server does not replay expired news.
     news: NewsFeedItem[];
+    // True once the run's tick budget is spent ("SessionEnded") — the result is final.
+    sessionEnded: boolean;
     // Set when the hub connection cannot be established, join fails, or reconnect is exhausted.
     connectionError: string | null;
     // True while SignalR is attempting to restore a dropped connection.
@@ -68,6 +70,7 @@ export function useSessionStream(sessionId: string | null): SessionStreamState {
     const [portfolio, setPortfolio] = useState<PortfolioView | null>(null);
     const [orders, setOrders] = useState<PlayerOrderView[]>([]);
     const [news, setNews] = useState<NewsFeedItem[]>([]);
+    const [sessionEnded, setSessionEnded] = useState(false);
     const [connectionError, setConnectionError] = useState<string | null>(null);
     const [isReconnecting, setIsReconnecting] = useState(false);
     const equitySeriesRef = useRef<number[]>([]);
@@ -89,6 +92,7 @@ export function useSessionStream(sessionId: string | null): SessionStreamState {
             setPortfolio(null);
             setOrders([]);
             setNews([]);
+            setSessionEnded(false);
             setConnectionError(null);
             setIsReconnecting(false);
             equitySeriesRef.current = [];
@@ -106,6 +110,7 @@ export function useSessionStream(sessionId: string | null): SessionStreamState {
         setPortfolio(null);
         setOrders([]);
         setNews([]);
+        setSessionEnded(false);
         setConnectionError(null);
         setIsReconnecting(false);
         equitySeriesRef.current = [];
@@ -141,6 +146,10 @@ export function useSessionStream(sessionId: string | null): SessionStreamState {
         _Connection.on("SessionLoadProgress", (progress: SessionLoadProgress) => {
             if (!_Mounted) return;
             setLoadProgress(progress);
+        });
+
+        _Connection.on("SessionEnded", () => {
+            if (_Mounted) setSessionEnded(true);
         });
 
         _Connection.on("SessionWarmup", (payload: SessionWarmup) => {
@@ -251,7 +260,7 @@ export function useSessionStream(sessionId: string | null): SessionStreamState {
 
     return {
         tick, history, loadProgress, warmup, portfolio,
-        equitySeries: equitySeriesRef.current, orders, news,
+        equitySeries: equitySeriesRef.current, orders, news, sessionEnded,
         connectionError, isReconnecting,
         setTickRate, placeOrder, cancelOrder,
     };

@@ -14,3 +14,6 @@ tick 0 while the `SessionPortfolio` row keeps the last run's ending cash/P&L: re
 foreknowledge, funded by the previous attempt. **Resolution owned by the session-finalization
 step of the scoring flow** — see [[Scoring Policy & Leaderboards]] §7 (Session finalization):
 persist an ended marker, finalize portfolios into scored runs, reject joins to ended sessions.
+→ **RESOLVED 2026-07-19** on branch `19-07-2026-scoring-finalization`: `EndedAt` persists at
+the budget boundary, joins to ended sessions return 409, and finalized portfolios become
+`ChallengeRun` scores ([[Scoring Policy & Leaderboards]] §7 implemented).

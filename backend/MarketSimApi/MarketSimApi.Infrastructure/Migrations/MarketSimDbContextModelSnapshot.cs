@@ -22,6 +22,60 @@ namespace MarketSimApi.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("MarketSimApi.Domain.Entities.ChallengeRun", b =>
+                {
+                    b.Property<Guid>("ID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("BaselineDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("CompletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("DefinitionID")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("FinalEquity")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<long>("FinalTickIndex")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("PortfolioID")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("RealizedPnL")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("SessionID")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("StartingCash")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("TradesUsed")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("UserID")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("ID");
+
+                    b.HasIndex("DefinitionID", "BaselineDigest");
+
+                    b.HasIndex("SessionID", "UserID")
+                        .IsUnique();
+
+                    b.ToTable("ChallengeRuns");
+                });
+
             modelBuilder.Entity("MarketSimApi.Domain.Entities.NewsEvent", b =>
                 {
                     b.Property<Guid>("ID")
@@ -1756,6 +1810,12 @@ namespace MarketSimApi.Infrastructure.Migrations
 
                     b.Property<Guid?>("DefinitionID")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("EndedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("FinalTickIndex")
+                        .HasColumnType("bigint");
 
                     b.Property<int>("MaxTradesPerRun")
                         .HasColumnType("int");

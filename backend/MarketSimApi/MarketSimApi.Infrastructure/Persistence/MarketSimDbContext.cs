@@ -26,6 +26,7 @@ public class MarketSimDbContext : DbContext, IMarketSimDbContext
     public DbSet<PortfolioSnapshot> PortfolioSnapshots => Set<PortfolioSnapshot>();
     public DbSet<PlayerOrder> PlayerOrders => Set<PlayerOrder>();
     public DbSet<NewsEvent> NewsEvents => Set<NewsEvent>();
+    public DbSet<ChallengeRun> ChallengeRuns => Set<ChallengeRun>();
 
     #endregion
 
@@ -166,6 +167,19 @@ public class MarketSimDbContext : DbContext, IMarketSimDbContext
                 .WithMany()
                 .HasForeignKey(o => o.PortfolioID)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ChallengeRun>(run =>
+        {
+            run.HasKey(r => r.ID);
+            run.Property(r => r.BaselineDigest).HasMaxLength(64);
+            run.Property(r => r.StartingCash).HasPrecision(18, 2);
+            run.Property(r => r.FinalEquity).HasPrecision(18, 2);
+            run.Property(r => r.RealizedPnL).HasPrecision(18, 2);
+
+            // One score per user per session; boards query by (definition, digest).
+            run.HasIndex(r => new { r.SessionID, r.UserID }).IsUnique();
+            run.HasIndex(r => new { r.DefinitionID, r.BaselineDigest });
         });
 
         modelBuilder.Entity<NewsEvent>(news =>

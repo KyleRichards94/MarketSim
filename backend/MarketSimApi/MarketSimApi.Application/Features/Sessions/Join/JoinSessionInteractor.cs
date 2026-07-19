@@ -34,6 +34,11 @@ public sealed class JoinSessionInteractor(
             return Result<SessionRun>.Failure(new Error(ErrorType.Unexpected, "marketsim_session", $"the session with id {request.SessionId} cannot be found."));
         }
 
+        if (_Session.EndedAt is not null)
+        {
+            return Result<SessionRun>.Failure(Error.Conflict("session.ended", "This session has ended — its result is final. Start a new run from the lobby."));
+        }
+
         return SessionRun.From(_Session);
     }
 

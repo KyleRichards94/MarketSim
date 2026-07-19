@@ -4,12 +4,18 @@ import { MarketSimBaseUri } from "@/lib/utils/UriBuilder.ts";
 import type { GetDefinitionsResponse, SessionDefinitionDetail } from "@/types/GameTypes/SessionDefinition.ts";
 import type { UpsertSessionDefinitionRequest } from "@/types/GameTypes/UpsertSessionDefinitionRequest.ts";
 import type { ScenarioFingerprint } from "@/types/GameTypes/ScenarioFingerprint.ts";
+import type { LeaderboardResponse } from "@/types/GameTypes/Leaderboard.ts";
 
 // The game-type catalogue is read from the public sessions endpoint (players list game-types to
 // play); the write/publish surface is the admin-gated sessiondefinitions controller.
 
 export function GetDefinitions(): Promise<ApiResult<GetDefinitionsResponse>> {
     return MarketSimApiFetch<null, GetDefinitionsResponse>(MarketSimBaseUri("sessions/definitions"), "GET", null);
+}
+
+export function GetLeaderboard(definitionId: string): Promise<ApiResult<LeaderboardResponse>> {
+    return MarketSimApiFetch<null, LeaderboardResponse>(
+        MarketSimBaseUri(`sessions/definitions/${definitionId}/leaderboard`), "GET", null);
 }
 
 // Admin read of a single definition (includes fixedSeed / simStartTime) — the builder hydrates
