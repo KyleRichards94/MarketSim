@@ -73,4 +73,6 @@ Domain              → (nothing)
   unblocks AGB-12) · per-definition BotMix + GamePace re-derive (pacing levers 2–3, see the
   feasibility notes in [[Tick Rate & Streaming]]).
 - **Later:** hydrating API-key auth scheme, SSO, news article full view, route guard /
-  401-refresh interceptor polish, multiplayer-shared sessions, [[Player Bot Builder]].
+  401-refresh interceptor polish, multiplayer-shared sessions, [[Player Bot Builder]] ·
+  **live hosting** — Railway + Hostinger DNS for `developkr.tech` (no new domain);
+  runbook in [[Deploying to Railway]].
