@@ -21,7 +21,11 @@ import { ErrorList } from "@/components/layout/Form/ErrorList.tsx";
 // (chart + book + ticket). Styled per Documentation/MarketSim/Mockups.canvas.
 export function Experimental() {
     // The lobby hands a session over via router state (fresh run, or a resumed one).
-    const handoff = (useLocation().state ?? {}) as { sessionId?: string; resumed?: boolean };
+    const handoff = (useLocation().state ?? {}) as {
+        sessionId?: string;
+        resumed?: boolean;
+        definitionId?: string | null;
+    };
     const {
         activeSessionId, joinInput, setJoinInput, errors, sessionBusy, startSession, joinSession,
     } = useSessionJoin(handoff.sessionId ?? null);
@@ -84,7 +88,9 @@ export function Experimental() {
                 <SessionStreamGate phase={streamPhase} loadProgress={loadProgress} />
             )}
 
-            {sessionEnded && <RunResultsOverlay portfolio={portfolio} />}
+            {sessionEnded && (
+                <RunResultsOverlay portfolio={portfolio} definitionId={handoff.definitionId ?? null} />
+            )}
 
             {selectedInstrument && warmup && tick && (
                 <TradingChartModal instrument={selectedInstrument} marketView={marketView}
