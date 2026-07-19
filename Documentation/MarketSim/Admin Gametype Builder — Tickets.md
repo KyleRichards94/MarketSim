@@ -1,6 +1,7 @@
 ---
-status: BACKLOG — actionable ticket breakdown of [[Admin Gametype Builder]]
+status: v1 SHIPPED — AGB-1/2/3/5/6/7/8/10/11 + news picker (AGB-4/9 v1) + portfolio policies (AGB-15/16) all MERGED to main; remaining = AGB-12/13/14 stubs + AGB-3b
 created: 2026-07-18
+updated: 2026-07-19
 related: "[[Admin Gametype Builder]], [[Backend Gameplay Extensibility Review]], [[Admin Gametype Builder — Portfolio Policy Extensions]]"
 ---
 
@@ -169,7 +170,15 @@ per-author quotas. **Shelved until the admin path (AGB-1..10) exists.**
 
 Extension spec: [[Admin Gametype Builder — Portfolio Policy Extensions]].
 
-### AGB-15 · Per-definition starting cash 🟢
+> [!success] Epic E shipped 2026-07-19 (PR #2)
+> AGB-15 and AGB-16 are implemented front-to-back and merged. One deliberate deviation from
+> the specs below: the trade cap applies to **BUYS ONLY** — sells (incl. stop-loss /
+> take-profit) are never blocked and never counted, so a capped player can always exit
+> positions. Counter lives in-memory on `SessionPortfolioState`, is re-seeded from the
+> `PlayerOrders` log on restart, and streams as `tradesUsed / maxTradesPerRun` on every
+> `PortfolioUpdate`. Bounds: cash $1k–$10M, cap 1–100k.
+
+### AGB-15 · Per-definition starting cash ✅ IMPLEMENTED
 Replace hardcoded `PortfolioDefaults.StartingCash` with a `SessionDefinition` / `TradingSession`
 snapshot field; hub opens portfolios at the resolved bankroll.
 - Domain + migration: `StartingCash decimal(18,2)` default `100_000` on definition; snapshot on
@@ -183,7 +192,7 @@ snapshot field; hub opens portfolios at the resolved bankroll.
   not reset cash; legacy rows migrate at `$100,000`.
 - **Depends on:** AGB-2. **Blocks:** AGB-12 (scoring needs starting cash on definition).
 
-### AGB-16 · Max allowable trades 🟢
+### AGB-16 · Max allowable trades ✅ IMPLEMENTED *(as a buy-only cap — see Epic E note)*
 Cap completed player trades per run (`MaxTrades int?`, null = unlimited).
 - Domain + migration + session snapshot (same pattern as AGB-15).
 - **Count rule (v1):** terminal `Filled` + `PartiallyFilled` rows in `PlayerOrders`; cancelled /
