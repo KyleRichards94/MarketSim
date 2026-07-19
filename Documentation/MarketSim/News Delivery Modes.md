@@ -1,8 +1,16 @@
 ---
-status: DESIGN — proposed for review (not implemented)
+status: v1 SHIPPED (OpenRandom + None, merged to main) — TurnBased is the remaining mode, implementation plan in §10
 created: 2026-07-18
-related: "[[Session Types & Bot Seeding]]"
+updated: 2026-07-19
+related: "[[Session Types & Bot Seeding]], [[Game Lobby — Joining Defined Sessions]]"
 ---
+
+> [!success] Implementation status (2026-07-19)
+> **v1 is on main** (commits NDM-1/2/3): `NewsMode { OpenRandom | None }` +
+> `NewsSpawnIntervalTicks` live on `SessionDefinition`/`TradingSession`, arrival is resolved
+> by `NewsArrivalPolicy` in the engine (digest-bearing, exactly per §2), and the builder has
+> the delivery picker (AGB-4/9 v1). `TurnBased` is designed below but **unbuilt** — §10 is
+> the working plan for it.
 
 > [!abstract] What this is
 > **How news arrives becomes part of the gametype**, not a fixed behaviour. A new
@@ -202,3 +210,54 @@ deterministic engine; **cadence + freeze** (how it's presented) stay in the hub.
    bot league later (bots that trade the `News Signal`)?
 5. **Slow-mo vs hard freeze** for solo Turn-Based — freeze is calmer for learning; slow-mo keeps
    tension. Per-gametype, or one house feel?
+
+---
+
+## 10. TurnBased implementation plan (NDM-4..8) — *prepared 2026-07-19, unbuilt*
+
+Written against the post-refactor backend: `SessionHost` owns the sim/broadcast loops (the
+hub is transport only), arrival is already injected via `NewsArrivalPolicy`, and run config
+travels as one `SessionRun` record. Recommended answers to §9 are taken as working decisions
+— revisit at review if any feel wrong:
+
+- **Q1 → turns are presentation.** Duration stays `DurationPolicy: TickBudget`; the builder
+  shows a derived "= N turns" caption. No new duration concept.
+- **Q2 → scheduled waves.** `StoriesPerWave` stories drawn from the seeded catalogue at every
+  `TicksPerTurn` boundary — legible for competitions, and the digest story is simplest.
+- **Q3 → `Timed` only for v1.** The ready-gate stays a door.
+- **Q5 → per-gametype `ActionWindow`** (`PlayerPaced` solo default; `Timed(seconds)`
+  competitive), since the field exists anyway.
+
+### Tickets
+
+- **NDM-4 · Engine: batched arrival** 🟢 — extend `NewsArrivalPolicy` with
+  `TurnBased(TicksPerTurn, StoriesPerWave)`: `SpawnDueShocks` withholds until a turn-boundary
+  tick, then draws `StoriesPerWave` shocks from the seeded stream. Schedule fields fold into
+  the fingerprint exactly like `NewsSpawnIntervalTicks`. Determinism test: same seed ⇒ same
+  wave ticks + stories; different `TicksPerTurn` ⇒ different digest.
+- **NDM-5 · Domain/DB: policy columns** 🟢 — `TicksPerTurn`, `StoriesPerWave`,
+  `ActionWindowMode` (`PlayerPaced | Timed`), `ActionWindowSeconds` on
+  `SessionDefinition` + snapshot onto `TradingSession` (+ `SessionRun`); migration; upsert
+  validator ranges; `NewsMode.TurnBased` joins the enum (it already serialises by name).
+- **NDM-6 · SessionHost: the pause** 🟢 — the sim loop honours a **tick-boundary freeze** at
+  each wave: after stepping the boundary tick it holds (PlayerPaced: until an `AcknowledgeWave`
+  hub call from the owner; Timed: for `ActionWindowSeconds`, broadcasting a countdown). Pacing
+  only — tick indices don't advance while frozen, so digests are untouched. New wire event
+  `"NewsWave"` (turn index, story batch) emitted with the boundary frame; orders placed during
+  the freeze queue exactly as they do today and fill on resume.
+- **NDM-7 · Client: wave ceremony** 🟢 (needs NDM-6) — wave cards rise on `"NewsWave"`,
+  acknowledge (or countdown) ends the window, cards animate down into the Market Wire
+  (`useSessionStream` already edge-detects stories — the wave event only drives the ceremony).
+  Turn "3 / 12" readout; the GameClock visibly eases during the freeze.
+- **NDM-8 · Builder: TurnBased picker** 🟢 (needs NDM-5) — third mode in the AGB news section
+  with the cadence/window fields; publish/preview fingerprint picks the schedule up via NDM-4.
+
+### Gotchas carried from the pacing feasibility work
+
+- The **trade smear** ([[Trading Chart & Price History]]) is frame-driven — during a freeze no
+  frames arrive, so the tape naturally stills. Ship the boundary frame *before* the freeze so
+  the wave's tick smears out while the player reads.
+- Shock **durations convert sim-seconds → ticks** (`SessionMarket`), so wave stories at day-long
+  spans need durations ≥ half a span or they round to zero ticks.
+- A frozen session still holds its `SessionHost` loops; make the freeze cancellation-aware so
+  last-subscriber teardown never waits on an acknowledge that will not come.

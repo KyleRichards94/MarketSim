@@ -1,6 +1,7 @@
 ---
-status: IMPLEMENTED 2026-07-13
+status: IMPLEMENTED 2026-07-13 · trade-smear presentation layer added 2026-07-19 (§6)
 created: 2026-07-13
+updated: 2026-07-19
 related: "[[Tick Rate & Streaming]]"
 ---
 
@@ -177,3 +178,32 @@ first JoinSession
 - Warm-up shocks are real shocks: news that fires during the fast-track leaves its mark on the
   pre-game chart, and one still in force at tick 500 is simply live at the open — history with
   a story, by design.
+
+---
+
+## 6. The trade smear — presentation between frames (2026-07-19)
+
+Outcome of the pacing feasibility work: at slow tick rates a frame carries one whole engine
+tick, so the tape and the newest candle used to "chunk" — a burst, then silence. The smear
+spreads each frame's prints across the wall-clock interval to the next frame, so trading
+*looks* continuous at any pacing: **volume per second falls with the tick rate, the visual
+frequency doesn't**. Strictly presentation — the market path, the cache, and the digests are
+untouched, which is what makes it legal for seeded runs.
+
+The layer, inside-out (`lib/market/` + `hooks/`):
+
+| Module | Role |
+|---|---|
+| `TradeSmear.ts` | Pure scheduling state, no React/timers. `TradeSmearBuffer` per instrument (rolling revealed tape + the frame's unrevealed remainder — prints can be delayed, never dropped); `SessionTradeSmear` advances every buffer on one shared batch clock (≤10 batches/frame, ≥120ms apart) so the grid re-renders a handful of times per frame, never per print. Instant-reveals below 200ms frames. |
+| `SmearChartOverlay.ts` | Pure copy-time functions that re-shape only a series' **last bucket**: close walks the revealed prints (anchored at the previous frame's price — no backward jump), volume grows print by print, high/low stay raw (a max can't be un-merged; the wick may land a beat early — accepted tell). Returns input unchanged once the frame is `complete`, so a finished tick is byte-identical to the raw chart. |
+| `useSessionSmear.ts` | The React face: owns the timers, bumps a version per batch (the re-render signal). |
+| `SmearedMarketView.ts` | **The read model UI components actually consume**: wraps `SessionHistoryCache` + the smear and applies the overlay at query time (`tape`, `chartSeries`, `recentPrices`, `recentBuckets`, `lastPrice`). Components never wire history + overlay themselves. |
+
+Consumers: the modal chart/tape/price, card sparklines, card candles, and card price readouts
+all read `SmearedMarketView`; `PriceHistoryCache` and the chart components (`CandlestickChart`,
+`Sparkline`) are untouched and still consume raw shapes. Shared wire constants
+(`MIN_BROADCAST_INTERVAL_MS`, `RECENT_TRADE_CAPACITY`) live in `MarketStreamConstants.ts`.
+
+Interaction to remember for TurnBased waves ([[News Delivery Modes]] §10): the smear is
+frame-driven, so a wave freeze naturally stills the tape — ship the boundary frame *before*
+the freeze and the wave's tick smears out while the player reads.
