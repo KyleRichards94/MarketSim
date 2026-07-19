@@ -37,9 +37,9 @@ public sealed class StartSessionInteractor(
             if (_ActiveSessionId is not null)
             {
                 var _Existing = await this.Sessions.GetAsync(_ActiveSessionId.Value, cancellationToken);
-                if (_Existing is null)
+                if (_Existing is null || _Existing.EndedAt is not null)
                 {
-                    // Registry outlived the row (or never connected) — clear and allow a fresh start.
+                    // Registry outlived the row, or the run finished — clear and start fresh.
                     this.ActiveSessions.Leave(userId, _ActiveSessionId.Value);
                 }
                 else

@@ -4,13 +4,14 @@ import type {ScenarioFingerprint} from "@/types/GameTypes/ScenarioFingerprint.ts
 type ActionsSectionProps = {
     savedId: string | null;
     busy: "save" | "preview" | "publish" | "backplate" | null;
+    loading: boolean;
     fingerprint: ScenarioFingerprint | null;
     onPreview: () => void;
     onPublish: () => void;
 };
 
-export function BuilderActionsSection({savedId, busy, fingerprint, onPreview, onPublish}: ActionsSectionProps) {
-    const isBusy = busy !== null;
+export function BuilderActionsSection({savedId, busy, loading, fingerprint, onPreview, onPublish}: ActionsSectionProps) {
+    const isBusy = busy !== null || loading;
 
     return (
         <section className="agb-section">

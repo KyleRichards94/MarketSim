@@ -20,6 +20,14 @@ public static class SessionDefinitionRules
     public const int MinNewsSpawnIntervalTicks = 1;
     public const int MaxNewsSpawnIntervalTicks = 100_000;
 
+    // TurnBased schedule + pacing bounds.
+    public const int MinTicksPerTurn = 1;
+    public const int MaxTicksPerTurn = 100_000;
+    public const int MinStoriesPerWave = 1;
+    public const int MaxStoriesPerWave = 12;
+    public const int MinActionWindowSeconds = 1;
+    public const int MaxActionWindowSeconds = 600;
+
     // Player-layer knobs (never fingerprinted — they shape the player's account, not the market).
     // Bankroll bounds keep a game playable; the trade ceiling keeps typos out of the cap.
     public const decimal MinStartingCash = 1_000m;

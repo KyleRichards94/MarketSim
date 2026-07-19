@@ -6,6 +6,7 @@ import type {SessionLoadProgress, SessionTick, SessionWarmup} from "@/types/Sess
 import type {PortfolioView} from "@/types/Sessions/Portfolio.ts";
 import type {PlaceOrderRequest, PlayerOrderView} from "@/types/Sessions/Orders.ts";
 import type {NewsFeedItem} from "@/types/Sessions/NewsFeed.ts";
+import type {NewsWave} from "@/types/Sessions/NewsWave.ts";
 import {SessionHistoryCache} from "@/lib/market/PriceHistoryCache.ts";
 
 // How many recent equity marks the client keeps for the sidebar's equity sparkline.
@@ -46,6 +47,10 @@ export interface SessionStreamState {
     // on the stream. Late joiners only see stories still in force when they arrived — the
     // server does not replay expired news.
     news: NewsFeedItem[];
+    // True once the run's tick budget is spent ("SessionEnded") — the result is final.
+    sessionEnded: boolean;
+    // Active TurnBased wave ceremony (null between waves / for non-TurnBased runs).
+    newsWave: NewsWave | null;
     // Set when the hub connection cannot be established, join fails, or reconnect is exhausted.
     connectionError: string | null;
     // True while SignalR is attempting to restore a dropped connection.
@@ -57,6 +62,10 @@ export interface SessionStreamState {
     placeOrder: (request: PlaceOrderRequest) => Promise<string>;
     // Withdraw a working order (resting limit or armed stop/take-profit).
     cancelOrder: (orderId: string) => Promise<void>;
+    // End a PlayerPaced TurnBased freeze after reading the wave cards.
+    acknowledgeWave: () => void;
+    // Drop the local wave ceremony (Timed windows end without a hub ack).
+    dismissNewsWave: () => void;
 }
 
 export function useSessionStream(sessionId: string | null): SessionStreamState {
@@ -68,6 +77,8 @@ export function useSessionStream(sessionId: string | null): SessionStreamState {
     const [portfolio, setPortfolio] = useState<PortfolioView | null>(null);
     const [orders, setOrders] = useState<PlayerOrderView[]>([]);
     const [news, setNews] = useState<NewsFeedItem[]>([]);
+    const [sessionEnded, setSessionEnded] = useState(false);
+    const [newsWave, setNewsWave] = useState<NewsWave | null>(null);
     const [connectionError, setConnectionError] = useState<string | null>(null);
     const [isReconnecting, setIsReconnecting] = useState(false);
     const equitySeriesRef = useRef<number[]>([]);
@@ -89,6 +100,8 @@ export function useSessionStream(sessionId: string | null): SessionStreamState {
             setPortfolio(null);
             setOrders([]);
             setNews([]);
+            setSessionEnded(false);
+            setNewsWave(null);
             setConnectionError(null);
             setIsReconnecting(false);
             equitySeriesRef.current = [];
@@ -106,6 +119,8 @@ export function useSessionStream(sessionId: string | null): SessionStreamState {
         setPortfolio(null);
         setOrders([]);
         setNews([]);
+        setSessionEnded(false);
+        setNewsWave(null);
         setConnectionError(null);
         setIsReconnecting(false);
         equitySeriesRef.current = [];
@@ -141,6 +156,17 @@ export function useSessionStream(sessionId: string | null): SessionStreamState {
         _Connection.on("SessionLoadProgress", (progress: SessionLoadProgress) => {
             if (!_Mounted) return;
             setLoadProgress(progress);
+        });
+
+        _Connection.on("SessionEnded", () => {
+            if (_Mounted) {
+                setSessionEnded(true);
+                setNewsWave(null);
+            }
+        });
+
+        _Connection.on("NewsWave", (wave: NewsWave) => {
+            if (_Mounted) setNewsWave(wave);
         });
 
         _Connection.on("SessionWarmup", (payload: SessionWarmup) => {
@@ -249,10 +275,19 @@ export function useSessionStream(sessionId: string | null): SessionStreamState {
         await connectionRef.current.invoke("CancelOrder", orderId);
     }, []);
 
+    const acknowledgeWave = useCallback(() => {
+        const connection = connectionRef.current;
+        if (!connection) return;
+        setNewsWave(null);
+        connection.invoke("AcknowledgeWave").catch(console.error);
+    }, []);
+
+    const dismissNewsWave = useCallback(() => setNewsWave(null), []);
+
     return {
         tick, history, loadProgress, warmup, portfolio,
-        equitySeries: equitySeriesRef.current, orders, news,
+        equitySeries: equitySeriesRef.current, orders, news, sessionEnded, newsWave,
         connectionError, isReconnecting,
-        setTickRate, placeOrder, cancelOrder,
+        setTickRate, placeOrder, cancelOrder, acknowledgeWave, dismissNewsWave,
     };
 }

@@ -39,6 +39,7 @@ public static class DependencyInjection
         services.AddSingleton<IPortfolioSnapshotWriter, PortfolioSnapshotWriter>();
         services.AddSingleton<IPlayerOrderWriter, PlayerOrderWriter>();
         services.AddSingleton<IUserActiveSessionRegistry, UserActiveSessionRegistry>();
+        services.AddSingleton<ISessionFinalizer, SessionFinalizer>();
 
         return services;
     }

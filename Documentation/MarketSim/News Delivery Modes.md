@@ -1,16 +1,14 @@
 ---
-status: v1 SHIPPED (OpenRandom + None, merged to main) — TurnBased is the remaining mode, implementation plan in §10
+status: TurnBased SHIPPED on branch 19-07-2026-turnbased-news-waves (NDM-4..8) — OpenRandom + None already on main
 created: 2026-07-18
 updated: 2026-07-19
 related: "[[Session Types & Bot Seeding]], [[Game Lobby — Joining Defined Sessions]]"
 ---
 
 > [!success] Implementation status (2026-07-19)
-> **v1 is on main** (commits NDM-1/2/3): `NewsMode { OpenRandom | None }` +
-> `NewsSpawnIntervalTicks` live on `SessionDefinition`/`TradingSession`, arrival is resolved
-> by `NewsArrivalPolicy` in the engine (digest-bearing, exactly per §2), and the builder has
-> the delivery picker (AGB-4/9 v1). `TurnBased` is designed below but **unbuilt** — §10 is
-> the working plan for it.
+> **v1 (OpenRandom + None) is on main** (NDM-1/2/3). **TurnBased (NDM-4..8)** is implemented on
+> `19-07-2026-turnbased-news-waves`: batched arrival, policy columns, SessionHost freeze +
+> `NewsWave` / `AcknowledgeWave`, builder picker, and wave-card ceremony.
 
 > [!abstract] What this is
 > **How news arrives becomes part of the gametype**, not a fixed behaviour. A new

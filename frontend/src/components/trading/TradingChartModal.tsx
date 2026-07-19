@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useMemo, useRef, useState} from "react";
 import type {MarketTick} from "@/types/Sessions/MarketTick.ts";
 import type {SmearedMarketView} from "@/lib/market/SmearedMarketView.ts";
 import type {PlaceOrderRequest, PlayerOrderView} from "@/types/Sessions/Orders.ts";
@@ -8,12 +8,15 @@ import {TIMEFRAMES, type TimeframeId} from "@/lib/market/Timeframes.ts";
 import {PillGroup} from "@/components/ui/PillGroup.tsx";
 import {CandlestickChart} from "@/components/charts/CandlestickChart.tsx";
 import {Sparkline} from "@/components/charts/Sparkline.tsx";
+import {ChartProtectionOverlay} from "@/components/charts/ChartProtectionOverlay.tsx";
 import {CHART_MODE_OPTIONS, type ChartMode} from "@/components/charts/ChartMode.ts";
 import {PriceChangeBadge, priceChangePct} from "@/components/trading/PriceChangeBadge.tsx";
 import {OrderBookPanel} from "@/components/trading/OrderBookPanel.tsx";
 import {NewsFeedPanel} from "@/components/trading/NewsFeedPanel.tsx";
 import {TradeTicketPanel} from "@/components/trading/TradeTicketPanel.tsx";
-
+import {
+    defaultStopPrice, defaultTakePrice, deriveMark, protectionReference, stopBounds, takeBounds,
+} from "@/lib/market/ProtectionPricing.ts";
 // The full trading view a grid card opens into: a large historic chart with sim-time timeframe
 // pills (served by the session's price history cache), the live order book + trade feed, and
 // the LIVE trade ticket — orders placed here enter this instrument's shared book on the next
@@ -31,17 +34,36 @@ interface TradingChartModalProps {
     canTrade: boolean;
     tradesUsed: number | null;
     maxTradesPerRun: number | null;
+    positionQuantity?: number;
+    positionAverageCost?: number;
+    availableCash?: number;
+    markPrice?: number;
     orders: PlayerOrderView[];
     placeOrder: (request: PlaceOrderRequest) => Promise<string>;
     cancelOrder: (orderId: string) => Promise<void>;
     onClose: () => void;
 }
 
-export function TradingChartModal({instrument, marketView, news, simOpenTime, canTrade, tradesUsed, maxTradesPerRun, orders, placeOrder, cancelOrder, onClose}: TradingChartModalProps) {
+export function TradingChartModal({instrument, marketView, news, simOpenTime, canTrade, tradesUsed, maxTradesPerRun, positionQuantity, positionAverageCost, availableCash, markPrice, orders, placeOrder, cancelOrder, onClose}: TradingChartModalProps) {
     const [timeframeId, setTimeframeId] = useState<TimeframeId>("15m");
     const [chartMode, setChartMode] = useState<ChartMode>("candles");
     const modalRef = useRef<HTMLDivElement>(null);
     const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+    const bestBid = instrument.bids[0]?.price;
+    const bestAsk = instrument.asks[0]?.price;
+    const mark = deriveMark(bestBid, bestAsk, markPrice);
+    const reference = protectionReference(mark, positionQuantity ?? 0, positionAverageCost);
+    const stops = stopBounds(mark);
+    const takes = takeBounds(mark);
+
+    const [stopPrice, setStopPrice] = useState(defaultStopPrice(mark));
+    const [takePrice, setTakePrice] = useState(defaultTakePrice(mark));
+
+    useEffect(() => {
+        setStopPrice(defaultStopPrice(mark));
+        setTakePrice(defaultTakePrice(mark));
+    }, [instrument.symbol]);
 
     useEffect(() => {
         const previousOverflow = document.body.style.overflow;
@@ -86,9 +108,14 @@ export function TradingChartModal({instrument, marketView, news, simOpenTime, ca
     const series = marketView.chartSeries(instrument.symbol, timeframe);
     const displayPrice = marketView.lastPrice(instrument.symbol, instrument.lastPrice);
     const smearedTrades = marketView.tape(instrument.symbol);
+    const symbolOrders = orders.filter(order => order.symbol === instrument.symbol);
+    const workingOrders = symbolOrders.filter(order => order.status === "Working");
+    const armedStopPrice = workingOrders.find(order => order.type === "StopLoss")?.triggerPrice ?? null;
+    const armedTakePrice = workingOrders.find(order => order.type === "TakeProfit")?.triggerPrice ?? null;
 
-    const bestBid = instrument.bids[0]?.price;
-    const bestAsk = instrument.asks[0]?.price;
+    const chartScalePrices = useMemo(() => chartMode === "candles"
+        ? series.buckets.flatMap(bucket => [bucket.high, bucket.low])
+        : series.buckets.map(bucket => bucket.close), [chartMode, series.buckets]);
 
     return (
         <div className="ml-modal-backdrop" onClick={onClose}>
@@ -98,20 +125,56 @@ export function TradingChartModal({instrument, marketView, news, simOpenTime, ca
                 <ModalHeader instrument={instrument} displayPrice={displayPrice} series={series}
                              onClose={onClose} closeButtonRef={closeButtonRef}/>
 
-                <div className="row g-3 mt-1">
-                    <div className="col-lg-8">
-                        <div className="d-flex align-items-center gap-2 flex-wrap mb-2">
-                            <PillGroup options={TIMEFRAME_OPTIONS} value={timeframeId}
-                                       onChange={setTimeframeId} ariaLabel="Timeframe"/>
-                            <PillGroup options={CHART_MODE_OPTIONS} value={chartMode}
-                                       onChange={setChartMode} ariaLabel="Chart style"/>
-                            <span className="ml-hint ms-auto">{series.ticksPerBucket} tick/candle</span>
+                <div className="row g-3 mt-1 ml-modal-body">
+                    <div className="col-lg-8 ml-modal-main">
+                        <div className="ml-modal-chart-block">
+                            <div className="d-flex align-items-center gap-2 flex-wrap mb-2">
+                                <PillGroup options={TIMEFRAME_OPTIONS} value={timeframeId}
+                                           onChange={setTimeframeId} ariaLabel="Timeframe"/>
+                                <PillGroup options={CHART_MODE_OPTIONS} value={chartMode}
+                                           onChange={setChartMode} ariaLabel="Chart style"/>
+                                <span className="ml-hint ms-auto">{series.ticksPerBucket} tick/candle</span>
+                            </div>
+                            {chartMode === "candles"
+                                ? (
+                                    <ChartProtectionOverlay
+                                        height={MODAL_CHART_HEIGHT}
+                                        scalePrices={chartScalePrices}
+                                        referencePrice={reference}
+                                        stopPrice={stopPrice}
+                                        takePrice={takePrice}
+                                        stopMin={stops.min}
+                                        stopMax={stops.max}
+                                        takeMin={takes.min}
+                                        takeMax={takes.max}
+                                        onStopChange={setStopPrice}
+                                        onTakeChange={setTakePrice}
+                                        armedStopPrice={armedStopPrice}
+                                        armedTakePrice={armedTakePrice}>
+                                        <CandlestickChart candles={series.buckets} height={MODAL_CHART_HEIGHT}/>
+                                    </ChartProtectionOverlay>
+                                )
+                                : (
+                                    <ChartProtectionOverlay
+                                        height={MODAL_CHART_HEIGHT}
+                                        scalePrices={chartScalePrices}
+                                        referencePrice={reference}
+                                        stopPrice={stopPrice}
+                                        takePrice={takePrice}
+                                        stopMin={stops.min}
+                                        stopMax={stops.max}
+                                        takeMin={takes.min}
+                                        takeMax={takes.max}
+                                        onStopChange={setStopPrice}
+                                        onTakeChange={setTakePrice}
+                                        armedStopPrice={armedStopPrice}
+                                        armedTakePrice={armedTakePrice}>
+                                        <Sparkline values={series.buckets.map(bucket => bucket.close)}
+                                                   height={MODAL_CHART_HEIGHT}/>
+                                    </ChartProtectionOverlay>
+                                )}
+                            <WindowStats series={series}/>
                         </div>
-                        {chartMode === "candles"
-                            ? <CandlestickChart candles={series.buckets} height={MODAL_CHART_HEIGHT}/>
-                            : <Sparkline values={series.buckets.map(bucket => bucket.close)}
-                                         height={MODAL_CHART_HEIGHT}/>}
-                        <WindowStats series={series}/>
                         <NewsFeedPanel
                             news={news}
                             simOpenTime={simOpenTime}
@@ -121,11 +184,16 @@ export function TradingChartModal({instrument, marketView, news, simOpenTime, ca
                             emptyMessage={`No ${instrument.symbol} coverage yet — company stories appear here when news breaks.`}
                         />
                     </div>
-                    <div className="col-lg-4">
+                    <div className="col-lg-4 ml-modal-sidebar-col">
                         <OrderBookPanel instrument={instrument} trades={smearedTrades}/>
                         <TradeTicketPanel symbol={instrument.symbol} bestBid={bestBid} bestAsk={bestAsk}
+                                          markPrice={markPrice} positionQuantity={positionQuantity}
+                                          positionAverageCost={positionAverageCost}
+                                          availableCash={availableCash}
+                                          stopPrice={stopPrice} takePrice={takePrice}
+                                          onStopChange={setStopPrice} onTakeChange={setTakePrice}
                                           canTrade={canTrade} tradesUsed={tradesUsed} maxTradesPerRun={maxTradesPerRun}
-                                          orders={orders.filter(order => order.symbol === instrument.symbol)}
+                                          orders={symbolOrders}
                                           placeOrder={placeOrder} cancelOrder={cancelOrder}/>
                     </div>
                 </div>

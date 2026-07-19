@@ -29,6 +29,19 @@ public sealed class UpsertSessionDefinitionValidator : AbstractValidator<UpsertS
             .InclusiveBetween(SessionDefinitionRules.MinNewsSpawnIntervalTicks, SessionDefinitionRules.MaxNewsSpawnIntervalTicks)
             .When(inputPort => inputPort.NewsSpawnIntervalTicks is not null);
 
+        RuleFor(inputPort => inputPort.TicksPerTurn).NotNull()
+            .InclusiveBetween(SessionDefinitionRules.MinTicksPerTurn, SessionDefinitionRules.MaxTicksPerTurn)
+            .When(inputPort => inputPort.NewsMode == NewsMode.TurnBased);
+        RuleFor(inputPort => inputPort.StoriesPerWave).NotNull()
+            .InclusiveBetween(SessionDefinitionRules.MinStoriesPerWave, SessionDefinitionRules.MaxStoriesPerWave)
+            .When(inputPort => inputPort.NewsMode == NewsMode.TurnBased);
+        RuleFor(inputPort => inputPort.ActionWindowMode).NotNull().IsInEnum()
+            .When(inputPort => inputPort.NewsMode == NewsMode.TurnBased);
+        RuleFor(inputPort => inputPort.ActionWindowSeconds).NotNull()
+            .InclusiveBetween(SessionDefinitionRules.MinActionWindowSeconds, SessionDefinitionRules.MaxActionWindowSeconds)
+            .When(inputPort => inputPort.NewsMode == NewsMode.TurnBased
+                && inputPort.ActionWindowMode == ActionWindowMode.Timed);
+
         RuleFor(inputPort => inputPort.UniverseSymbols)
             .Must(SessionDefinitionRules.IsValidUniverse)
             .WithMessage($"Universe must be omitted (full grid) or {SessionDefinitionRules.MinUniverseSymbols}-{SessionDefinitionRules.MaxUniverseSymbols} distinct, known ticker codes.");

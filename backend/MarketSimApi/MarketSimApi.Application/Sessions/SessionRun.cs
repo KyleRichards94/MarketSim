@@ -22,7 +22,11 @@ public sealed record SessionRun(
     int MaxTradesPerRun,
     string? UniverseSymbolsJson,
     NewsMode NewsMode,
-    int? NewsSpawnIntervalTicks)
+    int? NewsSpawnIntervalTicks,
+    int? TicksPerTurn,
+    int? StoriesPerWave,
+    ActionWindowMode? ActionWindowMode,
+    int? ActionWindowSeconds)
 {
     #region - - - Constants - - -
 
@@ -64,7 +68,11 @@ public sealed record SessionRun(
             _MaxTrades,
             session.UniverseSymbolsJson,
             session.NewsMode,
-            session.NewsSpawnIntervalTicks);
+            session.NewsSpawnIntervalTicks,
+            session.TicksPerTurn,
+            session.StoriesPerWave,
+            session.ActionWindowMode,
+            session.ActionWindowSeconds);
     }
 
     // Engine-only view: seed, sim epoch, span, universe, and news arrival. Pacing and portfolio
@@ -79,7 +87,8 @@ public sealed record SessionRun(
             TimeSpan.FromSeconds(this.SimSpanPerTickSeconds),
             BotMix: null,
             Universe: UniverseResolver.Resolve(this.UniverseSymbolsJson),
-            NewsPolicy: NewsArrivalPolicy.Resolve(this.NewsMode, this.NewsSpawnIntervalTicks));
+            NewsPolicy: NewsArrivalPolicy.Resolve(
+                this.NewsMode, this.NewsSpawnIntervalTicks, this.TicksPerTurn, this.StoriesPerWave));
     }
 
     #endregion

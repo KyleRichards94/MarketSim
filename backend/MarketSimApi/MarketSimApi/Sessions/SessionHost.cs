@@ -46,6 +46,7 @@ public sealed class SessionHost(
     IPortfolioSnapshotWriter snapshotWriter,
     IPlayerOrderWriter playerOrderWriter,
     IUserActiveSessionRegistry activeSessions,
+    ISessionFinalizer sessionFinalizer,
     IHubContext<SessionHub> hubContext)
 {
     #region - - - Fields - - -
@@ -217,6 +218,16 @@ public sealed class SessionHost(
         }
     }
 
+    // End a PlayerPaced TurnBased action window. Only meaningful while the sim is frozen on a wave.
+    public void AcknowledgeWave(string connectionId)
+    {
+        if (s_SessionIdByConnectionId.TryGetValue(connectionId, out var _SessionId)
+            && s_RunningSessions.TryGetValue(_SessionId, out var _Session))
+        {
+            _Session.AcknowledgeWave();
+        }
+    }
+
     // Connection left: drop the active-session claim, and stop the market when this was the
     // last subscriber. Returns true when the connection had joined a session (hub removes the group).
     public bool OnDisconnected(string connectionId, Guid? userId, out Guid sessionId)
@@ -275,6 +286,7 @@ public sealed class SessionHost(
             _Subscribers,
             this.SnapshotWriter,
             this.PlayerOrderWriter,
+            sessionFinalizer,
             Math.Clamp(run.TickRateMs, SessionDefinitionRules.MinTickRateMs, SessionDefinitionRules.MaxTickRateMs));
     }
 
@@ -287,7 +299,7 @@ public sealed class SessionHost(
     // TickRateMs) and the BROADCAST loop (ships coalesced frames at a bounded rate). Created on
     // the first join and shared by every connection on the session; a subscriber count tracks
     // how many are still connected so the loops can stop once the last one leaves.
-    internal sealed class RunningSession(SessionRun config, SessionMarket market, IClientProxy subscribers, IPortfolioSnapshotWriter snapshotWriter, IPlayerOrderWriter orderWriter, int clampedInitialTickRateMs)
+    internal sealed class RunningSession(SessionRun config, SessionMarket market, IClientProxy subscribers, IPortfolioSnapshotWriter snapshotWriter, IPlayerOrderWriter orderWriter, ISessionFinalizer finalizer, int clampedInitialTickRateMs)
     {
         #region - - - Fields - - -
 
@@ -306,6 +318,10 @@ public sealed class SessionHost(
         private readonly IClientProxy Subscribers = subscribers;
         private readonly IPortfolioSnapshotWriter SnapshotWriter = snapshotWriter;
         private readonly IPlayerOrderWriter OrderWriter = orderWriter;
+        private readonly ISessionFinalizer Finalizer = finalizer;
+
+        // The newest shipped frame — what the run's final valuations are marked against.
+        private SessionTick? m_LastFrame;
         private readonly CancellationTokenSource StoppingSource = new();
 
         // The live accounts playing this session, keyed by user id. Registered on join, kept
@@ -344,6 +360,11 @@ public sealed class SessionHost(
         private volatile bool m_SimFinished;
         private int m_SubscriberCount;
 
+        // TurnBased pause gate — replaced at each wave so AcknowledgeWave can resume PlayerPaced.
+        private TaskCompletionSource m_WaveResume =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int m_WaveFrozen;
+
         #endregion
 
         #region - - - Methods - - -
@@ -351,6 +372,13 @@ public sealed class SessionHost(
         public Task<SessionWarmupView> WarmupCompleted => this.WarmupSource.Task;
 
         public void Start() => _ = this.RunSessionAsync();
+
+        // Only resumes while a wave window is actually open — late/spurious acks are ignored.
+        public void AcknowledgeWave()
+        {
+            if (Interlocked.CompareExchange(ref this.m_WaveFrozen, 0, 1) == 1)
+                this.m_WaveResume.TrySetResult();
+        }
 
         // THE SESSION LIFECYCLE: warm up first, then run the loops. The warm-up fast-tracks the
         // pre-game ticks (broadcasting progress beats to the group so joiners can animate their
@@ -484,6 +512,8 @@ public sealed class SessionHost(
 
         // THE SIM LOOP: advances the market one tick per TickRateMs of wall time, queueing every
         // tick for the broadcaster. Ends when the tick budget is spent or the session stops.
+        // TurnBased: after a wave-boundary tick, freeze until acknowledge / timed window — pacing
+        // only; tick indices do not advance while held.
         private async Task RunSimLoopAsync()
         {
             var _StoppingToken = this.StoppingSource.Token;
@@ -493,6 +523,7 @@ public sealed class SessionHost(
                 while (!_StoppingToken.IsCancellationRequested)
                 {
                     var _Tick = this.Market.Step();
+                    var _Wave = this.Market.ConsumeLastWave();
                     lock (this.m_PendingLock)
                     {
                         this.m_PendingTicks.Add(_Tick);
@@ -522,16 +553,67 @@ public sealed class SessionHost(
                     if (this.Config.TickBudget is { } _Budget && _TicksElapsed >= _Budget)
                         break;
 
-                    await Task.Delay(this.m_TickRateMs, _StoppingToken);
+                    if (_Wave is not null)
+                        await this.AwaitWaveActionWindowAsync(_Wave, _StoppingToken);
+                    else
+                        await Task.Delay(this.m_TickRateMs, _StoppingToken);
                 }
             }
             catch (OperationCanceledException)
             {
-                // Expected when the last subscriber leaves.
+                // Expected when the last subscriber leaves — including mid-wave freeze.
             }
             finally
             {
                 this.m_SimFinished = true;
+                Interlocked.Exchange(ref this.m_WaveFrozen, 0);
+                this.m_WaveResume.TrySetResult();
+            }
+        }
+
+        // Ship the wave ceremony, then hold the sim loop (not the tick index) until the window ends.
+        private async Task AwaitWaveActionWindowAsync(NewsWaveBatch wave, CancellationToken stoppingToken)
+        {
+            var _WindowMode = this.Config.ActionWindowMode ?? ActionWindowMode.PlayerPaced;
+            int? _TotalTurns = this.Config.TickBudget is { } budget && this.Config.TicksPerTurn is { } tpt and > 0
+                ? budget / tpt
+                : null;
+
+            await this.Subscribers.SendAsync(
+                "NewsWave",
+                new NewsWaveEvent(
+                    wave.TurnIndex,
+                    _TotalTurns,
+                    _WindowMode.ToString(),
+                    this.Config.ActionWindowSeconds,
+                    wave.Stories),
+                stoppingToken);
+
+            this.m_WaveResume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            Interlocked.Exchange(ref this.m_WaveFrozen, 1);
+
+            try
+            {
+                if (_WindowMode == ActionWindowMode.Timed
+                    && this.Config.ActionWindowSeconds is { } seconds and > 0)
+                {
+                    using var _Linked = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+                    var _Delay = Task.Delay(TimeSpan.FromSeconds(seconds), _Linked.Token);
+                    var _Ack = this.m_WaveResume.Task;
+                    var _Winner = await Task.WhenAny(_Delay, _Ack);
+                    if (_Winner == _Ack)
+                        await _Linked.CancelAsync();
+                    else
+                        await _Delay;
+                    return;
+                }
+
+                // PlayerPaced: wait for AcknowledgeWave, or session teardown cancellation.
+                await this.m_WaveResume.Task.WaitAsync(stoppingToken);
+            }
+            finally
+            {
+                Interlocked.Exchange(ref this.m_WaveFrozen, 0);
             }
         }
 
@@ -585,6 +667,18 @@ public sealed class SessionHost(
 
                         await this.PublishOrderEventsAsync(sendToOwners: true, _StoppingToken);
                         await this.FlushSnapshotsAsync(force: true, _StoppingToken);
+
+                        // The run is over: persist the terminal marker and each account's
+                        // final valuation (CancellationToken.None — the ending must land
+                        // even if the last subscriber is already leaving).
+                        var _FinalFrame = this.m_LastFrame;
+                        var _FinalViews = _FinalFrame is null
+                            ? []
+                            : this.PortfoliosByUserId
+                                .Select(entry => (entry.Key, entry.Value.State.MarkToMarket(_FinalFrame, this.m_LatestTickIndex)))
+                                .ToList();
+                        await this.Finalizer.FinalizeAsync(this.Config.SessionID, this.m_LatestTickIndex, _FinalViews, CancellationToken.None);
+
                         await this.Subscribers.SendAsync("SessionEnded", this.Config.TickBudget ?? 0, _StoppingToken);
                         return;
                     }
@@ -699,10 +793,13 @@ public sealed class SessionHost(
         }
 
         private Task SendFrameAsync(SessionTick tick, int ticksCovered, CancellationToken ct)
-            => this.Subscribers.SendAsync(
+        {
+            this.m_LastFrame = tick;
+            return this.Subscribers.SendAsync(
                 "SessionTick",
                 new SessionFrame(tick.SimTime, this.m_TickRateMs, ticksCovered, tick.Instruments),
                 ct);
+        }
 
         // Merge N engine ticks into one frame: latest books/prices/shocks per instrument, with
         // the ticks' orders and trades concatenated in order (capped to bound the payload).

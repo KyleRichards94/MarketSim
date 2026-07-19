@@ -13,4 +13,10 @@ export const SESSION_POLICY_BOUNDS = {
     maxUniverseSymbols: 12,
     maxNameLength: 128,
     maxDescriptionLength: 1024,
+    minTicksPerTurn: 1,
+    maxTicksPerTurn: 100_000,
+    minStoriesPerWave: 1,
+    maxStoriesPerWave: 12,
+    minActionWindowSeconds: 1,
+    maxActionWindowSeconds: 600,
 } as const;

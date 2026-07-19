@@ -19,4 +19,8 @@ public sealed record UpsertSessionDefinition(
     DateTime? SimStartTime,
     IReadOnlyList<string>? UniverseSymbols,
     NewsMode NewsMode,
-    int? NewsSpawnIntervalTicks);
+    int? NewsSpawnIntervalTicks,
+    int? TicksPerTurn,
+    int? StoriesPerWave,
+    ActionWindowMode? ActionWindowMode,
+    int? ActionWindowSeconds);

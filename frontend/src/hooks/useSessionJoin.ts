@@ -3,8 +3,8 @@ import {StartSession} from "@/lib/api/Sessions/StartSession.ts";
 import {JoinSession} from "@/lib/api/Sessions/JoinSession.ts";
 import {apiErrorMessages} from "@/lib/api/MarketSimApiAccess.ts";
 
-export function useSessionJoin() {
-    const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
+export function useSessionJoin(initialSessionId: string | null = null) {
+    const [activeSessionId, setActiveSessionId] = useState<string | null>(initialSessionId);
     const [joinInput, setJoinInput] = useState("");
     const [errors, setErrors] = useState<string[]>([]);
     const [sessionBusy, setSessionBusy] = useState<"start" | "join" | null>(null);

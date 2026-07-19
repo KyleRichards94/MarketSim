@@ -148,6 +148,22 @@ public class DeterminismTests
         Assert.Equal(_FastFirstRun, _FastSecondRun);
     }
 
+    // TurnBased schedule fields are digest-bearing: same seed reproduces the same waves; a
+    // different TicksPerTurn is a different scenario.
+    [Fact]
+    public void TurnBasedWaves_AreDeterministic_AndCadenceReFingerprints()
+    {
+        var _Waves = new NewsArrivalPolicy(NewsMode.TurnBased, 0, TicksPerTurn: 40, StoriesPerWave: 3);
+        var _FasterTurns = new NewsArrivalPolicy(NewsMode.TurnBased, 0, TicksPerTurn: 20, StoriesPerWave: 3);
+
+        var _First = RunBaseline(seed: 12345, simSpanSeconds: 1.0, tickCount: 200, newsPolicy: _Waves);
+        var _Second = RunBaseline(seed: 12345, simSpanSeconds: 1.0, tickCount: 200, newsPolicy: _Waves);
+        var _DifferentCadence = RunBaseline(seed: 12345, simSpanSeconds: 1.0, tickCount: 200, newsPolicy: _FasterTurns);
+
+        Assert.Equal(_First, _Second);
+        Assert.NotEqual(_First, _DifferentCadence);
+    }
+
     // The publish pipeline (Admin Gametype Builder) fingerprints a definition through the SAME
     // warm-up as the hub/golden master. Proving it reproduces a pinned digest is proof that
     // "publish" pins the real market players face — not a parallel, drifting computation.

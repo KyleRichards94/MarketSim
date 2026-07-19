@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useMemo, useState} from "react";
-import {useNavigate, useParams} from "react-router-dom";
+import {useLocation, useNavigate, useParams} from "react-router-dom";
 import {
     ClearBackplate,
     CreateDefinition,
@@ -25,12 +25,15 @@ type BuilderBusy = "save" | "preview" | "publish" | "backplate" | null;
 
 export function GameTypeBuilderPage() {
     const {id: routeId} = useParams();
+    const location = useLocation();
     const navigate = useNavigate();
 
+    const isNew = routeId === "new";
+    const savedId = isNew ? null : routeId ?? null;
+
     const [form, setForm] = useState<FormState>(BLANK_FORM);
-    const [savedId, setSavedId] = useState<string | null>(routeId ?? null);
     const [published, setPublished] = useState(false);
-    const [loading, setLoading] = useState<boolean>(Boolean(routeId));
+    const [loading, setLoading] = useState(!isNew && Boolean(routeId));
     const [busy, setBusy] = useState<BuilderBusy>(null);
     const [error, setError] = useState<ErrorResponse | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
@@ -38,8 +41,26 @@ export function GameTypeBuilderPage() {
     const [backplateRef, setBackplateRef] = useState<string | null>(null);
 
     useEffect(() => {
+        if (isNew) {
+            setForm(BLANK_FORM);
+            setPublished(false);
+            setBackplateRef(null);
+            setFingerprint(null);
+            setLoading(false);
+            return;
+        }
+
         if (!routeId) return;
+
+        // Create → edit keeps the form the user just saved; skip a round-trip reload.
+        if ((location.state as { freshDraft?: boolean } | null)?.freshDraft) {
+            setLoading(false);
+            navigate(location.pathname, {replace: true, state: null});
+            return;
+        }
+
         let cancelled = false;
+        setLoading(true);
 
         GetDefinition(routeId).then((result) => {
             if (cancelled) return;
@@ -54,7 +75,7 @@ export function GameTypeBuilderPage() {
         });
 
         return () => { cancelled = true; };
-    }, [routeId]);
+    }, [routeId, isNew, location.pathname, location.state, navigate]);
 
     const patch = useCallback((patchValues: Partial<FormState>) => {
         setForm((previous) => ({...previous, ...patchValues}));
@@ -79,6 +100,17 @@ export function GameTypeBuilderPage() {
         newsSpawnIntervalTicks: form.newsMode === "OpenRandom" && form.newsSpawnIntervalTicks !== ""
             ? Number(form.newsSpawnIntervalTicks)
             : null,
+        ticksPerTurn: form.newsMode === "TurnBased" && form.ticksPerTurn !== ""
+            ? Number(form.ticksPerTurn)
+            : null,
+        storiesPerWave: form.newsMode === "TurnBased" && form.storiesPerWave !== ""
+            ? Number(form.storiesPerWave)
+            : null,
+        actionWindowMode: form.newsMode === "TurnBased" ? form.actionWindowMode : null,
+        actionWindowSeconds: form.newsMode === "TurnBased" && form.actionWindowMode === "Timed"
+            && form.actionWindowSeconds !== ""
+            ? Number(form.actionWindowSeconds)
+            : null,
     }), [form]);
 
     const fail = useCallback((prefix: string, apiError: ErrorResponse) => {
@@ -97,23 +129,32 @@ export function GameTypeBuilderPage() {
     );
 
     async function save(submitEvent: React.FormEvent<HTMLFormElement>) {
-        if (!submitEvent.currentTarget.checkValidity()) return;
+        if (!submitEvent.currentTarget.checkValidity() || loading) return;
 
         setBusy("save");
         clearErrors();
-        if (savedId) {
-            const result = await UpdateDefinition(savedId, request);
-            if (!result.ok) fail("Save failed", result.error);
-        } else {
-            const result = await CreateDefinition(request);
-            if (result.ok) {
-                setSavedId(result.data);
-                navigate(`/admin/game-types/${result.data}`, {replace: true});
+        try {
+            if (savedId) {
+                const result = await UpdateDefinition(savedId, request);
+                if (result.ok) {
+                    setError(null);
+                    setNotice("Changes saved.");
+                } else {
+                    fail("Save failed", result.error);
+                }
             } else {
-                fail("Create failed", result.error);
+                const result = await CreateDefinition(request);
+                if (result.ok) {
+                    setError(null);
+                    setNotice("Draft saved.");
+                    navigate(`/admin/game-types/${result.data}`, {replace: true, state: {freshDraft: true}});
+                } else {
+                    fail("Create failed", result.error);
+                }
             }
+        } finally {
+            setBusy(null);
         }
-        setBusy(null);
     }
 
     async function preview() {
@@ -175,7 +216,9 @@ export function GameTypeBuilderPage() {
                     altering the market means a new game-type.
                 </div>
             )}
-            {notice && <div className="ml-ticket-error mt-3">{notice}</div>}
+            {notice && (
+                <div className={error ? "ml-ticket-error mt-3" : "ml-hint mt-3"}>{notice}</div>
+            )}
 
             <BuilderBasicsSection form={form} patch={patch} fieldErrors={fieldErrors}/>
             <BuilderPolicySection form={form} published={published} patch={patch} fieldErrors={fieldErrors}/>
@@ -191,6 +234,7 @@ export function GameTypeBuilderPage() {
             <BuilderActionsSection
                 savedId={savedId}
                 busy={busy}
+                loading={loading}
                 fingerprint={fingerprint}
                 onPreview={preview}
                 onPublish={publish}

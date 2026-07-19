@@ -27,6 +27,10 @@ public class TradingSession
     // Snapshot of the duration policy: total ticks before the run auto-ends; null = unbounded.
     public int? TickBudget { get; set; }
 
+    // Terminal state: set once when the budget is spent. An ended session refuses joins.
+    public DateTime? EndedAt { get; set; }
+    public long? FinalTickIndex { get; set; }
+
     // The simulation-clock epoch this run's market starts at.
     public DateTime SimStartTime { get; set; }
 
@@ -38,6 +42,12 @@ public class TradingSession
     // classic 120). Pre-policy rows default to OpenRandom — the behaviour they always had.
     public NewsMode NewsMode { get; set; }
     public int? NewsSpawnIntervalTicks { get; set; }
+
+    // TurnBased schedule + pacing snapshot (null when the run isn't TurnBased).
+    public int? TicksPerTurn { get; set; }
+    public int? StoriesPerWave { get; set; }
+    public ActionWindowMode? ActionWindowMode { get; set; }
+    public int? ActionWindowSeconds { get; set; }
 
     #endregion
 }

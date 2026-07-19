@@ -247,6 +247,20 @@ public sealed class MarketSimulation
             foreach (var _ArmedTrigger in this.ArmedTriggers.ToList())
                 this.EvaluateTrigger(_ArmedTrigger, tickContext, bandFloor, bandCeiling, newOrders, executedTrades, ref tickBuyVolume, ref tickSellVolume);
         }
+
+        this.DisarmOrphanedTriggers(tickContext);
+    }
+
+    // Bracket cleanup: once a position is gone — whether a protection fired, a manual sell
+    // landed, or a sibling trigger closed it — any still-armed stop/take on that symbol is
+    // cancelled so nothing stale keeps claiming Working in the UI.
+    private void DisarmOrphanedTriggers(TickContext tickContext)
+    {
+        foreach (var _ArmedTrigger in this.ArmedTriggers.ToList())
+        {
+            if (_ArmedTrigger.Portfolio.HeldQuantity(_ArmedTrigger.Symbol) == 0)
+                this.RetirePlayerOrder(_ArmedTrigger, ReasonPositionClosed, tickContext.TickIndex, tickContext.SimulationTime);
+        }
     }
 
     // A placement's first contact with the market. Market/limit orders reserve their escrow

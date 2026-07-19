@@ -1,4 +1,5 @@
 import type {
+    ActionWindowMode,
     DurationPolicy,
     NewsMode,
     SeedPolicy,
@@ -22,6 +23,10 @@ export type FormState = {
     universeSymbols: string[];
     newsMode: NewsMode;
     newsSpawnIntervalTicks: string;
+    ticksPerTurn: string;
+    storiesPerWave: string;
+    actionWindowMode: ActionWindowMode;
+    actionWindowSeconds: string;
 };
 
 // The empty draft a fresh builder opens on. Defaults mirror the "Free Play" shape — a random,
@@ -42,6 +47,10 @@ export const BLANK_FORM: FormState = {
     universeSymbols: [],
     newsMode: "OpenRandom",
     newsSpawnIntervalTicks: "",
+    ticksPerTurn: "60",
+    storiesPerWave: "3",
+    actionWindowMode: "PlayerPaced",
+    actionWindowSeconds: "30",
 };
 
 export function detailToFormState(definition: SessionDefinitionDetail): FormState {
@@ -62,5 +71,9 @@ export function detailToFormState(definition: SessionDefinitionDetail): FormStat
         universeSymbols: definition.universeSymbols,
         newsMode: definition.newsMode,
         newsSpawnIntervalTicks: definition.newsSpawnIntervalTicks?.toString() ?? "",
+        ticksPerTurn: definition.ticksPerTurn?.toString() ?? "60",
+        storiesPerWave: definition.storiesPerWave?.toString() ?? "3",
+        actionWindowMode: definition.actionWindowMode ?? "PlayerPaced",
+        actionWindowSeconds: definition.actionWindowSeconds?.toString() ?? "30",
     };
 }

@@ -1,4 +1,10 @@
-import type {DurationPolicy, NewsMode, SeedPolicy, TickRatePolicy} from "@/types/GameTypes/SessionDefinition.ts";
+import type {
+    ActionWindowMode,
+    DurationPolicy,
+    NewsMode,
+    SeedPolicy,
+    TickRatePolicy,
+} from "@/types/GameTypes/SessionDefinition.ts";
 
 // The create/update body (UpsertSessionDefinitionBody). Policy-dependent fields are null when
 // their policy isn't selected; universeSymbols is null/omitted for the full static grid.
@@ -17,7 +23,10 @@ export type UpsertSessionDefinitionRequest = {
     tickBudget: number | null;
     simStartTime: string | null;
     universeSymbols: string[] | null;
-    // News arrival; interval only meaningful for OpenRandom (null => classic 120 ticks/shock).
     newsMode: NewsMode;
     newsSpawnIntervalTicks: number | null;
+    ticksPerTurn: number | null;
+    storiesPerWave: number | null;
+    actionWindowMode: ActionWindowMode | null;
+    actionWindowSeconds: number | null;
 };

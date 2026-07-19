@@ -20,6 +20,7 @@ public interface IMarketSimDbContext
     DbSet<PortfolioSnapshot> PortfolioSnapshots { get; }
     DbSet<PlayerOrder> PlayerOrders { get; }
     DbSet<NewsEvent> NewsEvents { get; }
+    DbSet<ChallengeRun> ChallengeRuns { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
