@@ -28,6 +28,8 @@ public sealed class GetSessionDefinitionsInteractor(ISessionDefinitionRepository
                 definition.TickRatePolicy.ToString(),
                 definition.TickRateMs,
                 definition.SimSpanPerTickSeconds,
+                definition.StartingCash,
+                definition.MaxTradesPerRun,
                 definition.DurationPolicy.ToString(),
                 definition.TickBudget,
                 definition.BaselineDigest,

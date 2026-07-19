@@ -114,6 +114,27 @@ public class SessionPortfolioStateTests
         Assert.Equal(4, _View.TickIndex);
     }
 
+    [Fact]
+    public void TradeCap_CountsCompletedTrades_AndSpendsCapacity()
+    {
+        // Seeded at 1 completed trade (a restart re-reading the order log) with a cap of 3.
+        var _Portfolio = new SessionPortfolioState(
+            Guid.NewGuid(), Guid.NewGuid(), new PlayerRunPolicy(10_000m, MaxTradesPerRun: 3), 10_000m, realizedPnL: 0m, tradesUsed: 1);
+
+        Assert.True(_Portfolio.HasTradeCapacity);
+
+        _Portfolio.RecordCompletedTrade();
+        _Portfolio.RecordCompletedTrade();
+
+        Assert.Equal(3, _Portfolio.TradesUsed);
+        Assert.False(_Portfolio.HasTradeCapacity);
+
+        // The stream view carries the budget so the trade ticket can render n / max.
+        var _View = _Portfolio.MarkToMarket(FrameWithPrice("NOVA", 100m), tickIndex: 1);
+        Assert.Equal(3, _View.TradesUsed);
+        Assert.Equal(3, _View.MaxTradesPerRun);
+    }
+
     private static SessionPortfolioState NewPortfolio(decimal startingCash)
         => new(Guid.NewGuid(), Guid.NewGuid(), new PlayerRunPolicy(startingCash, 10_000), startingCash, realizedPnL: 0m);
 

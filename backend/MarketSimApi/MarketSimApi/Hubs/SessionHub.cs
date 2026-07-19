@@ -39,6 +39,7 @@ public class SessionHub(
     INewsEventRepository newsEventRepository,
     IUserRepository userRepository,
     ISessionPortfolioRepository portfolioRepository,
+    IPlayerOrderRepository playerOrderRepository,
     IPortfolioSnapshotWriter snapshotWriter,
     IPlayerOrderWriter playerOrderWriter) : Hub
 {
@@ -68,6 +69,7 @@ public class SessionHub(
     private readonly INewsEventRepository NewsEventRepository = newsEventRepository;
     private readonly IUserRepository UserRepository = userRepository;
     private readonly ISessionPortfolioRepository PortfolioRepository = portfolioRepository;
+    private readonly IPlayerOrderRepository PlayerOrderRepository = playerOrderRepository;
     private readonly IPortfolioSnapshotWriter SnapshotWriter = snapshotWriter;
     private readonly IPlayerOrderWriter PlayerOrderWriter = playerOrderWriter;
 
@@ -114,9 +116,15 @@ public class SessionHub(
         var _PortfolioRow = await this.PortfolioRepository.GetOrCreateAsync(
             session.Config.SessionID, _User.ID, _Policy.StartingCash, Context.ConnectionAborted);
 
+        // Seed the trade-cap counter from the order log so a server restart (fresh live state
+        // over an existing row) cannot hand the cap back. A rejoin into live state ignores the
+        // fresh object — the in-memory counter it already carries stays authoritative.
+        var _CompletedTrades = await this.PlayerOrderRepository.CountCompletedTradesAsync(
+            _PortfolioRow.ID, Context.ConnectionAborted);
+
         session.RegisterPortfolio(
             _UserKey,
-            new SessionPortfolioState(_PortfolioRow.ID, _User.ID, _Policy, _PortfolioRow.Cash, _PortfolioRow.RealizedPnL),
+            new SessionPortfolioState(_PortfolioRow.ID, _User.ID, _Policy, _PortfolioRow.Cash, _PortfolioRow.RealizedPnL, _CompletedTrades),
             this.Clients.User(_UserKey));
     }
 
@@ -404,7 +412,12 @@ public class SessionHub(
             if (_Registered is null)
                 throw new HubException("No portfolio is registered for this session — rejoin the session stream.");
 
-            //TODO hook up max per run (AGB-16) — enforce via SessionPortfolioState.MaxTradesPerRun on fill.
+            // AGB-16: the run's trade cap — BUYS ONLY, so a capped player can always exit
+            // positions (sells, stops and take-profits never count and are never blocked).
+            // Enforced at placement only — orders already working were placed under the cap
+            // and complete normally (their escrow is committed).
+            if (side == PlayerOrderSide.Buy && !_Registered.State.HasTradeCapacity)
+                throw new HubException($"Trade limit reached — this game type allows {_Registered.State.MaxTradesPerRun:N0} buys per run. Sells are always allowed.");
 
             var _Ticket = new PlayerOrderTicket(userId, _Registered.State, symbol, side, type, quantity, limitPrice, triggerPrice);
             this.Market.SubmitPlayerOrder(_Ticket);
@@ -485,6 +498,16 @@ public class SessionHub(
                     var _PlayerEvents = this.Market.DrainPlayerOrderEvents();
                     if (_PlayerEvents.Count > 0)
                     {
+                        // Count each BUY against the trade cap the moment it completes as a
+                        // trade (terminal Filled/PartiallyFilled; each order emits that once).
+                        // Sells are exits — they never spend the budget.
+                        foreach (var _Event in _PlayerEvents)
+                        {
+                            if (_Event.Ticket.Side == PlayerOrderSide.Buy
+                                && _Event.Ticket.Status is PlayerOrderStatus.Filled or PlayerOrderStatus.PartiallyFilled)
+                                _Event.Ticket.Portfolio.RecordCompletedTrade();
+                        }
+
                         lock (this.m_OrderEventsLock)
                             this.m_PendingOrderEvents.AddRange(_PlayerEvents);
                     }

@@ -10,6 +10,9 @@ namespace MarketSimApi.Application.Features.Sessions.Definitions
         string tickRatePolicy,
         int tickRateMs,
         double simSpanPerTickSeconds,
+        // Player-layer knobs — safe to publish (they shape the account, not the scenario).
+        decimal startingCash,
+        int maxTradesPerRun,
         string durationPolicy,
         int? tickBudget,
         string? baselineDigest,

@@ -17,6 +17,8 @@ export interface PortfolioView {
     tickIndex: number;
     simTime: string;
     startingCash: number;
+    // The run's trade budget: completed trades so far vs the game-type's cap (AGB-16).
+    tradesUsed: number;
     maxTradesPerRun: number;
     cash: number;
     equity: number;

@@ -12,6 +12,8 @@ export type FormState = {
     seedPolicy: SeedPolicy;
     fixedSeed: string;
     simSpanPerTickSeconds: number;
+    startingCash: number;
+    maxTradesPerRun: number;
     tickRatePolicy: TickRatePolicy;
     tickRateMs: number;
     durationPolicy: DurationPolicy;
@@ -30,6 +32,8 @@ export const BLANK_FORM: FormState = {
     seedPolicy: "RandomPerRun",
     fixedSeed: "",
     simSpanPerTickSeconds: 1,
+    startingCash: 1_000_000,
+    maxTradesPerRun: 10_000,
     tickRatePolicy: "UserControlled",
     tickRateMs: 500,
     durationPolicy: "Unbounded",
@@ -47,6 +51,8 @@ export function detailToFormState(definition: SessionDefinitionDetail): FormStat
         seedPolicy: definition.seedPolicy,
         fixedSeed: definition.fixedSeed?.toString() ?? "",
         simSpanPerTickSeconds: definition.simSpanPerTickSeconds,
+        startingCash: definition.startingCash,
+        maxTradesPerRun: definition.maxTradesPerRun,
         tickRatePolicy: definition.tickRatePolicy,
         tickRateMs: definition.tickRateMs,
         durationPolicy: definition.durationPolicy,

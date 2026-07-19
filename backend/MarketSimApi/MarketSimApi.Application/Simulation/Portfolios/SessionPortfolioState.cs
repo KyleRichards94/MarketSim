@@ -30,11 +30,16 @@ public sealed class SessionPortfolioState
     private decimal m_ReservedCash;
     private decimal m_RealizedPnL;
 
+    // Completed BUY trades this run (terminal Filled/PartiallyFilled — the AGB-16 count rule;
+    // sells are exits and never spend the budget). Seeded from the order log on first attach
+    // so a server restart cannot reset the cap; incremented by the sim-side event pump.
+    private int m_TradesUsed;
+
     #endregion
 
     #region - - - Constructors - - -
 
-    public SessionPortfolioState(Guid portfolioID, Guid userID, PlayerRunPolicy policy, decimal cash, decimal realizedPnL)
+    public SessionPortfolioState(Guid portfolioID, Guid userID, PlayerRunPolicy policy, decimal cash, decimal realizedPnL, int tradesUsed = 0)
     {
         this.PortfolioID = portfolioID;
         this.UserID = userID;
@@ -42,6 +47,7 @@ public sealed class SessionPortfolioState
         this.MaxTradesPerRun = policy.MaxTradesPerRun;
         this.m_Cash = cash;
         this.m_RealizedPnL = realizedPnL;
+        this.m_TradesUsed = tradesUsed;
     }
 
     #endregion
@@ -68,6 +74,13 @@ public sealed class SessionPortfolioState
     
     public int MaxTradesPerRun { get; }
 
+    public int TradesUsed => Volatile.Read(ref this.m_TradesUsed);
+
+    // False = the run's trade cap is spent and new BUYS must be rejected at placement (sells
+    // always go through — a capped player can still exit). Working orders placed under the
+    // cap still complete (their escrow already committed).
+    public bool HasTradeCapacity => this.TradesUsed < this.MaxTradesPerRun;
+
     #endregion
 
     #region - - - Methods - - -
@@ -87,6 +100,8 @@ public sealed class SessionPortfolioState
                 ? _Position.Quantity - _Position.ReservedQuantity
                 : 0;
     }
+
+    public void RecordCompletedTrade() => Interlocked.Increment(ref this.m_TradesUsed);
 
     // --- Placement escrow ---
 
@@ -217,6 +232,8 @@ public sealed class SessionPortfolioState
                 _TotalCash + _PositionsValue,
                 this.m_RealizedPnL,
                 _UnrealizedPnL,
+                this.TradesUsed,
+                this.MaxTradesPerRun,
                 _Positions);
         }
     }

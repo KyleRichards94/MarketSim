@@ -32,6 +32,8 @@ public sealed class GetSessionDefinitionDetailInteractor(ISessionDefinitionRepos
             _Definition.SeedPolicy.ToString(),
             _Definition.FixedSeed,
             _Definition.SimSpanPerTickSeconds,
+            _Definition.StartingCash,
+            _Definition.MaxTradesPerRun,
             _Definition.TickRatePolicy.ToString(),
             _Definition.TickRateMs,
             _Definition.DurationPolicy.ToString(),

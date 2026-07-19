@@ -20,6 +20,13 @@ public static class SessionDefinitionRules
     public const int MinNewsSpawnIntervalTicks = 1;
     public const int MaxNewsSpawnIntervalTicks = 100_000;
 
+    // Player-layer knobs (never fingerprinted — they shape the player's account, not the market).
+    // Bankroll bounds keep a game playable; the trade ceiling keeps typos out of the cap.
+    public const decimal MinStartingCash = 1_000m;
+    public const decimal MaxStartingCash = 10_000_000m;
+    public const int MinTradesPerRun = 1;
+    public const int MaxTradesPerRunCeiling = 100_000;
+
     // A universe is valid when it is null (=> full static grid) OR a distinct, in-bounds list of
     // codes that all resolve to known symbols. Order is preserved as-authored (determinism input).
     public static bool IsValidUniverse(IReadOnlyList<string>? codes)

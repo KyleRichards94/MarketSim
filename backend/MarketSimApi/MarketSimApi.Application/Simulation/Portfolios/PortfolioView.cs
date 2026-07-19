@@ -12,6 +12,9 @@ public sealed record PortfolioView(
     decimal Equity,
     decimal RealizedPnL,
     decimal UnrealizedPnL,
+    // The run's trade budget: completed trades so far vs the game-type's cap.
+    int TradesUsed,
+    int MaxTradesPerRun,
     IReadOnlyList<PositionView> Positions);
 
 // One open position marked at the instrument's last traded price.

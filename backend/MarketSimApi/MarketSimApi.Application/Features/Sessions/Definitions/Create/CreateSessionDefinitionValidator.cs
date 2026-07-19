@@ -14,7 +14,8 @@ public sealed class CreateSessionDefinitionValidator : AbstractValidator<CreateS
         RuleFor(inputPort => inputPort.SeedPolicy).IsInEnum();
         RuleFor(inputPort => inputPort.TickRatePolicy).IsInEnum();
         RuleFor(inputPort => inputPort.DurationPolicy).IsInEnum();
-        RuleFor(inputPort => inputPort.startingCash).GreaterThan(0).LessThan(1000000000);
+        RuleFor(inputPort => inputPort.StartingCash).InclusiveBetween(SessionDefinitionRules.MinStartingCash, SessionDefinitionRules.MaxStartingCash);
+        RuleFor(inputPort => inputPort.MaxTradesPerRun).InclusiveBetween(SessionDefinitionRules.MinTradesPerRun, SessionDefinitionRules.MaxTradesPerRunCeiling);
 
         RuleFor(inputPort => inputPort.SimSpanPerTickSeconds).GreaterThan(0);
 

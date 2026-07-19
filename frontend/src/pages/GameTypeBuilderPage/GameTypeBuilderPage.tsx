@@ -67,6 +67,8 @@ export function GameTypeBuilderPage() {
         seedPolicy: form.seedPolicy,
         fixedSeed: form.seedPolicy === "Fixed" && form.fixedSeed !== "" ? Number(form.fixedSeed) : null,
         simSpanPerTickSeconds: Number(form.simSpanPerTickSeconds),
+        startingCash: Number(form.startingCash),
+        maxTradesPerRun: Number(form.maxTradesPerRun),
         tickRatePolicy: form.tickRatePolicy,
         tickRateMs: Number(form.tickRateMs),
         durationPolicy: form.durationPolicy,
