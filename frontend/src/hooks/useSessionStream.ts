@@ -1,5 +1,7 @@
 import {useCallback, useEffect, useRef, useState} from "react";
 import * as signalR from "@microsoft/signalr";
+import {useAuth} from "@/components/layout/Auth/AuthProvider.tsx";
+import {ensureFreshAccessToken} from "@/lib/auth/tokenRefresh.ts";
 import type {SessionLoadProgress, SessionTick, SessionWarmup} from "@/types/Sessions/MarketTick.ts";
 import type {PortfolioView} from "@/types/Sessions/Portfolio.ts";
 import type {PlaceOrderRequest, PlayerOrderView} from "@/types/Sessions/Orders.ts";
@@ -58,6 +60,7 @@ export interface SessionStreamState {
 }
 
 export function useSessionStream(sessionId: string | null): SessionStreamState {
+    const {accessToken} = useAuth();
     const [tick, setTick] = useState<SessionTick | null>(null);
     const [history, setHistory] = useState<SessionHistoryCache>(() => new SessionHistoryCache());
     const [loadProgress, setLoadProgress] = useState<SessionLoadProgress | null>(null);
@@ -117,7 +120,9 @@ export function useSessionStream(sessionId: string | null): SessionStreamState {
         // Authorization header) — this is what turns the hub connection into "me", and a
         // portfolio only exists for authenticated connections. Anonymous still connects fine.
         const _Connection = new signalR.HubConnectionBuilder()
-            .withUrl("/hubs/session", {accessTokenFactory: () => localStorage.getItem("accessToken") ?? ""})
+            .withUrl("/hubs/session", {
+                accessTokenFactory: () => ensureFreshAccessToken().then(token => token ?? ""),
+            })
             .withAutomaticReconnect()
             .build();
         connectionRef.current = _Connection;
@@ -228,7 +233,7 @@ export function useSessionStream(sessionId: string | null): SessionStreamState {
             connectionRef.current = null;
             _Connection.stop();
         };
-    }, [sessionId]);
+    }, [sessionId, accessToken]);
 
     const setTickRate = useCallback((milliseconds: number) => {
         connectionRef.current?.invoke("SetTickRate", milliseconds).catch(console.error);

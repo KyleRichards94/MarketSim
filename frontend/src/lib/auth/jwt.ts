@@ -43,3 +43,13 @@ export function rolesFromToken(token: string | null): string[] {
 
     return [];
 }
+
+// True when the access token is missing, unreadable, or within skewMs of expiry.
+export function isAccessTokenExpired(token: string | null, skewMs = 30_000): boolean {
+    if (!token) return true;
+
+    const payload = decodeJwt(token);
+    if (!payload || typeof payload.exp !== "number") return true;
+
+    return Date.now() >= payload.exp * 1000 - skewMs;
+}

@@ -4,6 +4,12 @@ import type {ApiResult} from "@/lib/api/MarketSimApiAccess.ts";
 import type {LoginRequest} from "@/types/Login/LoginRequest.ts";
 import type {LoginResponse} from "@/types/Login/LoginResponse.ts";
 import {rolesFromToken} from "@/lib/auth/jwt.ts";
+import {
+    clearAuthTokens,
+    ensureFreshAccessToken,
+    storeAuthTokens,
+    subscribeAccessToken,
+} from "@/lib/auth/tokenRefresh.ts";
 
 export type AuthStatus = 'loading' | 'authed' | 'anon';
 
@@ -28,15 +34,28 @@ export function useAuth(): AuthContextValue {
     return context;
 }
 
-//TODO hookup refresh tokens
 export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [status, setStatus] = useState<AuthStatus>('loading');
     const [accessToken, setAccessToken] = useState<string | null>(null);
 
     useEffect(() => {
-        const storedAccessToken = localStorage.getItem("accessToken");
-        setAccessToken(storedAccessToken);
-        setStatus(storedAccessToken ? 'authed' : 'anon');
+        let cancelled = false;
+
+        void ensureFreshAccessToken().then((token) => {
+            if (cancelled) return;
+            setAccessToken(token);
+            setStatus(token ? 'authed' : 'anon');
+        });
+
+        const unsubscribe = subscribeAccessToken((token) => {
+            setAccessToken(token);
+            setStatus(token ? 'authed' : 'anon');
+        });
+
+        return () => {
+            cancelled = true;
+            unsubscribe();
+        };
     }, []);
 
     const roles = useMemo(() => rolesFromToken(accessToken), [accessToken]);
@@ -56,20 +75,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const response = await Login(credentials);
 
         if (response.ok) {
-            localStorage.setItem("accessToken", response.data.accessToken);
-            localStorage.setItem("refreshToken", response.data.refreshToken);
-            setAccessToken(response.data.accessToken);
-            setStatus('authed');
+            storeAuthTokens(response.data.accessToken, response.data.refreshToken);
         }
 
         return response;
     }, []);
 
     const logout = useCallback(() => {
-        localStorage.removeItem("accessToken");
-        localStorage.removeItem("refreshToken");
-        setAccessToken(null);
-        setStatus('anon');
+        clearAuthTokens();
     }, []);
 
     const value = useMemo(

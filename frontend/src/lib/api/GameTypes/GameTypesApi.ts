@@ -1,4 +1,5 @@
 import { type ApiResult, MarketSimApiFetch } from "@/lib/api/MarketSimApiAccess.ts";
+import { ensureFreshAccessToken, refreshAccessToken } from "@/lib/auth/tokenRefresh.ts";
 import { MarketSimBaseUri } from "@/lib/utils/UriBuilder.ts";
 import type { GetDefinitionsResponse, SessionDefinitionDetail } from "@/types/GameTypes/SessionDefinition.ts";
 import type { UpsertSessionDefinitionRequest } from "@/types/GameTypes/UpsertSessionDefinitionRequest.ts";
@@ -41,15 +42,27 @@ export function BackplateUrl(imageRef: string): string {
 // Multipart upload — hand-rolled rather than MarketSimApiFetch, which is JSON-only. The browser
 // sets the multipart boundary itself, so Content-Type is deliberately NOT set here.
 export async function UploadBackplate(id: string, file: File): Promise<ApiResult<string>> {
-    const accessToken = localStorage.getItem("accessToken");
+    let accessToken = await ensureFreshAccessToken();
     const body = new FormData();
     body.append("image", file);
 
-    const response = await fetch(MarketSimBaseUri(`sessiondefinitions/${id}/backplate`), {
+    let response = await fetch(MarketSimBaseUri(`sessiondefinitions/${id}/backplate`), {
         method: "POST",
         headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
         body,
     });
+
+    if (response.status === 401) {
+        accessToken = await refreshAccessToken();
+        if (accessToken) {
+            response = await fetch(MarketSimBaseUri(`sessiondefinitions/${id}/backplate`), {
+                method: "POST",
+                headers: { Authorization: `Bearer ${accessToken}` },
+                body,
+            });
+        }
+    }
+
     if (!response.ok) {
         return { ok: false, error: await response.json() };
     }
