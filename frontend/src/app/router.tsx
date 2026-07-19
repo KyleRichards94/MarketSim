@@ -21,7 +21,7 @@ export const router = createBrowserRouter([
       { path: '/main', element: <Experimental /> },
       // Admin-only game-type builder (server re-checks the Admin role on every write).
       { path: '/admin/game-types', element: <RequireRoles roles={["Admin"]}><AdminGameTypesPage /></RequireRoles> },
-      { path: '/admin/game-types/new', element: <RequireRoles roles={["Admin"]}><GameTypeBuilderPage /></RequireRoles> },
+      // "new" is a reserved id — same component instance survives create → edit navigation.
       { path: '/admin/game-types/:id', element: <RequireRoles roles={["Admin"]}><GameTypeBuilderPage /></RequireRoles> },
     ],
   },
