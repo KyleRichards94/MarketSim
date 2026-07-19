@@ -20,7 +20,11 @@ namespace MarketSimApi.Application.Features.Sessions.Definitions
         IReadOnlyList<string> universeSymbols,
         // Cover-art ref (serve via GET api/sessiondefinitions/backplates/{ref}); null => no art.
         string? backplateImageRef,
-        // News arrival ("OpenRandom" | "None") — lets the lobby label the news-free tapes.
+        // News arrival ("OpenRandom" | "None" | "TurnBased") — lets the lobby label the tapes.
         string newsMode,
-        int? newsSpawnIntervalTicks);
+        int? newsSpawnIntervalTicks,
+        int? ticksPerTurn,
+        int? storiesPerWave,
+        string? actionWindowMode,
+        int? actionWindowSeconds);
 }

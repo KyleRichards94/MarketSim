@@ -62,6 +62,13 @@ public class SessionHub(SessionHost host) : Hub
         return Task.CompletedTask;
     }
 
+    // Resume a PlayerPaced TurnBased freeze after the caller has read the wave cards.
+    public Task AcknowledgeWave()
+    {
+        this.Host.AcknowledgeWave(Context.ConnectionId);
+        return Task.CompletedTask;
+    }
+
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
         if (this.Host.OnDisconnected(Context.ConnectionId, this.ResolveCallerUserId(), out var _SessionId))

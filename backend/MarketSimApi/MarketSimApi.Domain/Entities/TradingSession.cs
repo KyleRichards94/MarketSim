@@ -43,5 +43,11 @@ public class TradingSession
     public NewsMode NewsMode { get; set; }
     public int? NewsSpawnIntervalTicks { get; set; }
 
+    // TurnBased schedule + pacing snapshot (null when the run isn't TurnBased).
+    public int? TicksPerTurn { get; set; }
+    public int? StoriesPerWave { get; set; }
+    public ActionWindowMode? ActionWindowMode { get; set; }
+    public int? ActionWindowSeconds { get; set; }
+
     #endregion
 }

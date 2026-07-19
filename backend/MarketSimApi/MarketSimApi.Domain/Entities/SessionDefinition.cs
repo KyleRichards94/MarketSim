@@ -33,8 +33,16 @@ public class SessionDefinition
     public decimal StartingCash { get; set; } = 1000000;
 
     // OpenRandom's spawn cadence: on average one shock per ticker every N ticks. Null => the
-    // classic 120; meaningless (and stored null) for None.
+    // classic 120; meaningless (and stored null) for None / TurnBased.
     public int? NewsSpawnIntervalTicks { get; set; }
+
+    // TurnBased schedule (engine inputs — fold into the digest). Null when mode isn't TurnBased.
+    public int? TicksPerTurn { get; set; }
+    public int? StoriesPerWave { get; set; }
+
+    // TurnBased delivery pacing (hub-only — NOT fingerprinted). Null when mode isn't TurnBased.
+    public ActionWindowMode? ActionWindowMode { get; set; }
+    public int? ActionWindowSeconds { get; set; }
 
     // --- Seed policy: what market the run faces ---
     public SeedPolicy SeedPolicy { get; set; }

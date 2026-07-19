@@ -77,6 +77,9 @@ public sealed class SessionMarket
     private DateTime m_SimulationClock;
     private long m_TickIndex;
 
+    // Set when a TurnBased wave fires inside the latest Step; the host consumes it once.
+    private NewsWaveBatch? m_LastWave;
+
     #endregion
 
     #region - - - Constructors - - -
@@ -146,10 +149,19 @@ public sealed class SessionMarket
 
     #region - - - Methods - - -
 
+    // The wave produced by the most recent Step, if any. Cleared on read so the host emits once.
+    public NewsWaveBatch? ConsumeLastWave()
+    {
+        var _Wave = this.m_LastWave;
+        this.m_LastWave = null;
+        return _Wave;
+    }
+
     // Advance the market exactly one tick: age/spawn shocks, resolve each stock's net
     // directional pressure, then step its book with that pressure.
     public SessionTick Step()
     {
+        this.m_LastWave = null;
         this.m_TickIndex++;
         this.m_SimulationClock += this.SimSpanPerTick;
 
@@ -257,9 +269,8 @@ public sealed class SessionMarket
             this.ActiveShockByTicker.Remove(_FinishedTicker);
     }
 
-    // Roll for a new shock on each un-shocked ticker. Every ticker's spawn stream is consumed
-    // EVERY tick (even when it already carries a shock), so the draw sequence stays aligned
-    // across runs regardless of shock timing.
+    // Arrival schedule for this tick. OpenRandom rolls every ticker every tick; TurnBased
+    // withholds until a turn boundary then releases StoriesPerWave; None never spawns.
     private void SpawnDueShocks()
     {
         // News off => the engine never spawns and the spawn/select streams go deliberately
@@ -268,6 +279,12 @@ public sealed class SessionMarket
         // the shocks it would have rolled".
         if (this.NewsPolicy.Mode == Domain.Entities.NewsMode.None)
             return;
+
+        if (this.NewsPolicy.Mode == Domain.Entities.NewsMode.TurnBased)
+        {
+            this.SpawnTurnBasedWave();
+            return;
+        }
 
         var _SpawnProbability = 1.0 / this.NewsPolicy.SpawnIntervalTicks;
 
@@ -290,6 +307,54 @@ public sealed class SessionMarket
                 this.m_TickIndex,
                 this.ToDurationTicks(_ChosenTemplate.DurationSeconds));
         }
+    }
+
+    // Scheduled waves: at every TicksPerTurn boundary, release StoriesPerWave shocks drawn from
+    // the seeded catalogue. Eligible tickers are ranked by a fresh spawn-stream roll so the
+    // batch is deterministic but not trivially "first N in grid order".
+    private void SpawnTurnBasedWave()
+    {
+        var _TicksPerTurn = this.NewsPolicy.TicksPerTurn;
+        if (_TicksPerTurn <= 0 || this.m_TickIndex % _TicksPerTurn != 0)
+            return;
+
+        var _Eligible = new List<(MarketSimulation Instrument, IRandomSource SpawnStream, IRandomSource SelectStream)>();
+        foreach (var _Roll in this.ShockRollsByInstrument)
+        {
+            if (this.ActiveShockByTicker.ContainsKey(_Roll.Instrument.Symbol))
+                continue;
+            if (!this.ShockCatalogueBySector.TryGetValue(_Roll.Instrument.Sector, out var _Templates) || _Templates.Count == 0)
+                continue;
+            _Eligible.Add(_Roll);
+        }
+
+        if (_Eligible.Count == 0)
+            return;
+
+        var _Picked = _Eligible
+            .Select(entry => (entry, Roll: entry.SpawnStream.NextDouble()))
+            .OrderBy(ranked => ranked.Roll)
+            .ThenBy(ranked => ranked.entry.Instrument.Symbol, StringComparer.Ordinal)
+            .Take(this.NewsPolicy.StoriesPerWave)
+            .Select(ranked => ranked.entry)
+            .ToList();
+
+        var _Stories = new List<ActiveShockView>(_Picked.Count);
+        foreach (var (_Instrument, _, _SelectStream) in _Picked)
+        {
+            var _SectorTemplates = this.ShockCatalogueBySector[_Instrument.Sector];
+            var _ChosenTemplate = _SectorTemplates[_SelectStream.NextInt(0, _SectorTemplates.Count)];
+            var _Shock = new ActiveShock(
+                _ChosenTemplate,
+                _Instrument.Symbol,
+                _Instrument.Sector,
+                this.m_TickIndex,
+                this.ToDurationTicks(_ChosenTemplate.DurationSeconds));
+            this.ActiveShockByTicker[_Instrument.Symbol] = _Shock;
+            _Stories.Add(_Shock.ToView(this.m_TickIndex, this.SimSpanPerTick.TotalSeconds));
+        }
+
+        this.m_LastWave = new NewsWaveBatch((int)(this.m_TickIndex / _TicksPerTurn), _Stories);
     }
 
     // A template's simulated duration converted into this session's tick units, clamped so a

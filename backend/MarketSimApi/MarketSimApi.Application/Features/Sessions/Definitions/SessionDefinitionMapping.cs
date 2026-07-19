@@ -25,6 +25,13 @@ public static class SessionDefinitionMapping
         definition.UniverseSymbolsJson = SerializeUniverse(upsert.UniverseSymbols);
         definition.NewsMode = upsert.NewsMode;
         definition.NewsSpawnIntervalTicks = upsert.NewsMode == NewsMode.OpenRandom ? upsert.NewsSpawnIntervalTicks : null;
+        definition.TicksPerTurn = upsert.NewsMode == NewsMode.TurnBased ? upsert.TicksPerTurn : null;
+        definition.StoriesPerWave = upsert.NewsMode == NewsMode.TurnBased ? upsert.StoriesPerWave : null;
+        definition.ActionWindowMode = upsert.NewsMode == NewsMode.TurnBased ? upsert.ActionWindowMode : null;
+        definition.ActionWindowSeconds = upsert.NewsMode == NewsMode.TurnBased
+            && upsert.ActionWindowMode == ActionWindowMode.Timed
+            ? upsert.ActionWindowSeconds
+            : null;
     }
 
     public static SessionDefinition CreateFrom(UpsertSessionDefinition upsert)
@@ -67,7 +74,11 @@ public static class SessionDefinitionMapping
             ParseUniverse(definition.UniverseSymbolsJson),
             definition.BackplateImageRef,
             definition.NewsMode.ToString(),
-            definition.NewsSpawnIntervalTicks);
+            definition.NewsSpawnIntervalTicks,
+            definition.TicksPerTurn,
+            definition.StoriesPerWave,
+            definition.ActionWindowMode?.ToString(),
+            definition.ActionWindowSeconds);
 
     public static SessionDefinitionDetailResponse ToAdminDetail(SessionDefinition definition)
         => new(
@@ -87,17 +98,23 @@ public static class SessionDefinitionMapping
             ParseUniverse(definition.UniverseSymbolsJson),
             definition.NewsMode.ToString(),
             definition.NewsSpawnIntervalTicks,
+            definition.TicksPerTurn,
+            definition.StoriesPerWave,
+            definition.ActionWindowMode?.ToString(),
+            definition.ActionWindowSeconds,
             definition.BackplateImageRef,
             definition.CatalogueHash,
             definition.BaselineDigest,
             definition.BaselineDigest is not null);
 
-    // Fingerprinted market inputs — tick RATE and name/description are pacing/presentation.
+    // Fingerprinted market inputs — tick RATE, ActionWindow, and name/description are pacing/presentation.
     public static bool MarketInputsChanged(SessionDefinition current, UpsertSessionDefinition upsert)
     {
         var _RequestedUniverseJson = SerializeUniverse(upsert.UniverseSymbols);
         var _RequestedTickBudget = upsert.DurationPolicy == DurationPolicy.TickBudget ? upsert.TickBudget : null;
         var _RequestedNewsSpawn = upsert.NewsMode == NewsMode.OpenRandom ? upsert.NewsSpawnIntervalTicks : null;
+        var _RequestedTicksPerTurn = upsert.NewsMode == NewsMode.TurnBased ? upsert.TicksPerTurn : null;
+        var _RequestedStoriesPerWave = upsert.NewsMode == NewsMode.TurnBased ? upsert.StoriesPerWave : null;
 
         return current.SeedPolicy != upsert.SeedPolicy
             || (upsert.SeedPolicy == SeedPolicy.Fixed && current.FixedSeed != upsert.FixedSeed)
@@ -107,6 +124,8 @@ public static class SessionDefinitionMapping
             || current.SimStartTime != upsert.SimStartTime
             || current.UniverseSymbolsJson != _RequestedUniverseJson
             || current.NewsMode != upsert.NewsMode
-            || current.NewsSpawnIntervalTicks != _RequestedNewsSpawn;
+            || current.NewsSpawnIntervalTicks != _RequestedNewsSpawn
+            || current.TicksPerTurn != _RequestedTicksPerTurn
+            || current.StoriesPerWave != _RequestedStoriesPerWave;
     }
 }

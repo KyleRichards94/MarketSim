@@ -36,8 +36,19 @@ public enum NewsMode
     // per-purpose RNG stream independence, switching news off leaves every other draw untouched.
     None = 1,
 
-    // TurnBased (news in waves + hub-paced action windows) is designed but not yet built —
-    // it lands as value 2 when the wave batching + pause pacing exist.
+    // News arrives in scheduled waves at turn boundaries; the hub freezes (or slow-mos) so the
+    // player can read before the next turn. Arrival is engine-side; the pause is hub pacing.
+    TurnBased = 2,
+}
+
+// How a TurnBased action window ends. Hub-only pacing — never folds into the baseline digest.
+public enum ActionWindowMode
+{
+    // Solo default: the sim freezes until the session owner acknowledges the wave.
+    PlayerPaced = 0,
+
+    // Competitive: a bounded wall-clock window, identical for every competitor.
+    Timed = 1,
 }
 
 // How a run ends.

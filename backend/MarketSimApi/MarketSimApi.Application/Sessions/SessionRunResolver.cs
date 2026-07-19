@@ -54,6 +54,10 @@ public static class SessionRunResolver
             // Snapshot the news policy the same way (no definition => the classic tape).
             NewsMode = definition?.NewsMode ?? NewsMode.OpenRandom,
             NewsSpawnIntervalTicks = definition?.NewsSpawnIntervalTicks,
+            TicksPerTurn = definition?.TicksPerTurn,
+            StoriesPerWave = definition?.StoriesPerWave,
+            ActionWindowMode = definition?.ActionWindowMode,
+            ActionWindowSeconds = definition?.ActionWindowSeconds,
         };
     }
 

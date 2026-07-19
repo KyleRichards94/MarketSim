@@ -1622,6 +1622,12 @@ namespace MarketSimApi.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int?>("ActionWindowMode")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ActionWindowSeconds")
+                        .HasColumnType("int");
+
                     b.Property<string>("BackplateImageRef")
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
@@ -1671,6 +1677,9 @@ namespace MarketSimApi.Infrastructure.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<int?>("StoriesPerWave")
+                        .HasColumnType("int");
+
                     b.Property<int?>("TickBudget")
                         .HasColumnType("int");
 
@@ -1678,6 +1687,9 @@ namespace MarketSimApi.Infrastructure.Migrations
                         .HasColumnType("int");
 
                     b.Property<int>("TickRatePolicy")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("TicksPerTurn")
                         .HasColumnType("int");
 
                     b.Property<string>("UniverseSymbolsJson")
@@ -1808,6 +1820,12 @@ namespace MarketSimApi.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int?>("ActionWindowMode")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ActionWindowSeconds")
+                        .HasColumnType("int");
+
                     b.Property<Guid?>("DefinitionID")
                         .HasColumnType("uniqueidentifier");
 
@@ -1842,6 +1860,9 @@ namespace MarketSimApi.Infrastructure.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<int?>("StoriesPerWave")
+                        .HasColumnType("int");
+
                     b.Property<int?>("TickBudget")
                         .HasColumnType("int");
 
@@ -1849,6 +1870,9 @@ namespace MarketSimApi.Infrastructure.Migrations
                         .HasColumnType("bit");
 
                     b.Property<int>("TickRateMs")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("TicksPerTurn")
                         .HasColumnType("int");
 
                     b.Property<string>("UniverseSymbolsJson")

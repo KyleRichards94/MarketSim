@@ -36,7 +36,11 @@ internal static class DefinitionScenario
             _SimStart,
             definition.TickBudget,
             _Universe,
-            NewsArrivalPolicy.Resolve(definition.NewsMode, definition.NewsSpawnIntervalTicks),
+            NewsArrivalPolicy.Resolve(
+                definition.NewsMode,
+                definition.NewsSpawnIntervalTicks,
+                definition.TicksPerTurn,
+                definition.StoriesPerWave),
             _Catalogue,
             computeDigest);
     }
