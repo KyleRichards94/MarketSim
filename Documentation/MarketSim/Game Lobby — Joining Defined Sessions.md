@@ -10,6 +10,14 @@ related: "[[Admin Gametype Builder]], [[News Delivery Modes]], [[Scoring Policy 
 > replacing the bare "+ Start Session / paste-an-id" bar as the way into the game. The admin
 > builder authors definitions ([[Admin Gametype Builder]]); this is where they become
 > playable.
+>
+> [!important] NOT a multiplayer lobby (decision 2026-07-19)
+> "Lobby" here means a **catalogue of game-types**, not a room of players. Every Play click
+> creates a **fresh, private session for that player** (`StartSession(definitionId)`) — or
+> re-enters the run they already own via `RejoinSessionId`. Players are never listed,
+> matched, or placed into someone else's session. Multiplayer live sessions remain a
+> possible LATER feature (§4); the join-by-id affordance survives only as a manual
+> debug/spectate path.
 
 # Game Lobby — Joining Defined Sessions
 
