@@ -1,15 +1,13 @@
 import {useMemo} from "react";
 import {InstrumentCard} from "@/components/trading/InstrumentCard.tsx";
 import type {ChartMode} from "@/components/charts/ChartMode.ts";
-import type {SessionHistoryCache} from "@/lib/market/PriceHistoryCache.ts";
-import type {SessionSmear} from "@/hooks/useSessionSmear.ts";
+import type {SmearedMarketView} from "@/lib/market/SmearedMarketView.ts";
 import type {MarketTick} from "@/types/Sessions/MarketTick.ts";
 
 // The 4x3 grid: one column per sector, three instruments each.
-export function SectorGrid({instruments, history, smear, chartMode, onSelect, columnClass = "col-md-3"}: {
+export function SectorGrid({instruments, marketView, chartMode, onSelect, columnClass = "col-md-3"}: {
     instruments: MarketTick[];
-    history: SessionHistoryCache;
-    smear: SessionSmear;
+    marketView: SmearedMarketView;
     chartMode: ChartMode;
     onSelect: (symbol: string) => void;
     columnClass?: string;
@@ -32,8 +30,7 @@ export function SectorGrid({instruments, history, smear, chartMode, onSelect, co
                 <div className={columnClass} key={sector}>
                     <h6 className="ml-section-title">{sector}</h6>
                     {sectorInstruments.map(inst => (
-                        <InstrumentCard key={inst.symbol} inst={inst} history={history}
-                                        smearFrameView={smear.frameViewFor(inst.symbol)}
+                        <InstrumentCard key={inst.symbol} inst={inst} marketView={marketView}
                                         chartMode={chartMode} onSelect={onSelect}/>
                     ))}
                 </div>

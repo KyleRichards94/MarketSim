@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSessionJoin } from "@/hooks/useSessionJoin.ts";
 import { useSessionStream } from "@/hooks/useSessionStream.ts";
-import { useSessionSmear } from "@/hooks/useSessionSmear.ts";
+import { useSmearedMarketView } from "@/hooks/useSmearedMarketView.ts";
 import { PillGroup } from "@/components/ui/PillGroup.tsx";
 import { GameClock } from "@/components/ui/GameClock.tsx";
 import { CHART_MODE_OPTIONS, type ChartMode } from "@/components/charts/ChartMode.ts";
@@ -27,9 +27,8 @@ export function Experimental() {
         tick, history, loadProgress, warmup, portfolio, equitySeries, orders, news,
         connectionError, isReconnecting, setTickRate, placeOrder, cancelOrder,
     } = useSessionStream(activeSessionId);
-    // The session's presentation smear: tapes and forming candles walk each frame's prints
-    // across the frame interval. The stream, cache and charts stay raw underneath.
-    const smear = useSessionSmear(tick, history);
+    // Presentation read model: history + smear overlays for charts, tape, and prices.
+    const marketView = useSmearedMarketView(tick, history);
 
     useEffect(() => {
         setSelectedSymbol(null);
@@ -66,7 +65,7 @@ export function Experimental() {
                     </div>
                     <div className="d-flex gap-3 align-items-start">
                         <div className="flex-grow-1" style={{ minWidth: 0 }}>
-                            <SectorGrid instruments={tick.instruments} history={history} smear={smear}
+                            <SectorGrid instruments={tick.instruments} marketView={marketView}
                                 chartMode={chartMode} onSelect={setSelectedSymbol} />
                         </div>
                         {portfolio && <PortfolioSidebar portfolio={portfolio} equitySeries={equitySeries}
@@ -81,7 +80,7 @@ export function Experimental() {
             )}
 
             {selectedInstrument && warmup && tick && (
-                <TradingChartModal instrument={selectedInstrument} smear={smear} history={history}
+                <TradingChartModal instrument={selectedInstrument} marketView={marketView}
                     news={news} simOpenTime={warmup.simOpenTime}
                     canTrade={portfolio !== null}
                     tradesUsed={portfolio?.tradesUsed ?? null}

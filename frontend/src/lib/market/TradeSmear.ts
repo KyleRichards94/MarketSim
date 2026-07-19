@@ -1,3 +1,4 @@
+import {MIN_BROADCAST_INTERVAL_MS, RECENT_TRADE_CAPACITY} from "@/lib/market/MarketStreamConstants.ts";
 import type {SessionTick, TradeView} from "@/types/Sessions/MarketTick.ts";
 
 // TRADE SMEAR — a presentation-only layer between the frame stream and everything that
@@ -23,13 +24,6 @@ const INSTANT_REVEAL_THRESHOLD_MS = 200;
 // Reveal across this fraction of the frame interval, so the spread finishes just before the
 // next frame lands rather than racing it.
 const SMEAR_WINDOW_FRACTION = 0.9;
-
-// Client mirror of the hub's broadcast floor (SessionHub.MinBroadcastIntervalMs) — frames
-// never arrive faster than this, whatever the tick rate says.
-const MIN_BROADCAST_INTERVAL_MS = 100;
-
-// The tape's rolling retention, matching the history cache's recent-trades window.
-const SMEAR_TAPE_CAPACITY = 40;
 
 // Reveals happen in shared BATCHES (every symbol advances together on one clock) so a
 // 12-instrument grid re-renders a handful of times per frame, not once per print.
@@ -63,7 +57,7 @@ export class TradeSmearBuffer {
     private FrameAnchorPrice: number | null = null;
 
     constructor(seedTrades: TradeView[]) {
-        this.Revealed = seedTrades.slice(-SMEAR_TAPE_CAPACITY);
+        this.Revealed = seedTrades.slice(-RECENT_TRADE_CAPACITY);
         this.FrameAnchorPrice = this.Revealed[this.Revealed.length - 1]?.price ?? null;
     }
 
@@ -109,8 +103,8 @@ export class TradeSmearBuffer {
 
         this.Revealed.push(...this.FrameTrades.slice(this.FrameRevealedCount, targetCount));
         this.FrameRevealedCount = targetCount;
-        if (this.Revealed.length > SMEAR_TAPE_CAPACITY)
-            this.Revealed.splice(0, this.Revealed.length - SMEAR_TAPE_CAPACITY);
+        if (this.Revealed.length > RECENT_TRADE_CAPACITY)
+            this.Revealed.splice(0, this.Revealed.length - RECENT_TRADE_CAPACITY);
     }
 }
 

@@ -1,10 +1,9 @@
 import {useEffect, useRef, useState} from "react";
 import type {MarketTick} from "@/types/Sessions/MarketTick.ts";
-import type {SessionSmear} from "@/hooks/useSessionSmear.ts";
-import {overlaySeries} from "@/lib/market/SmearChartOverlay.ts";
+import type {SmearedMarketView} from "@/lib/market/SmearedMarketView.ts";
 import type {PlaceOrderRequest, PlayerOrderView} from "@/types/Sessions/Orders.ts";
 import type {NewsFeedItem} from "@/types/Sessions/NewsFeed.ts";
-import type {ChartSeries, SessionHistoryCache} from "@/lib/market/PriceHistoryCache.ts";
+import type {ChartSeries} from "@/lib/market/PriceHistoryCache.ts";
 import {TIMEFRAMES, type TimeframeId} from "@/lib/market/Timeframes.ts";
 import {PillGroup} from "@/components/ui/PillGroup.tsx";
 import {CandlestickChart} from "@/components/charts/CandlestickChart.tsx";
@@ -26,9 +25,7 @@ const TIMEFRAME_OPTIONS = TIMEFRAMES.map(timeframe => ({value: timeframe.id, lab
 
 interface TradingChartModalProps {
     instrument: MarketTick;
-    // The session's smear layer: the tape and the forming candle both walk its reveals.
-    smear: SessionSmear;
-    history: SessionHistoryCache;
+    marketView: SmearedMarketView;
     news: NewsFeedItem[];
     simOpenTime: string;
     canTrade: boolean;
@@ -40,13 +37,8 @@ interface TradingChartModalProps {
     onClose: () => void;
 }
 
-export function TradingChartModal({instrument, smear, history, news, simOpenTime, canTrade, tradesUsed, maxTradesPerRun, orders, placeOrder, cancelOrder, onClose}: TradingChartModalProps) {
+export function TradingChartModal({instrument, marketView, news, simOpenTime, canTrade, tradesUsed, maxTradesPerRun, orders, placeOrder, cancelOrder, onClose}: TradingChartModalProps) {
     const [timeframeId, setTimeframeId] = useState<TimeframeId>("15m");
-    // The smeared views: the tape's prints and the chart's forming candle both spread across
-    // each frame interval, so slow tick rates still read as a flowing market. The history
-    // cache stays raw underneath — the overlay only re-shapes the last bucket of a copy.
-    const smearedTrades = smear.tapeFor(instrument.symbol);
-    const smearFrameView = smear.frameViewFor(instrument.symbol);
     const [chartMode, setChartMode] = useState<ChartMode>("candles");
     const modalRef = useRef<HTMLDivElement>(null);
     const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -91,7 +83,9 @@ export function TradingChartModal({instrument, smear, history, news, simOpenTime
     }, [onClose]);
 
     const timeframe = TIMEFRAMES.find(option => option.id === timeframeId) ?? TIMEFRAMES[0];
-    const series = overlaySeries(history.chartSeries(instrument.symbol, timeframe), smearFrameView);
+    const series = marketView.chartSeries(instrument.symbol, timeframe);
+    const displayPrice = marketView.lastPrice(instrument.symbol, instrument.lastPrice);
+    const smearedTrades = marketView.tape(instrument.symbol);
 
     const bestBid = instrument.bids[0]?.price;
     const bestAsk = instrument.asks[0]?.price;
@@ -101,7 +95,8 @@ export function TradingChartModal({instrument, smear, history, news, simOpenTime
             <div ref={modalRef} className="ml-modal" role="dialog" aria-modal="true"
                  aria-labelledby="trading-modal-title"
                  onClick={(event) => event.stopPropagation()}>
-                <ModalHeader instrument={instrument} series={series} onClose={onClose} closeButtonRef={closeButtonRef}/>
+                <ModalHeader instrument={instrument} displayPrice={displayPrice} series={series}
+                             onClose={onClose} closeButtonRef={closeButtonRef}/>
 
                 <div className="row g-3 mt-1">
                     <div className="col-lg-8">
@@ -141,13 +136,14 @@ export function TradingChartModal({instrument, smear, history, news, simOpenTime
 
 // Symbol, sector, live price and the move over the visible window — the same story the chart
 // below tells — plus the shock badge when news is in force.
-function ModalHeader({instrument, series, onClose, closeButtonRef}: {
+function ModalHeader({instrument, displayPrice, series, onClose, closeButtonRef}: {
     instrument: MarketTick;
+    displayPrice: number;
     series: ChartSeries;
     onClose: () => void;
     closeButtonRef: React.RefObject<HTMLButtonElement | null>;
 }) {
-    const changePct = priceChangePct(instrument.lastPrice, series.buckets[0]?.open);
+    const changePct = priceChangePct(displayPrice, series.buckets[0]?.open);
 
     return (
         <div className="d-flex align-items-start gap-3 flex-wrap">
@@ -156,7 +152,7 @@ function ModalHeader({instrument, series, onClose, closeButtonRef}: {
                 <span className="ml-hint ms-2">{instrument.sector}</span>
             </div>
             <div className="ml-price fs-4">
-                {instrument.lastPrice.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}
+                {displayPrice.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}
             </div>
             <PriceChangeBadge changePct={changePct} decimals={2} className="fs-6"/>
             <button ref={closeButtonRef} type="button" className="ml-modal-close ms-auto" aria-label="Close" onClick={onClose}>×</button>

@@ -3,9 +3,7 @@ import {Sparkline} from "@/components/charts/Sparkline.tsx";
 import {CandlestickChart} from "@/components/charts/CandlestickChart.tsx";
 import {PriceChangeBadge, priceChangePct} from "@/components/trading/PriceChangeBadge.tsx";
 import type {ChartMode} from "@/components/charts/ChartMode.ts";
-import type {SessionHistoryCache} from "@/lib/market/PriceHistoryCache.ts";
-import type {SmearFrameView} from "@/lib/market/TradeSmear.ts";
-import {overlayBuckets, overlayLastPrice, overlayPrices} from "@/lib/market/SmearChartOverlay.ts";
+import type {SmearedMarketView} from "@/lib/market/SmearedMarketView.ts";
 import type {MarketTick} from "@/types/Sessions/MarketTick.ts";
 
 // How many recent frames the card sparkline shows, and how the card candle view is served
@@ -17,20 +15,17 @@ export const CARD_CANDLE_COUNT = 30;
 // One instrument, per the mockup card: symbol + % change up top, the movement chart, the big
 // price, and a muted quote/volume row. News never appears here — it breaks on the Market Wire
 // below the grid, unattributed to price direction. Clicking opens the full trading view.
-export function InstrumentCard({inst, history, smearFrameView, chartMode, onSelect}: {
+export function InstrumentCard({inst, marketView, chartMode, onSelect}: {
     inst: MarketTick;
-    history: SessionHistoryCache;
-    // The smear's mid-frame view (null = no smear / spectating a symbol with no buffer yet):
-    // the mini chart's newest point and the big price walk its reveals; raw when complete.
-    smearFrameView: SmearFrameView | null;
+    marketView: SmearedMarketView;
     chartMode: ChartMode;
     onSelect: (symbol: string) => void;
 }) {
     const bestBid = inst.bids[0]?.price;
     const bestAsk = inst.asks[0]?.price;
     const tickVolume = inst.trades.reduce((sum, trade) => sum + trade.quantity, 0);
-    const sparklinePrices = overlayPrices(history.recentPrices(inst.symbol, CARD_SPARKLINE_FRAMES), smearFrameView);
-    const displayPrice = overlayLastPrice(inst.lastPrice, smearFrameView);
+    const sparklinePrices = marketView.recentPrices(inst.symbol, CARD_SPARKLINE_FRAMES);
+    const displayPrice = marketView.lastPrice(inst.symbol, inst.lastPrice);
     const changePct = priceChangePct(displayPrice, sparklinePrices[0]);
 
     function handleSelect() {
@@ -55,9 +50,7 @@ export function InstrumentCard({inst, history, smearFrameView, chartMode, onSele
             {chartMode === "line"
                 ? <Sparkline values={sparklinePrices}/>
                 : <CandlestickChart
-                    candles={overlayBuckets(
-                        history.recentBuckets(inst.symbol, CARD_CANDLE_TICKS_PER_BUCKET, CARD_CANDLE_COUNT),
-                        smearFrameView)}/>}
+                    candles={marketView.recentBuckets(inst.symbol, CARD_CANDLE_TICKS_PER_BUCKET, CARD_CANDLE_COUNT)}/>}
             <div className="ml-price mt-1">
                 {displayPrice.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}
             </div>
