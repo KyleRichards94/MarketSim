@@ -33,6 +33,7 @@ public static class DependencyInjection
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<ISessionPortfolioRepository, SessionPortfolioRepository>();
         services.AddScoped<IPlayerOrderRepository, PlayerOrderRepository>();
+        services.AddScoped<IChallengeRunRepository, ChallengeRunRepository>();
 
         // Uploaded art (backplates). Root is configurable ("ImageStore:Root"); the dev default
         // lives beside the API project (dotnet run's working directory), NOT in bin/, so files

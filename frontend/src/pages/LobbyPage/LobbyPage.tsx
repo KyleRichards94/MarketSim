@@ -34,6 +34,8 @@ export function LobbyPage() {
                 navigate("/main", {state: {
                     sessionId: result.data.rejoinSessionId ?? result.data.sessionID,
                     resumed: result.data.rejoinSessionId !== null,
+                    // Only published challenge cards pass an id — free play has no board.
+                    definitionId: definitionId ?? null,
                 }});
             } else {
                 setErrors(apiErrorMessages(result.error));
@@ -146,7 +148,7 @@ function LeaderboardPanel({definitionId}: { definitionId: string }) {
                 : entries.length === 0 ? <div className="ml-hint mt-1">No finished runs yet — set the first score.</div>
                 : <div className="mt-1">
                     {entries.slice(0, 5).map((entry, rank) => (
-                        <div className="ml-quote-row" key={entry.userName}>
+                        <div className="ml-quote-row" key={entry.userId}>
                             <span>#{rank + 1} {entry.userName}</span>
                             <span>{entry.finalEquity.toLocaleString(undefined, {style: "currency", currency: "USD", maximumFractionDigits: 0})}</span>
                         </div>
