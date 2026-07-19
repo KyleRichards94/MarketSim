@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using MarketSimApi.Application.Features.Sessions.Definitions;
 using MarketSimApi.Application.Features.Sessions.Join;
 using MarketSimApi.Application.Features.Sessions.Start;
@@ -25,7 +26,7 @@ public class SessionsController(ISender sender) : ControllerBase
     [HttpPost]
     public async Task<ActionResult<StartSessionResponse>> Start([FromBody] StartSessionRequest? request, CancellationToken ct)
     {
-        var _Result = await this.Sender.Send(new StartSessionInputPort(request?.DefinitionID), ct);
+        var _Result = await this.Sender.Send(new StartSessionInputPort(request?.DefinitionID, this.CallerUserName()), ct);
 
         return _Result.ToActionResult();
     }
@@ -33,7 +34,7 @@ public class SessionsController(ISender sender) : ControllerBase
     [HttpPost("join/{sessionId:guid}")]
     public async Task<ActionResult<SessionRun>> Join(Guid sessionId, CancellationToken ct)
     {
-        var _Result = await this.Sender.Send(new JoinSessionInputPort(sessionId), ct);
+        var _Result = await this.Sender.Send(new JoinSessionInputPort(sessionId, this.CallerUserName()), ct);
 
         return _Result.ToActionResult();
     }
@@ -53,6 +54,9 @@ public class SessionsController(ISender sender) : ControllerBase
     #region - - - Nested Types - - -
 
     public sealed record StartSessionRequest(Guid? DefinitionID);
+
+    private string CallerUserName()
+        => this.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
 
     #endregion
 }

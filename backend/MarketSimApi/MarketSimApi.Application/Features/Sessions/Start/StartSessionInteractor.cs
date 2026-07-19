@@ -13,12 +13,16 @@ namespace MarketSimApi.Application.Features.Sessions.Start;
 public sealed class StartSessionInteractor(
     ISessionRepository sessions,
     ISessionDefinitionRepository sessionDefinitions,
+    IUserRepository users,
+    IUserActiveSessionRegistry activeSessions,
     IDateTime dateTime) : IRequestHandler<StartSessionInputPort, Result<StartSessionResponse>>
 {
     #region - - - Fields - - -
 
     private readonly ISessionRepository Sessions = sessions;
     private readonly ISessionDefinitionRepository SessionDefinitions = sessionDefinitions;
+    private readonly IUserRepository Users = users;
+    private readonly IUserActiveSessionRegistry ActiveSessions = activeSessions;
     private readonly IDateTime DateTime = dateTime;
 
     private static readonly Error DefinitionNotFound =
@@ -30,6 +34,14 @@ public sealed class StartSessionInteractor(
 
     public async Task<Result<StartSessionResponse>> Handle(StartSessionInputPort request, CancellationToken cancellationToken)
     {
+        var _UserId = await AuthenticatedUserResolver.ResolveUserIdAsync(this.Users, request.UserName, cancellationToken);
+        if (_UserId is { } userId)
+        {
+            var _Blocked = UserActiveSessionPolicy.BlockIfInAnotherSession(this.ActiveSessions, userId, permittedSessionId: null);
+            if (_Blocked is not null)
+                return Result<StartSessionResponse>.Failure(_Blocked);
+        }
+
         SessionDefinition? _Definition = null;
         if (request.DefinitionID.HasValue)
         {
@@ -42,6 +54,12 @@ public sealed class StartSessionInteractor(
         var _Session = SessionRunResolver.Snapshot(_Definition, _StartedAt);
 
         await this.Sessions.CreateAsync(_Session, cancellationToken);
+
+        if (_UserId is { } startedUserId
+            && !this.ActiveSessions.TryEnter(startedUserId, _Session.ID, out _))
+        {
+            return Result<StartSessionResponse>.Failure(UserActiveSessionPolicy.AlreadyActive);
+        }
 
         return new StartSessionResponse(
             _Session.ID,

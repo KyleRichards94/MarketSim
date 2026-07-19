@@ -41,7 +41,8 @@ public class SessionHub(
     ISessionPortfolioRepository portfolioRepository,
     IPlayerOrderRepository playerOrderRepository,
     IPortfolioSnapshotWriter snapshotWriter,
-    IPlayerOrderWriter playerOrderWriter) : Hub
+    IPlayerOrderWriter playerOrderWriter,
+    IUserActiveSessionRegistry activeSessions) : Hub
 {
     #region - - - Fields - - -
 
@@ -72,6 +73,7 @@ public class SessionHub(
     private readonly IPlayerOrderRepository PlayerOrderRepository = playerOrderRepository;
     private readonly IPortfolioSnapshotWriter SnapshotWriter = snapshotWriter;
     private readonly IPlayerOrderWriter PlayerOrderWriter = playerOrderWriter;
+    private readonly IUserActiveSessionRegistry ActiveSessions = activeSessions;
 
     #endregion
 
@@ -85,6 +87,14 @@ public class SessionHub(
     public async Task JoinSession(Guid sessionId)
     {
         var _RunConfiguration = await this.ResolveRunConfigurationAsync(sessionId);
+
+        var _UserId = await this.ResolveCallerUserIdAsync();
+        if (_UserId is { } userId
+            && !this.ActiveSessions.TryEnter(userId, sessionId, out _))
+        {
+            throw new HubException(
+                "You are already connected to another session. Close it before joining a different one.");
+        }
 
         await this.Groups.AddToGroupAsync(Context.ConnectionId, GroupName(sessionId));
         s_SessionIdByConnectionId[Context.ConnectionId] = sessionId;
@@ -207,6 +217,10 @@ public class SessionHub(
     {
         if (s_SessionIdByConnectionId.TryRemove(Context.ConnectionId, out var _SessionId))
         {
+            var _UserId = await this.ResolveCallerUserIdAsync();
+            if (_UserId is { } userId)
+                this.ActiveSessions.Leave(userId, _SessionId);
+
             await this.Groups.RemoveFromGroupAsync(Context.ConnectionId, GroupName(_SessionId));
 
             // The last subscriber to leave stops the market and its loops.
@@ -223,11 +237,21 @@ public class SessionHub(
     // Validates the session exists and returns the configuration snapshotted onto its run row.
     private async Task<SessionRun> ResolveRunConfigurationAsync(Guid sessionId)
     {
-        var _JoinResult = await this.Sender.Send(new JoinSessionInputPort(sessionId));
+        var _JoinResult = await this.Sender.Send(new JoinSessionInputPort(sessionId, Context.UserIdentifier ?? string.Empty));
         if (_JoinResult.IsFailure)
             throw new HubException(_JoinResult.Error!.Message);
 
         return _JoinResult.Value;
+    }
+
+    private async Task<Guid?> ResolveCallerUserIdAsync()
+    {
+        var _UserKey = Context.UserIdentifier;
+        if (string.IsNullOrEmpty(_UserKey))
+            return null;
+
+        var _User = await this.UserRepository.FindByUserNameOrEmailAsync(_UserKey, Context.ConnectionAborted);
+        return _User?.ID;
     }
 
     // Return the session's running market, starting it on the first join. If two connections race

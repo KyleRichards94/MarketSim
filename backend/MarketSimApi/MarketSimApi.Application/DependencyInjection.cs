@@ -47,6 +47,7 @@ public static class DependencyInjection
         // own scope per batch.
         services.AddSingleton<IPortfolioSnapshotWriter, PortfolioSnapshotWriter>();
         services.AddSingleton<IPlayerOrderWriter, PlayerOrderWriter>();
+        services.AddSingleton<IUserActiveSessionRegistry, UserActiveSessionRegistry>();
 
         return services;
     }
