@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { useSessionJoin } from "@/hooks/useSessionJoin.ts";
 import { useSessionStream } from "@/hooks/useSessionStream.ts";
 import { useSmearedMarketView } from "@/hooks/useSmearedMarketView.ts";
@@ -18,9 +19,11 @@ import { ErrorList } from "@/components/layout/Form/ErrorList.tsx";
 // instruments trade live on a shared clock. Clicking any card opens the full trading view
 // (chart + book + ticket). Styled per Documentation/MarketSim/Mockups.canvas.
 export function Experimental() {
+    // The lobby hands a session over via router state (fresh run, or a resumed one).
+    const handoff = (useLocation().state ?? {}) as { sessionId?: string; resumed?: boolean };
     const {
         activeSessionId, joinInput, setJoinInput, errors, sessionBusy, startSession, joinSession,
-    } = useSessionJoin();
+    } = useSessionJoin(handoff.sessionId ?? null);
     const [chartMode, setChartMode] = useState<ChartMode>("line");
     const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
     const {
@@ -53,6 +56,7 @@ export function Experimental() {
             <SessionJoinBar joinInput={joinInput} sessionBusy={sessionBusy} activeSessionId={activeSessionId}
                 onJoinInputChange={setJoinInput} onStart={startSession} onJoin={joinSession} />
 
+            {handoff.resumed && <p className="ml-hint mt-2 mb-0">Resumed your run in progress.</p>}
             <ErrorList errors={allErrors} />
 
             {streamPhase === "live" && tick && (
