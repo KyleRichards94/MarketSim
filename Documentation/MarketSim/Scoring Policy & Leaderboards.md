@@ -104,3 +104,23 @@ Every prerequisite is in place — player trading with the `PlayerOrders` log
 ([[Order Placement & Trading]]) and the equity curve via the `PortfolioSnapshots` journal
 ([[Portfolios & Snapshots]] §4). Remaining: `ScoringPolicy` on the definition, `ChallengeRun`
 on completion, leaderboard query + endpoint.
+
+---
+
+## 7. Session finalization — a hard prerequisite (added 2026-07-19)
+
+A live bug makes this non-optional (see [[Bug Manifest]]): sessions never become terminal, so
+a budget-spent seeded run can be rejoined — same tape from tick 0, previous run's ending cash.
+Scoring cannot exist on top of that, so finalization is step one of this feature, not a detail:
+
+1. **Persist the ending.** When the tick budget is spent (or an explicit end verb lands),
+   `SessionHost` writes a terminal marker onto the `TradingSession` row (`EndedAt` or a
+   status) in the same breath as the final snapshot/order flush it already does.
+2. **Score at the boundary.** Each registered portfolio's final mark-to-market becomes a
+   `ChallengeRun` row keyed `(definitionId, baselineDigest, userId)` — the number the
+   leaderboard ranks. The snapshot journal + `PlayerOrders` log stay the audit trail.
+3. **Ended means ended.** `JoinSession` rejects terminal sessions (spectate/replay of a
+   finished run is a later, deliberate feature — not the accidental default). The lobby's
+   rejoin path is unaffected: the registry only tracks live runs.
+4. **Unbounded free play** never finalizes (no budget → no score) — ending it is closing the
+   tab, as today. Only budgeted runs produce rows.
