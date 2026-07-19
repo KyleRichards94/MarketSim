@@ -1,5 +1,6 @@
 import {useEffect, useRef, useState} from "react";
-import type {MarketTick} from "@/types/Sessions/MarketTick.ts";
+import type {MarketTick, SessionTick} from "@/types/Sessions/MarketTick.ts";
+import {useSmearedTradeTape} from "@/hooks/useSmearedTradeTape.ts";
 import type {PlaceOrderRequest, PlayerOrderView} from "@/types/Sessions/Orders.ts";
 import type {NewsFeedItem} from "@/types/Sessions/NewsFeed.ts";
 import type {ChartSeries, SessionHistoryCache} from "@/lib/market/PriceHistoryCache.ts";
@@ -24,6 +25,8 @@ const TIMEFRAME_OPTIONS = TIMEFRAMES.map(timeframe => ({value: timeframe.id, lab
 
 interface TradingChartModalProps {
     instrument: MarketTick;
+    // The latest broadcast frame — feeds the smear layer only; charts read the history cache.
+    frame: SessionTick;
     history: SessionHistoryCache;
     news: NewsFeedItem[];
     simOpenTime: string;
@@ -36,8 +39,11 @@ interface TradingChartModalProps {
     onClose: () => void;
 }
 
-export function TradingChartModal({instrument, history, news, simOpenTime, canTrade, tradesUsed, maxTradesPerRun, orders, placeOrder, cancelOrder, onClose}: TradingChartModalProps) {
+export function TradingChartModal({instrument, frame, history, news, simOpenTime, canTrade, tradesUsed, maxTradesPerRun, orders, placeOrder, cancelOrder, onClose}: TradingChartModalProps) {
     const [timeframeId, setTimeframeId] = useState<TimeframeId>("15m");
+    // The smeared tape for the book panel: prints spread across each frame interval so slow
+    // tick rates still read as a flowing market. Charts stay on the raw history cache.
+    const smearedTrades = useSmearedTradeTape(instrument.symbol, frame, history.recentTrades(instrument.symbol));
     const [chartMode, setChartMode] = useState<ChartMode>("candles");
     const modalRef = useRef<HTMLDivElement>(null);
     const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -118,7 +124,7 @@ export function TradingChartModal({instrument, history, news, simOpenTime, canTr
                         />
                     </div>
                     <div className="col-lg-4">
-                        <OrderBookPanel instrument={instrument} trades={history.recentTrades(instrument.symbol)}/>
+                        <OrderBookPanel instrument={instrument} trades={smearedTrades}/>
                         <TradeTicketPanel symbol={instrument.symbol} bestBid={bestBid} bestAsk={bestAsk}
                                           canTrade={canTrade} tradesUsed={tradesUsed} maxTradesPerRun={maxTradesPerRun}
                                           orders={orders.filter(order => order.symbol === instrument.symbol)}

@@ -76,8 +76,8 @@ export function Experimental() {
                 <SessionStreamGate phase={streamPhase} loadProgress={loadProgress} />
             )}
 
-            {selectedInstrument && warmup && (
-                <TradingChartModal instrument={selectedInstrument} history={history}
+            {selectedInstrument && warmup && tick && (
+                <TradingChartModal instrument={selectedInstrument} frame={tick} history={history}
                     news={news} simOpenTime={warmup.simOpenTime}
                     canTrade={portfolio !== null}
                     tradesUsed={portfolio?.tradesUsed ?? null}
