@@ -130,6 +130,30 @@ public class PlayerOrderFlowTests
     }
 
     [Fact]
+    public void StopLoss_Firing_Cancels_SiblingTakeProfit()
+    {
+        var _Market = NewMarket();
+        var _Portfolio = NewPortfolio();
+
+        PlaceOrder(_Market, _Portfolio, PlayerOrderSide.Buy, PlayerOrderType.Market, quantity: 10);
+        _Market.Step();
+        _Market.DrainPlayerOrderEvents();
+        Assert.Equal(10, _Portfolio.HeldQuantity(Symbol));
+
+        var _TakeProfitTicket = PlaceOrder(
+            _Market, _Portfolio, PlayerOrderSide.Sell, PlayerOrderType.TakeProfit, quantity: 10, triggerPrice: 1_000_000m);
+        var _StopTicket = PlaceOrder(
+            _Market, _Portfolio, PlayerOrderSide.Sell, PlayerOrderType.StopLoss, quantity: 10, triggerPrice: 1_000_000m);
+        _Market.Step();
+        var _Events = _Market.DrainPlayerOrderEvents();
+
+        Assert.Equal("Filled", _Events.Last(stopEvent => stopEvent.Ticket.ID == _StopTicket.ID).View.Status);
+        Assert.Equal("Cancelled", _Events.Last(takeEvent => takeEvent.Ticket.ID == _TakeProfitTicket.ID).View.Status);
+        Assert.Equal("The position was closed before the trigger fired.", _Events.Last(takeEvent => takeEvent.Ticket.ID == _TakeProfitTicket.ID).View.Reason);
+        Assert.Equal(0, _Portfolio.HeldQuantity(Symbol));
+    }
+
+    [Fact]
     public void TakeProfit_StaysArmed_UntilItsPriceIsReached()
     {
         var _Market = NewMarket();
