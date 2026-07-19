@@ -5,6 +5,7 @@ using MarketSimApi.Application.Features.Users.Get;
 using MarketSimApi.Application.Features.Users.Update;
 using MarketSimApi.Extensions;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MarketSimApi.Controllers;
@@ -49,10 +50,14 @@ public class UsersController(ISender sender) : ControllerBase
     }
 
 
-    [HttpPut("change-password/{id:guid}")]
-    public async Task<ActionResult> ChangePassword(Guid id, [FromBody] ChangePasswordRequest request, CancellationToken ct)
+    [Authorize]
+    [HttpPut("change-password")]
+    public async Task<ActionResult> ChangePassword([FromBody] ChangePasswordRequest request, CancellationToken ct)
     {
-        var _Result = await this.Sender.Send(new ChangePasswordInputPort(id, request.CurrentPassword, request.NewPassword), ct);
+        if (this.UnauthorizedWithoutUid(out var _UserId) is { } _Unauthorized)
+            return _Unauthorized;
+
+        var _Result = await this.Sender.Send(new ChangePasswordInputPort(_UserId, request.CurrentPassword, request.NewPassword), ct);
 
         return _Result.ToActionResult();
     }

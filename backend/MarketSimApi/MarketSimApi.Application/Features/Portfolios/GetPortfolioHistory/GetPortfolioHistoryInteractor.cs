@@ -4,11 +4,10 @@ using MediatR;
 
 namespace MarketSimApi.Application.Features.Portfolios.GetPortfolioHistory;
 
-public sealed class GetPortfolioHistoryInteractor(IUserRepository userRepository, ISessionPortfolioRepository portfolioRepository) : IRequestHandler<GetPortfolioHistoryInputPort, Result<GetPortfolioHistoryResponse>>
+public sealed class GetPortfolioHistoryInteractor(ISessionPortfolioRepository portfolioRepository) : IRequestHandler<GetPortfolioHistoryInputPort, Result<GetPortfolioHistoryResponse>>
 {
     #region - - - Fields - - -
 
-    private readonly IUserRepository UserRepository = userRepository;
     private readonly ISessionPortfolioRepository PortfolioRepository = portfolioRepository;
 
     #endregion
@@ -17,11 +16,7 @@ public sealed class GetPortfolioHistoryInteractor(IUserRepository userRepository
 
     public async Task<Result<GetPortfolioHistoryResponse>> Handle(GetPortfolioHistoryInputPort request, CancellationToken cancellationToken)
     {
-        var _User = await this.UserRepository.FindByUserNameOrEmailAsync(request.UserName, cancellationToken);
-        if (_User is null)
-            return Result<GetPortfolioHistoryResponse>.Failure(new Error(ErrorType.Unauthorized, "portfolio_user", "The authenticated user no longer exists."));
-
-        var _History = await this.PortfolioRepository.HistoryAsync(_User.ID, cancellationToken);
+        var _History = await this.PortfolioRepository.HistoryAsync(request.UserId, cancellationToken);
 
         var _Bodies = _History
             .Select(entry => new PortfolioHistoryBody(
