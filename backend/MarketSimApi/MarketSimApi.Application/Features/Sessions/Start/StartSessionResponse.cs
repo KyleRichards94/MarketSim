@@ -9,5 +9,6 @@ namespace MarketSimApi.Application.Features.Sessions.Start
         bool TickRateLocked,
         int? TickBudget,
         decimal StartingCash,
-        int MaxTradesPerRun);
+        int MaxTradesPerRun,
+        Guid? RejoinSessionId = null);
 }

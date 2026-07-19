@@ -5,6 +5,7 @@ import {ListErrors} from "@/components/layout/Form/ListErrors.tsx";
 import {Button} from "react-bootstrap";
 import type {CreateUserRequest} from "@/types/Users/CreateUserRequest.ts";
 import type {ApiResult, ErrorResponse} from "@/lib/api/MarketSimApiAccess.ts";
+import {apiErrorMessages} from "@/lib/api/MarketSimApiAccess.ts";
 import {CreateUser} from "@/lib/api/Users/CreateUser.ts";
 import type {CreateUsersResponse} from "@/types/Users/CreateUsersResponse.ts";
 import {useNavigate} from "react-router-dom";
@@ -63,7 +64,7 @@ export function CreateAccountPage(){
                         <InvalidFeedback>
                             Please provide a username.
                         </InvalidFeedback>
-                        {error ? <ListErrors errors={error.errors}
+                        {error ? <ListErrors errors={apiErrorMessages(error)}
                                              filter={e => e.includes("UserName")} />: null }
                     </section>
 
@@ -78,7 +79,7 @@ export function CreateAccountPage(){
                         <InvalidFeedback>
                             Please provide a valid email address.
                         </InvalidFeedback>
-                        {error ? <ListErrors errors={error.errors}
+                        {error ? <ListErrors errors={apiErrorMessages(error)}
                                             filter={e => e.includes("Email")} />
                                 : null }
                     </section>
@@ -107,7 +108,7 @@ export function CreateAccountPage(){
                                name="password"
                                required />
 
-                        {error ? <ListErrors errors={error.errors}
+                        {error ? <ListErrors errors={apiErrorMessages(error)}
                                              filter={e => e.includes("Password")} />
                          : null }
 
