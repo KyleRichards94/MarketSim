@@ -64,7 +64,7 @@ export function BuilderPolicySection({form, published, patch, fieldErrors}: Sect
                     {fieldErrors("StartingCash")}
                 </label>
                 <label className="agb-field">
-                    <span>Max trades / run</span>
+                    <span>Max buys / run</span>
                     <input className="form-control" type="number" name="MaxTradesPerRun" required
                         min={SESSION_POLICY_BOUNDS.minTradesPerRun} max={SESSION_POLICY_BOUNDS.maxTradesPerRun}
                         step={1} value={form.maxTradesPerRun}

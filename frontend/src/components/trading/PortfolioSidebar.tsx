@@ -50,7 +50,7 @@ export function PortfolioSidebar({portfolio, equitySeries, orders, cancelOrder}:
                     <SignedMoney value={sessionPnL}/>
                 </div>
                 <div className="ml-portfolio-stat">
-                    <span>Trades</span>
+                    <span>Buys</span>
                     <span>{portfolio.tradesUsed.toLocaleString()} / {portfolio.maxTradesPerRun.toLocaleString()}</span>
                 </div>
             </div>

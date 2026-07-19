@@ -41,10 +41,12 @@ export function TradeTicketPanel({symbol, bestBid, bestAsk, canTrade, tradesUsed
     const [error, setError] = useState<string | null>(null);
 
     const isTriggerType = orderType === "StopLoss" || orderType === "TakeProfit";
-    // AGB-16: the game-type's completed-trade cap; the server rejects at the cap too.
+    // AGB-16: the game-type's completed-trade cap — BUYS ONLY (sells are exits and always go
+    // through); the server rejects capped buys too.
     const atTradeCap = tradesUsed !== null && maxTradesPerRun !== null && tradesUsed >= maxTradesPerRun;
-    const canPlace = canTrade && !atTradeCap;
-    const disabledTitle = !canTrade ? "Sign in to trade" : atTradeCap ? "Trade limit reached for this run" : undefined;
+    const canBuy = canTrade && !atTradeCap;
+    const buyDisabledTitle = !canTrade ? "Sign in to trade" : atTradeCap ? "Buy limit reached for this run — sells are still allowed" : undefined;
+    const sellDisabledTitle = canTrade ? undefined : "Sign in to trade";
     const workingOrders = orders.filter(order => order.status === "Working");
     const finishedOrders = orders.filter(order => order.status !== "Working").slice(0, RECENT_ORDER_COUNT);
 
@@ -100,23 +102,24 @@ export function TradeTicketPanel({symbol, bestBid, bestAsk, canTrade, tradesUsed
 
             <div className="d-flex gap-2 mt-2">
                 {isTriggerType
-                    // Stop types protect an existing position — they only ever sell.
-                    ? <button className="ml-ticket-btn sell" disabled={!canPlace || !(Number(triggerPrice) > 0)}
+                    // Stop types protect an existing position — they only ever sell, so the
+                    // buy cap never gates them.
+                    ? <button className="ml-ticket-btn sell" disabled={!canTrade || !(Number(triggerPrice) > 0)}
                               onClick={() => handlePlace("Sell")}
-                              title={disabledTitle}>
+                              title={sellDisabledTitle}>
                         Arm {orderType === "StopLoss" ? "stop-loss" : "take-profit"}
                     </button>
                     : <>
                         <button className="ml-ticket-btn buy"
-                                disabled={!canPlace || (orderType === "Limit" && !(Number(limitPrice) > 0))}
+                                disabled={!canBuy || (orderType === "Limit" && !(Number(limitPrice) > 0))}
                                 onClick={() => handlePlace("Buy")}
-                                title={disabledTitle}>
+                                title={buyDisabledTitle}>
                             Buy {orderType === "Market" && bestAsk !== undefined ? `@ ${bestAsk.toFixed(2)}` : ""}
                         </button>
                         <button className="ml-ticket-btn sell"
-                                disabled={!canPlace || (orderType === "Limit" && !(Number(limitPrice) > 0))}
+                                disabled={!canTrade || (orderType === "Limit" && !(Number(limitPrice) > 0))}
                                 onClick={() => handlePlace("Sell")}
-                                title={disabledTitle}>
+                                title={sellDisabledTitle}>
                             Sell {orderType === "Market" && bestBid !== undefined ? `@ ${bestBid.toFixed(2)}` : ""}
                         </button>
                     </>}
@@ -124,7 +127,7 @@ export function TradeTicketPanel({symbol, bestBid, bestAsk, canTrade, tradesUsed
 
             {canTrade && tradesUsed !== null && maxTradesPerRun !== null && (
                 <div className={atTradeCap ? "ml-ticket-error mt-2" : "ml-hint mt-2"}>
-                    trades {tradesUsed.toLocaleString()} / {maxTradesPerRun.toLocaleString()}{atTradeCap ? " — limit reached" : ""}
+                    buys {tradesUsed.toLocaleString()} / {maxTradesPerRun.toLocaleString()}{atTradeCap ? " — limit reached, sells still allowed" : ""}
                 </div>
             )}
             {error && <div className="ml-ticket-error mt-2">{error}</div>}

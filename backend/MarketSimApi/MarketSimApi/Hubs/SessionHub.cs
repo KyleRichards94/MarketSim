@@ -412,10 +412,12 @@ public class SessionHub(
             if (_Registered is null)
                 throw new HubException("No portfolio is registered for this session — rejoin the session stream.");
 
-            // AGB-16: the run's trade cap. Enforced at placement only — orders already working
-            // were placed under the cap and complete normally (their escrow is committed).
-            if (!_Registered.State.HasTradeCapacity)
-                throw new HubException($"Trade limit reached — this game type allows {_Registered.State.MaxTradesPerRun:N0} trades per run.");
+            // AGB-16: the run's trade cap — BUYS ONLY, so a capped player can always exit
+            // positions (sells, stops and take-profits never count and are never blocked).
+            // Enforced at placement only — orders already working were placed under the cap
+            // and complete normally (their escrow is committed).
+            if (side == PlayerOrderSide.Buy && !_Registered.State.HasTradeCapacity)
+                throw new HubException($"Trade limit reached — this game type allows {_Registered.State.MaxTradesPerRun:N0} buys per run. Sells are always allowed.");
 
             var _Ticket = new PlayerOrderTicket(userId, _Registered.State, symbol, side, type, quantity, limitPrice, triggerPrice);
             this.Market.SubmitPlayerOrder(_Ticket);
@@ -496,11 +498,13 @@ public class SessionHub(
                     var _PlayerEvents = this.Market.DrainPlayerOrderEvents();
                     if (_PlayerEvents.Count > 0)
                     {
-                        // Count each order against the trade cap the moment it completes as a
+                        // Count each BUY against the trade cap the moment it completes as a
                         // trade (terminal Filled/PartiallyFilled; each order emits that once).
+                        // Sells are exits — they never spend the budget.
                         foreach (var _Event in _PlayerEvents)
                         {
-                            if (_Event.Ticket.Status is PlayerOrderStatus.Filled or PlayerOrderStatus.PartiallyFilled)
+                            if (_Event.Ticket.Side == PlayerOrderSide.Buy
+                                && _Event.Ticket.Status is PlayerOrderStatus.Filled or PlayerOrderStatus.PartiallyFilled)
                                 _Event.Ticket.Portfolio.RecordCompletedTrade();
                         }
 

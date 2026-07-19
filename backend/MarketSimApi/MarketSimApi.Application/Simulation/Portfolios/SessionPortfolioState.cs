@@ -30,9 +30,9 @@ public sealed class SessionPortfolioState
     private decimal m_ReservedCash;
     private decimal m_RealizedPnL;
 
-    // Completed trades this run (terminal Filled/PartiallyFilled orders — the AGB-16 count
-    // rule). Seeded from the order log on first attach so a server restart cannot reset the
-    // cap; incremented by the sim-side event pump as orders complete.
+    // Completed BUY trades this run (terminal Filled/PartiallyFilled — the AGB-16 count rule;
+    // sells are exits and never spend the budget). Seeded from the order log on first attach
+    // so a server restart cannot reset the cap; incremented by the sim-side event pump.
     private int m_TradesUsed;
 
     #endregion
@@ -76,8 +76,9 @@ public sealed class SessionPortfolioState
 
     public int TradesUsed => Volatile.Read(ref this.m_TradesUsed);
 
-    // False = the run's trade cap is spent and new orders must be rejected at placement.
-    // Working orders placed under the cap still complete (their escrow already committed).
+    // False = the run's trade cap is spent and new BUYS must be rejected at placement (sells
+    // always go through — a capped player can still exit). Working orders placed under the
+    // cap still complete (their escrow already committed).
     public bool HasTradeCapacity => this.TradesUsed < this.MaxTradesPerRun;
 
     #endregion

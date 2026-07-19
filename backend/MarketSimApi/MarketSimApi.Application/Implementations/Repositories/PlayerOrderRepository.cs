@@ -27,6 +27,7 @@ public sealed class PlayerOrderRepository(IMarketSimDbContext dbContext) : IPlay
             .AsNoTracking()
             .CountAsync(
                 order => order.PortfolioID == portfolioId
+                    && order.Side == PlayerOrderSide.Buy
                     && (order.Status == PlayerOrderStatus.Filled || order.Status == PlayerOrderStatus.PartiallyFilled),
                 ct);
 
