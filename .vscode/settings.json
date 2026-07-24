@@ -2,7 +2,6 @@
   "dotnet.defaultSolution": "backend/MarketSimApi/MarketSimApi.sln",
   "editor.codeLens": true,
   "dotnet.codeLens.enableReferencesCodeLens": true,
-  "csharp.referencesCodeLens.enabled": true,
   "editor.multiCursorModifier": "alt",
   "editor.gotoLocation.multipleDefinitions": "goto",
   "editor.gotoLocation.multipleImplementations": "goto",

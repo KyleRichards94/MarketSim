@@ -54,8 +54,7 @@ export function LobbyPage() {
             const result = await StartSession(definitionId);
             if (result.ok) {
                 navigate("/main", {state: {
-                    sessionId: result.data.rejoinSessionId ?? result.data.sessionID,
-                    resumed: result.data.rejoinSessionId !== null,
+                    sessionId: result.data.sessionID,
                     // Only published challenge cards pass an id — free play has no board.
                     definitionId: definitionId ?? null,
                 }});

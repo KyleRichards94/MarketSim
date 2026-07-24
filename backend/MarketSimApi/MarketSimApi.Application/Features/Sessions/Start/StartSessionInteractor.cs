@@ -13,6 +13,7 @@ public sealed class StartSessionInteractor(
     ISessionRepository sessions,
     ISessionDefinitionRepository sessionDefinitions,
     IUserActiveSessionRegistry activeSessions,
+    ISessionTerminator sessionTerminator,
     IDateTime dateTime) : IRequestHandler<StartSessionInputPort, Result<StartSessionResponse>>
 {
     #region - - - Fields - - -
@@ -20,6 +21,7 @@ public sealed class StartSessionInteractor(
     private readonly ISessionRepository Sessions = sessions;
     private readonly ISessionDefinitionRepository SessionDefinitions = sessionDefinitions;
     private readonly IUserActiveSessionRegistry ActiveSessions = activeSessions;
+    private readonly ISessionTerminator SessionTerminator = sessionTerminator;
     private readonly IDateTime DateTime = dateTime;
 
     private static readonly Error DefinitionNotFound =
@@ -31,23 +33,13 @@ public sealed class StartSessionInteractor(
 
     public async Task<Result<StartSessionResponse>> Handle(StartSessionInputPort request, CancellationToken cancellationToken)
     {
+        // Single-player: one ephemeral run per user. Starting a new run SUPERSEDES any current one
+        // — we terminate it (which writes its final result) rather than resuming it. There is no
+        // rejoin: a run lives only while the player is on it, and leaving the page ends it too.
+        // [STUB: multiplayer] Trading lobbies will bring back real join/rejoin, where starting a
+        // run elsewhere must not tear down a session others are still playing.
         if (request.UserId is { } userId)
-        {
-            var _ActiveSessionId = this.ActiveSessions.GetActiveSessionId(userId);
-            if (_ActiveSessionId is not null)
-            {
-                var _Existing = await this.Sessions.GetAsync(_ActiveSessionId.Value, cancellationToken);
-                if (_Existing is null || _Existing.EndedAt is not null)
-                {
-                    // Registry outlived the row, or the run finished — clear and start fresh.
-                    this.ActiveSessions.Leave(userId, _ActiveSessionId.Value);
-                }
-                else
-                {
-                    return await this.ToResponseAsync(_Existing, rejoinSessionId: _ActiveSessionId.Value, cancellationToken);
-                }
-            }
-        }
+            await this.SessionTerminator.TerminateUserSessionAsync(userId, cancellationToken);
 
         SessionDefinition? _Definition = null;
         if (request.DefinitionID.HasValue)
@@ -68,12 +60,11 @@ public sealed class StartSessionInteractor(
             return Result<StartSessionResponse>.Failure(UserActiveSessionPolicy.AlreadyActive);
         }
 
-        return await this.ToResponseAsync(_Session, rejoinSessionId: null, cancellationToken);
+        return await this.ToResponseAsync(_Session, cancellationToken);
     }
 
     private async Task<StartSessionResponse> ToResponseAsync(
         TradingSession session,
-        Guid? rejoinSessionId,
         CancellationToken cancellationToken)
     {
         var _DefinitionName = "Free Play (ad-hoc)";
@@ -93,8 +84,7 @@ public sealed class StartSessionInteractor(
             session.TickRateLocked,
             session.TickBudget,
             session.StartingCash,
-            session.MaxTradesPerRun,
-            rejoinSessionId);
+            session.MaxTradesPerRun);
     }
 
     #endregion

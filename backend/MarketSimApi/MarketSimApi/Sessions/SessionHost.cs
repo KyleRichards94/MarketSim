@@ -47,7 +47,7 @@ public sealed class SessionHost(
     IPlayerOrderWriter playerOrderWriter,
     IUserActiveSessionRegistry activeSessions,
     ISessionFinalizer sessionFinalizer,
-    IHubContext<SessionHub> hubContext)
+    IHubContext<SessionHub> hubContext) : ISessionTerminator
 {
     #region - - - Fields - - -
 
@@ -94,6 +94,30 @@ public sealed class SessionHost(
 
     public bool TryEnterActiveSession(Guid userId, Guid sessionId, out Guid? conflictingSessionId)
         => this.ActiveSessions.TryEnter(userId, sessionId, out conflictingSessionId);
+
+    // Supersede a user's current run when they start a new one (single-player: one live run each).
+    // Stops the market — its teardown writes the terminal marker + final scores (idempotent, so a
+    // race with a natural budget-complete ending is harmless) — and releases the active-session
+    // claim so the fresh run can take the slot. Any still-open connection to the old session is
+    // left orphaned; its later disconnect is a no-op (the market is already gone, the claim cleared).
+    // [STUB: multiplayer] Lobbies will not tear a shared session down just because one player leaves.
+    public async Task TerminateUserSessionAsync(Guid userId, CancellationToken ct)
+    {
+        var _SessionId = this.ActiveSessions.GetActiveSessionId(userId);
+        if (_SessionId is null)
+            return;
+
+        // If the market is live, stopping it finalizes the run (EndedAt + final scores) in its
+        // teardown. If it is not running — already stopped on disconnect, or started but never
+        // joined — mark the row ended directly so a superseded run can never linger "live". Both
+        // paths go through the finalizer, which is idempotent once EndedAt is set.
+        if (s_RunningSessions.TryRemove(_SessionId.Value, out var _Session))
+            _Session.Stop();
+        else
+            await sessionFinalizer.FinalizeAsync(_SessionId.Value, finalTickIndex: 0, [], ct);
+
+        this.ActiveSessions.Clear(userId, _SessionId.Value);
+    }
 
     public void TrackConnection(string connectionId, Guid sessionId)
         => s_SessionIdByConnectionId[connectionId] = sessionId;
@@ -480,8 +504,12 @@ public sealed class SessionHost(
         }
 
         // The teardown tail: wait for the sim loop to actually stop stepping (the books are
-        // single-threaded), sweep leftover working orders into Cancelled rows, and write the
-        // last order/snapshot batches down. No sends here — the subscribers are gone.
+        // single-threaded), sweep leftover working orders into Cancelled rows, write the last
+        // order/snapshot batches down, and END THE RUN FOR GOOD — persist the terminal marker and
+        // each account's final score. This is how an abandoned run (last subscriber left before the
+        // budget was spent) still gets an EndedAt, so it can never be resurrected or linger "live".
+        // Idempotent with the natural budget-complete ending (the finalizer no-ops once EndedAt is
+        // set). No sends here — the subscribers are gone.
         private async Task FinalizeAsync()
         {
             try
@@ -498,6 +526,9 @@ public sealed class SessionHost(
 
                 await this.PublishOrderEventsAsync(sendToOwners: false, CancellationToken.None);
                 await this.FlushSnapshotsAsync(force: true, CancellationToken.None);
+
+                await this.Finalizer.FinalizeAsync(
+                    this.Config.SessionID, this.m_LatestTickIndex, this.BuildFinalViews(), CancellationToken.None);
             }
             catch
             {
@@ -508,6 +539,18 @@ public sealed class SessionHost(
             {
                 this.StoppingSource.Dispose();
             }
+        }
+
+        // Value every registered account against the last shipped frame — the run's terminal result.
+        // Empty when nothing ever streamed (no frame to mark against).
+        private IReadOnlyList<(Guid UserId, PortfolioView Final)> BuildFinalViews()
+        {
+            var _FinalFrame = this.m_LastFrame;
+            return _FinalFrame is null
+                ? []
+                : this.PortfoliosByUserId
+                    .Select(entry => (entry.Key, entry.Value.State.MarkToMarket(_FinalFrame, this.m_LatestTickIndex)))
+                    .ToList();
         }
 
         // THE SIM LOOP: advances the market one tick per TickRateMs of wall time, queueing every
@@ -671,13 +714,8 @@ public sealed class SessionHost(
                         // The run is over: persist the terminal marker and each account's
                         // final valuation (CancellationToken.None — the ending must land
                         // even if the last subscriber is already leaving).
-                        var _FinalFrame = this.m_LastFrame;
-                        var _FinalViews = _FinalFrame is null
-                            ? []
-                            : this.PortfoliosByUserId
-                                .Select(entry => (entry.Key, entry.Value.State.MarkToMarket(_FinalFrame, this.m_LatestTickIndex)))
-                                .ToList();
-                        await this.Finalizer.FinalizeAsync(this.Config.SessionID, this.m_LatestTickIndex, _FinalViews, CancellationToken.None);
+                        await this.Finalizer.FinalizeAsync(
+                            this.Config.SessionID, this.m_LatestTickIndex, this.BuildFinalViews(), CancellationToken.None);
 
                         await this.Subscribers.SendAsync("SessionEnded", this.Config.TickBudget ?? 0, _StoppingToken);
                         return;

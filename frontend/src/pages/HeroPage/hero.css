@@ -26,6 +26,7 @@
 }
 
 /* The live candlestick tape fills the stage, behind everything else. */
+.ml-candles-canvas,
 .hero-canvas {
     position: absolute;
     inset: 0;
@@ -33,6 +34,7 @@
     height: 100%;
     z-index: 0;
     display: block;
+    pointer-events: none;
 }
 
 /* A vignette that keeps the candles legible but subordinate to the copy. */
@@ -259,7 +261,7 @@
     transition: transform 0.15s ease, border-color 0.15s ease;
 }
 
-.hero-feature:hover { transform: translateY(-3px); border-color: var(--ml-tropical-teal); }
+.hero-feature:hover { transform: translateY(-2px); border-color: var(--ml-tropical-teal); }
 
 .hero-feature-tag {
     font-family: var(--ml-mono);
@@ -317,4 +319,9 @@
     letter-spacing: 0.06em;
     color: var(--ml-text-muted);
     padding: 32px 0 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-feature { transition: none; }
+    .hero-feature:hover { transform: none; }
 }

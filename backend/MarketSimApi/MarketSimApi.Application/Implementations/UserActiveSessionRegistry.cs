@@ -41,12 +41,20 @@ public sealed class UserActiveSessionRegistry : IUserActiveSessionRegistry
         if (_Count <= 1)
         {
             this.m_RefCounts.TryRemove(_Key, out _);
-            this.m_SessionByUserId.TryRemove(userId, out _);
+            // Drop the user->session mapping ONLY while it still points at this session — a newer
+            // run started in the meantime must survive a late Leave from the abandoned one.
+            this.m_SessionByUserId.TryRemove(new KeyValuePair<Guid, Guid>(userId, sessionId));
         }
         else
         {
             this.m_RefCounts[_Key] = _Count - 1;
         }
+    }
+
+    public void Clear(Guid userId, Guid sessionId)
+    {
+        this.m_RefCounts.TryRemove((userId, sessionId), out _);
+        this.m_SessionByUserId.TryRemove(new KeyValuePair<Guid, Guid>(userId, sessionId));
     }
 
     #endregion

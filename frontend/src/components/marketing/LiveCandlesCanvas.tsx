@@ -15,7 +15,7 @@ const DOWN_BODY = "#ff5d7d";
 const UP_WICK = "rgba(62, 224, 207, 0.72)";
 const DOWN_WICK = "rgba(255, 93, 125, 0.72)";
 
-export function LiveCandlesCanvas() {
+export function LiveCandlesCanvas({className = "ml-candles-canvas"}: {className?: string} = {}) {
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
     useEffect(() => {
@@ -177,5 +177,5 @@ export function LiveCandlesCanvas() {
         };
     }, []);
 
-    return <canvas ref={canvasRef} className="hero-canvas" aria-hidden="true"/>;
+    return <canvas ref={canvasRef} className={className} aria-hidden="true"/>;
 }

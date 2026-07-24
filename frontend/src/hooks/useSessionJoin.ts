@@ -16,7 +16,7 @@ export function useSessionJoin(initialSessionId: string | null = null) {
             const result = await StartSession();
             if (result.ok) {
                 setErrors([]);
-                setActiveSessionId(result.data.rejoinSessionId ?? result.data.sessionID);
+                setActiveSessionId(result.data.sessionID);
             } else {
                 console.error(result.error);
                 setErrors(apiErrorMessages(result.error));

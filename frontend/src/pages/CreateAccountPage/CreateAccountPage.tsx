@@ -58,8 +58,8 @@ export function CreateAccountPage(){
                         <input value={username}
                                onChange={e => setUsername(e.target.value)}
                                className="form-control"
-                               id="email"
-                               name="email"
+                               id="username"
+                               name="username"
                                required />
                         <InvalidFeedback>
                             Please provide a username.
@@ -90,8 +90,8 @@ export function CreateAccountPage(){
                                onChange={e => setPassword(e.target.value)}
                                type="password"
                                className="form-control"
-                               id="email"
-                               name="email"
+                               id="password"
+                               name="password"
                                required />
                         <InvalidFeedback>
                             Please provide a valid password.
@@ -103,9 +103,9 @@ export function CreateAccountPage(){
                         <input value={confirmPassword}
                                onChange={e => setConfirmPassword(e.target.value)}
                                type="password"
-                               className="form-control "
-                               id="email"
-                               name="password"
+                               className="form-control"
+                               id="confirm-password"
+                               name="confirm-password"
                                required />
 
                         {error ? <ListErrors errors={apiErrorMessages(error)}

@@ -24,6 +24,10 @@ builder.Services.AddSignalR();
 // Shared live markets behind SessionHub — one host for the process so all connections see the
 // same running session registries.
 builder.Services.AddSingleton<SessionHost>();
+// The start-session interactor terminates a user's previous run through this port; it's the same
+// host instance, which is where the live markets and active-session claims live.
+builder.Services.AddSingleton<MarketSimApi.Application.Abstractions.ISessionTerminator>(
+    sp => sp.GetRequiredService<SessionHost>());
 builder.Services.Configure<ApiBehaviorOptions>(o =>
     o.SuppressModelStateInvalidFilter = true); // Let our handler shape the response
 
