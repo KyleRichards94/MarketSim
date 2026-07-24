@@ -44,7 +44,8 @@ public class UsersController(ISender sender) : ControllerBase
     [HttpPut("{id:guid}")]
     public async Task<ActionResult> Update(Guid id, [FromBody] UpdateUserRequest request, CancellationToken ct)
     {
-        var _Result = await this.Sender.Send(new UpdateUserInputPort(id, request.UserName, request.Email), ct);
+        var _Result = await this.Sender.Send(new UpdateUserInputPort(
+            id, request.UserName, request.Email, request.FirstName, request.LastName, request.Bio), ct);
 
         return _Result.ToActionResult();
     }
@@ -75,7 +76,12 @@ public class UsersController(ISender sender) : ControllerBase
     #region - - - Nested Types - - -
 
     /// <summary>HTTP body for an update (the id comes from the route).</summary>
-    public sealed record UpdateUserRequest(string UserName, string Email);
+    public sealed record UpdateUserRequest(
+        string UserName,
+        string Email,
+        string? FirstName,
+        string? LastName,
+        string? Bio);
     public sealed record CreateUsersRequest(string UserName, string Email, string Password);
     public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 

@@ -20,6 +20,14 @@ public sealed class UpdateUserValidator : AbstractValidator<UpdateUserInputPort>
 
         RuleFor(u => u.Email)
             .Email();
+
+        RuleFor(u => u.FirstName)
+            .MaximumLength(128)
+            .When(u => u.FirstName is not null);
+
+        RuleFor(u => u.LastName)
+            .MaximumLength(128)
+            .When(u => u.LastName is not null);
     }
 
     #endregion

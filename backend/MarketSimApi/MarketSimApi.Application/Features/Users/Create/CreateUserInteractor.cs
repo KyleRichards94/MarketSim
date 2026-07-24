@@ -24,13 +24,15 @@ public sealed class CreateUserInteractor(IUserRepository userRepository, IPasswo
         if (await this.UserRepository.DoesUserExistAsync(request.UserName, request.Email, cancellationToken))
             return Result.Failure(UserExists);
 
+        var _Now = this.DateTime.UtcNow();
         var _User = new User()
         {
             ID = Guid.NewGuid(),
             UserName = request.UserName,
             Email = request.Email,
             PasswordHash = this.PasswordHasher.Hash(request.Password),
-            Created = this.DateTime.UtcNow(),
+            Created = _Now,
+            LastUpdated = _Now,
         };
         await this.UserRepository.CreateUserAsync(_User, cancellationToken);
 
