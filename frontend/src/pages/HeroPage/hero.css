@@ -1,0 +1,327 @@
+/* ============================================================================
+   Landing page — "Expert System, Serious fun".
+   A cockpit-dark hero over the MarketLab theme, a running ticker tape, and a
+   feature board. Scoped under .hero-* so it stays off the app screens.
+   ========================================================================== */
+
+.hero {
+    color: var(--ml-text);
+}
+
+/* --- The dark cockpit hero ------------------------------------------------ */
+
+.hero-stage {
+    position: relative;
+    overflow: hidden;
+    background:
+        radial-gradient(1200px 500px at 78% -8%, rgba(23, 190, 187, 0.18), transparent 60%),
+        radial-gradient(900px 420px at 12% 120%, rgba(214, 34, 70, 0.14), transparent 60%),
+        color-mix(in srgb, var(--ml-text) 94%, #000);
+    color: #eef4f4;
+    padding: 72px 24px 44px;
+    min-height: 560px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+/* The live candlestick tape fills the stage, behind everything else. */
+.ml-candles-canvas,
+.hero-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    display: block;
+    pointer-events: none;
+}
+
+/* A vignette that keeps the candles legible but subordinate to the copy. */
+.hero-stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background:
+        radial-gradient(120% 90% at 30% 40%, rgba(20, 27, 27, 0.35), transparent 70%),
+        linear-gradient(180deg, rgba(20, 27, 27, 0.35) 0%, transparent 22%, transparent 78%, rgba(20, 27, 27, 0.45) 100%);
+    pointer-events: none;
+}
+
+.hero-inner {
+    position: relative;
+    z-index: 2;
+    max-width: 1180px;
+    margin: 0 auto;
+    width: 100%;
+}
+
+/* --- Frosted "pane of glass" holding the copy ----------------------------- */
+
+.hero-glass {
+    position: relative;
+    overflow: hidden;
+    max-width: 660px;
+    padding: 38px 40px 32px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, rgba(16, 22, 22, 0.62), rgba(16, 22, 22, 0.40));
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+        0 24px 70px rgba(0, 0, 0, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(18px) saturate(1.2);
+    -webkit-backdrop-filter: blur(18px) saturate(1.2);
+}
+
+/* Diagonal glare so it reads as a physical pane. */
+.hero-glass::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(118deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 36%);
+    pointer-events: none;
+}
+
+.hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-family: var(--ml-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--ml-pearl-aqua);
+    border: 1px solid rgba(103, 204, 202, 0.35);
+    border-radius: var(--ml-radius-pill);
+    padding: 6px 14px;
+    background: rgba(103, 204, 202, 0.08);
+}
+
+.hero-live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ml-pearl-aqua);
+    box-shadow: 0 0 0 0 rgba(103, 204, 202, 0.6);
+    animation: hero-pulse 1.8s infinite;
+}
+
+@keyframes hero-pulse {
+    0% { box-shadow: 0 0 0 0 rgba(103, 204, 202, 0.5); }
+    70% { box-shadow: 0 0 0 8px rgba(103, 204, 202, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(103, 204, 202, 0); }
+}
+
+.hero-headline {
+    font-family: var(--ml-brand-font);
+    font-weight: 700;
+    font-size: clamp(2.6rem, 6vw, 4.6rem);
+    line-height: 1.02;
+    letter-spacing: 0.2px;
+    margin: 20px 0 0;
+    max-width: 16ch;
+}
+
+.hero-headline .accent { color: var(--ml-pearl-aqua); }
+
+.hero-lede {
+    font-size: 1.08rem;
+    line-height: 1.6;
+    color: rgba(238, 244, 244, 0.8);
+    max-width: 56ch;
+    margin: 18px 0 0;
+}
+
+.hero-cta-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-top: 30px;
+}
+
+.hero-btn-primary {
+    background: var(--ml-cta);
+    color: #fff;
+    border: none;
+    border-radius: var(--ml-radius-pill);
+    padding: 12px 30px;
+    font-weight: 700;
+    font-size: 1rem;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    box-shadow: 0 6px 22px rgba(214, 34, 70, 0.4);
+    transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+.hero-btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); color: #fff; }
+
+.hero-btn-ghost {
+    color: #eef4f4;
+    border: 1px solid rgba(238, 244, 244, 0.28);
+    border-radius: var(--ml-radius-pill);
+    padding: 12px 26px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.hero-btn-ghost:hover { border-color: var(--ml-pearl-aqua); background: rgba(103, 204, 202, 0.1); color: #fff; }
+
+/* --- Ticker tape ---------------------------------------------------------- */
+
+.hero-tape {
+    position: relative;
+    z-index: 2;
+    margin-top: 40px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+    background: rgba(0, 0, 0, 0.32);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    padding: 11px 0;
+    /* fade the tape edges into the hero */
+    mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+
+.hero-tape-track {
+    display: inline-flex;
+    gap: 34px;
+    white-space: nowrap;
+    animation: hero-marquee 32s linear infinite;
+    will-change: transform;
+}
+
+@keyframes hero-marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+}
+
+.hero-tape-item {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 9px;
+    font-family: var(--ml-mono);
+    font-size: 0.84rem;
+}
+
+.hero-tape-sym { color: #eef4f4; font-weight: 600; letter-spacing: 0.04em; }
+.hero-tape-px { color: rgba(238, 244, 244, 0.62); }
+.hero-tape-chg.up { color: var(--ml-pearl-aqua); }
+.hero-tape-chg.down { color: #ff7d95; }
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-tape-track { animation: none; }
+    .hero-live-dot, .hero-btn-primary { animation: none; }
+}
+
+/* --- Feature board -------------------------------------------------------- */
+
+.hero-body {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 48px 24px 24px;
+}
+
+.hero-section-label {
+    font-family: var(--ml-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ml-text-muted);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.hero-section-label::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--ml-border);
+}
+
+.hero-features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+}
+
+.hero-feature {
+    background: var(--ml-surface);
+    border: 1px solid var(--ml-border);
+    border-radius: var(--ml-radius);
+    box-shadow: var(--ml-shadow);
+    padding: 18px;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.hero-feature:hover { transform: translateY(-2px); border-color: var(--ml-tropical-teal); }
+
+.hero-feature-tag {
+    font-family: var(--ml-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ml-dark-cyan);
+}
+
+.hero-feature-title {
+    font-weight: 700;
+    font-size: 1.08rem;
+    color: var(--ml-text);
+    margin: 8px 0 6px;
+}
+
+.hero-feature-body {
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: var(--ml-text-muted);
+    margin: 0;
+}
+
+/* --- Closing band --------------------------------------------------------- */
+
+.hero-closer {
+    margin-top: 44px;
+    text-align: center;
+    padding: 40px 24px;
+    border: 1px solid var(--ml-border);
+    border-radius: var(--ml-radius);
+    background:
+        radial-gradient(600px 220px at 50% 0%, var(--ml-accent-soft), transparent 70%),
+        var(--ml-surface);
+    box-shadow: var(--ml-shadow);
+}
+
+.hero-closer-title {
+    font-family: var(--ml-brand-font);
+    font-weight: 700;
+    font-size: 1.9rem;
+    color: var(--ml-text);
+    margin: 0 0 8px;
+}
+
+.hero-closer-sub {
+    color: var(--ml-text-muted);
+    margin: 0 0 22px;
+}
+
+.hero-foot-note {
+    text-align: center;
+    font-family: var(--ml-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+    color: var(--ml-text-muted);
+    padding: 32px 0 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-feature { transition: none; }
+    .hero-feature:hover { transform: none; }
+}

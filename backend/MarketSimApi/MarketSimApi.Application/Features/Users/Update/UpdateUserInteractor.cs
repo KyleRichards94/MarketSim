@@ -33,6 +33,16 @@ public sealed class UpdateUserInteractor(IUserRepository userRepository, IDateTi
 
         _User.UserName = request.UserName;
         _User.Email = request.Email;
+
+        if (request.FirstName is not null)
+            _User.FirstName = request.FirstName;
+
+        if (request.LastName is not null)
+            _User.LastName = request.LastName;
+
+        if (request.Bio is not null)
+            _User.Bio = request.Bio;
+
         _User.LastUpdated = this.DateTime.UtcNow();
 
         await this.UserRepository.UpdateUserAsync(_User, cancellationToken);

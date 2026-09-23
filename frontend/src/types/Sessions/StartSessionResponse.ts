@@ -10,8 +10,6 @@ export type StartSessionResponse = {
     tickBudget: number | null,
     startingCash: number,
     maxTradesPerRun: number,
-    /** When set, the caller should reconnect to this session instead of treating it as a new run. */
-    rejoinSessionId: string | null,
     universeSymbolsJson: string | null,
     newsMode: NewsMode,
     newsSpawnIntervalTicks: number | null,

@@ -22,10 +22,9 @@ import { availableCash as computeAvailableCash } from "@/lib/market/TicketSizing
 // instruments trade live on a shared clock. Clicking any card opens the full trading view
 // (chart + book + ticket). Styled per Documentation/MarketSim/Mockups.canvas.
 export function Experimental() {
-    // The lobby hands a session over via router state (fresh run, or a resumed one).
+    // The lobby hands a fresh session over via router state.
     const handoff = (useLocation().state ?? {}) as {
         sessionId?: string;
-        resumed?: boolean;
         definitionId?: string | null;
     };
     const {
@@ -72,7 +71,6 @@ export function Experimental() {
             <SessionJoinBar joinInput={joinInput} sessionBusy={sessionBusy} activeSessionId={activeSessionId}
                 onJoinInputChange={setJoinInput} onStart={startSession} onJoin={joinSession} />
 
-            {handoff.resumed && <p className="ml-hint mt-2 mb-0">Resumed your run in progress.</p>}
             <ErrorList errors={allErrors} />
 
             {streamPhase === "live" && tick && (

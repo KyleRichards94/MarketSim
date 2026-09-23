@@ -12,4 +12,9 @@ public interface IUserActiveSessionRegistry
     bool TryEnter(Guid userId, Guid sessionId, out Guid? conflictingSessionId);
 
     void Leave(Guid userId, Guid sessionId);
+
+    // Force-release the user's claim on a specific session (its run was superseded/terminated).
+    // Session-scoped: only clears the mapping if it still points at this session, so a late
+    // Leave from an orphaned connection can never clobber a newer run the user has since started.
+    void Clear(Guid userId, Guid sessionId);
 }

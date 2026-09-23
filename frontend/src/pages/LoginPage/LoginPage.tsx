@@ -7,7 +7,7 @@ import type {LoginRequest} from "@/types/Login/LoginRequest.ts";
 import type {ErrorResponse} from "@/lib/api/MarketSimApiAccess.ts";
 import {Link, useNavigate} from "react-router-dom";
 
-// Login page (route: "/login"). Intentionally empty — form comes later.
+// Login page (route: "/login").
 export function LoginPage() {
     const navigate = useNavigate();
     const {login} = useAuth();
@@ -34,7 +34,7 @@ export function LoginPage() {
     }
 
   return (
-    <main >
+    <main>
         <ValidationForm className="w-100 d-flex align-content-center justify-content-center w-100 p-5"
               onSubmit={(e) => HandleSubmit(e)}>
                 <div className="form-card p-5 gap-1">
@@ -51,8 +51,8 @@ export function LoginPage() {
                     </section>
 
                     <section>
-                        <label className="form-label" htmlFor="email">Password:</label>
-                        <input value={password}  onChange={e => setPassword(e.target.value)}  className="form-control" type="text" placeholder="Password.." required />
+                        <label className="form-label" htmlFor="password">Password:</label>
+                        <input id="password" value={password}  onChange={e => setPassword(e.target.value)}  className="form-control" type="password" placeholder="Password.." required />
                         <InvalidFeedback>
                             You must provide your password.
                         </InvalidFeedback>

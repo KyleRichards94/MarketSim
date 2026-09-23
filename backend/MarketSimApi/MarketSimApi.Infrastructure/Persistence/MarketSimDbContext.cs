@@ -42,6 +42,9 @@ public class MarketSimDbContext : DbContext, IMarketSimDbContext
             user.Property(u => u.UserName).HasMaxLength(64).IsRequired();
             user.Property(u => u.Email).HasMaxLength(256).IsRequired();
             user.Property(u => u.PasswordHash).HasMaxLength(256); // nullable: SSO users have none
+            user.Property(u => u.FirstName).HasMaxLength(128);
+            user.Property(u => u.LastName).HasMaxLength(128);
+            user.Property(u => u.ProfilePictureRef).HasMaxLength(64);
             user.HasIndex(u => u.Email).IsUnique();
             user.HasIndex(u => u.UserName).IsUnique();
         });
