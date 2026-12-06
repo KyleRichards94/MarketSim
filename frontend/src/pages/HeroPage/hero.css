@@ -113,7 +113,9 @@
     100% { box-shadow: 0 0 0 0 rgba(103, 204, 202, 0); }
 }
 
+/* Own colour: the global h1 rule (index.css) paints headings near-black, unreadable on the dark stage. */
 .hero-headline {
+    color: #eef4f4;
     font-family: var(--ml-brand-font);
     font-weight: 700;
     font-size: clamp(2.6rem, 6vw, 4.6rem);

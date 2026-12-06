@@ -55,6 +55,7 @@ export function LiveCandlesCanvas({className = "ml-candles-canvas"}: {className?
         // Smoothed vertical scale so the frame doesn't snap when a jump lands.
         let lowShown = 90;
         let highShown = 110;
+        let framed = false;
 
         // One Brownian increment with clustering vol + occasional jump — the "complex noise".
         function tick(): void {
@@ -99,7 +100,12 @@ export function LiveCandlesCanvas({className = "ml-candles-canvas"}: {className?
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
         resize();
-        const observer = new ResizeObserver(() => resize());
+        // Resizing a canvas wipes it, and ResizeObserver always fires once on observe — so repaint here
+        // too, or the tape stays blank whenever rAF isn't running (reduced motion, a throttled tab).
+        const observer = new ResizeObserver(() => {
+            resize();
+            draw();
+        });
         observer.observe(view);
 
         function draw(): void {
@@ -114,8 +120,11 @@ export function LiveCandlesCanvas({className = "ml-candles-canvas"}: {className?
             const pad = (high - low) * 0.12 || 1;
             low -= pad;
             high += pad;
-            lowShown += (low - lowShown) * 0.08;
-            highShown += (high - highShown) * 0.08;
+            // Ease the scale while animating; snap it on the first paint so a still frame is framed right.
+            const ease = framed ? 0.08 : 1;
+            framed = true;
+            lowShown += (low - lowShown) * ease;
+            highShown += (high - highShown) * ease;
 
             const span = Math.max(highShown - lowShown, 1e-6);
             const yOf = (p: number) => height - ((p - lowShown) / span) * height;
